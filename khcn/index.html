@@ -1794,8 +1794,8 @@ class Component extends DCLogic {
       I_arrowSm:ic("arrowCircle",16), get feat(){return this.mods.find(m=>m.live);}, get rest(){return this.mods.filter(m=>!m.live);},
       dashDisp:st.nav===0?"flex":"none", showHs:st.nav===3, ...this.hsVals(ic), ...this.nvVals(ic), showQueue:st.nav===1&&st.qd==null, showDetail:st.nav===1&&st.qd!=null, showTasks:st.nav===2,
       ...this.workVals(R,codes),
-      goHome:()=>this.setState({screen:'home',modOpen:false}), userDir:ex?"row":"column",
-      modOpen:!!st.modOpen, toggleMod:()=>this.setState(s=>({modOpen:!s.modOpen})), closeMod:()=>this.setState({modOpen:false}), modX:ex?"294px":"74px",
+      goHome:()=>{ location.href='../index.html#/phan-he'; }, userDir:ex?"row":"column",
+      modOpen:!!st.modOpen, toggleMod:()=>{ location.href='../index.html#/phan-he'; }, closeMod:()=>this.setState({modOpen:false}), modX:ex?"294px":"74px",
       nav:(()=>{const op=st.op||{khcn:1}, ak=(st.nk&&!['dash','viec','nv'].includes(st.nk))||(st.nk==='dash'&&st.nav===0)||(st.nk==='viec'&&st.nav===1)||(st.nk==='nv'&&st.nav===2)?st.nk:(st.nav===1?'viec':st.nav===2?'nv':'dash'), out=[];
         const LX={2:'22px',3:'48px'}, ML={1:'0px',2:'36px',3:'60px'}, CW={2:'12px',3:'10px'};
         const walk=(arr,lv,anc)=>arr.forEach((n,idx)=>{ if(lv>1&&!ex) return; const kids=n.c&&n.c.length, open=!!(kids&&op[n.k]), act=ak===n.k, inAct=kids&&JSON.stringify(n.c).includes('"'+ak+'"'), last=idx===arr.length-1, L1=lv===1;

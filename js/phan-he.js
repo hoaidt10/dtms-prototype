@@ -10,7 +10,7 @@
   const SUBSYSTEMS = [
     { key: 'iam', name: 'Người dùng tập trung', description: 'Quản lý người dùng, đơn vị, vai trò và phân quyền truy cập', path: 'ph/he-iam', icon: 'phan_he_iam', color: '#6847BF', bg: '#EDE9FE' },
     { key: 'common-catalog', name: 'Danh mục dùng chung', description: 'Quản lý và chuẩn hoá các danh mục dùng chung trên toàn hệ thống', path: 'dmdc', icon: 'danh_muc_dung_chung', color: '#008E50', bg: '#D1FAE5' },
-    { key: 'process-management', name: 'Quản trị khoa học công nghệ', description: 'Quản lý toàn trình nhiệm vụ KHCN từ chủ trương đến nghiệm thu, quyết toán', path: 'ph/he-khcn', icon: 'phan_he_quy_trinh', color: '#EE0033', bg: '#FCE7F3' },
+    { key: 'process-management', name: 'Quản trị khoa học công nghệ', description: 'Quản lý toàn trình nhiệm vụ KHCN từ chủ trương đến nghiệm thu, quyết toán', path: 'KHCN', icon: 'phan_he_quy_trinh', color: '#EE0033', bg: '#FCE7F3' },
     { key: 'labour-cost', name: 'Quản lý nhân công', description: 'Quản lý nhân sự, chấm công, phân bổ nguồn lực và bảng lương', path: 'ph/he-nhan-cong', icon: 'vai_tro_thuc_hien', color: '#DBA000', bg: '#FFEDD5' },
     { key: 'procurement', name: 'Đầu tư mua sắm', description: 'Quản lý toàn trình đề xuất, thẩm định, phê duyệt và thực hiện đầu tư mua sắm', path: 'viec-cua-toi', icon: 'phan_he_mua_sam', color: '#6F8DE3', bg: '#E0E7FF' },
     /* T71 (D-121, P-237): source chưa có phân hệ sản xuất — thật: thêm một dòng SUBSYSTEMS. */
@@ -35,6 +35,7 @@
         '<b>Danh mục dùng chung</b> là phân hệ của toàn hệ thống (app ecat, host riêng), không nằm trong menu Đầu tư mua sắm. Từ phân hệ khác về màn này bằng logo trên topbar, như vht-topbar.',
         'Phân hệ ngoài phạm vi prototype mở trang Đang phát triển; "Quản lý hàng hóa đề tài dự án" là COMING_SOON nên khoá nút như source.',
         '<b>Quản lý sản xuất</b> (T71, D-121): phân hệ mới, source chưa có (P-237); vào sidebar riêng của phân hệ.',
+        '<b>Quản trị khoa học công nghệ</b>: mở thẳng thiết kế KHCN (khcn/, route <code>#/KHCN</code>); nút Danh sách phân hệ bên đó quay về màn này.',
       ],
       q: ['P-112', 'P-237'], src: 'core-fe features/subsystem-list · /subsystem-list',
     };
