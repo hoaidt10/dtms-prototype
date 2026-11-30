@@ -141,26 +141,32 @@
     if (!p) return [];
     return mbomOf(p).map((r) => { const need = r.per * p.qty, buy = Math.max(0, need - stockOf(r.code)); return { code: r.code, on: dot === 2 ? r.lt < 16 : r.lt >= 16, qty: buy }; });
   }
-  function resetForm(ref, project) {
-    F.ref = ref || null; F.err = {};
+  /* Góp ý 30/11: đề xuất lập từ Danh mục vật tư cần mua đã được phê duyệt (sx-nhu-cau.js) — dự án, vật tư, số lượng theo danh mục (không sửa ở đây). */
+  const NCm = () => window.SxNc;
+  const dmRows = (dm) => dm.lines.map(([c, q]) => ({ code: c, on: true, qty: q }));
+  function applyDm(code) {
+    const dm = code && NCm().dmByCode(code), p = dm && P().byCode(dm.project);
+    F.v.dm = dm ? dm.code : null;
+    F.v.project = p ? p.code : null;
+    F.v.rows = dm ? dmRows(dm) : [];
+    F.v.title = p ? `Mua sắm vật tư sản xuất ${p.product} theo ${dm.code}` : '';
+    F.v.period = periodOf(p);
+  }
+  function resetForm(ref, project, dmCode) {
+    F.ref = ref || null; F.err = {}; F.proj = !ref && !dmCode ? project || null : null; // mở từ tab dự án: chỉ danh mục của dự án đó
     const x = ref && byCode(ref);
     if (x) {
       F.ref = x.ref; // route có thể là mã ĐXMS — lưu theo khoá nội bộ
-      const m = pick(x.project, x.dot);
-      F.v = { project: x.project, title: x.title, dot: x.dot, note: x.note || '', priority: x.priority || 'Thường', period: x.period || periodOf(P().byCode(x.project)),
+      const m = x.dm && NCm().dmByCode(x.dm) ? dmRows(NCm().dmByCode(x.dm)).map((r) => ({ code: r.code, qty: r.qty, lt: 0 })) : pick(x.project, x.dot);
+      F.v = { project: x.project, dm: x.dm || null, title: x.title, dot: x.dot, note: x.note || '', priority: x.priority || 'Thường', period: x.period || periodOf(P().byCode(x.project)),
         rows: m.map((r) => { const l = x.lines.find((y) => y[0] === r.code); return { code: r.code, on: !!l, qty: l ? l[1] : r.qty }; }) };
       return;
     }
-    const p = project && P().byCode(project);
-    F.v = { project: p ? p.code : null, title: p ? `Mua sắm vật tư sản xuất ${p.product} — đợt 1` : '', dot: 1, note: '', priority: 'Thường', period: periodOf(p), rows: p ? pick(p.code, 1) : [] };
-    /* Lập từ Nhu cầu vật tư: chỉ chọn các dòng đã chọn ở đó, số lượng = phần còn thiếu. */
-    if (p && PRESET && PRESET.project === p.code) {
-      const map = PRESET.map;
-      F.v.rows = F.v.rows.map((r) => ({ code: r.code, on: map[r.code] != null, qty: map[r.code] != null ? map[r.code] : r.qty }));
-      F.v.title = `Mua sắm vật tư sản xuất ${p.product} theo nhu cầu vật tư`;
-      F.v.note = PRESET.note || '';
-    }
-    PRESET = null;
+    F.v = { project: null, dm: null, title: '', dot: 1, note: '', priority: 'Thường', period: '', rows: [] };
+    const dm0 = (dmCode && NCm().dmByCode(dmCode)) || NCm().dmApproved(project || null)[0];
+    if (dm0 && dm0.approved) applyDm(dm0.code);
+    else if (project) { const p = P().byCode(project); F.v.project = p ? p.code : null; F.v.period = periodOf(p); }
+    PRESET = null; // góp ý 30/11: không còn lập đề xuất thẳng từ Nhu cầu vật tư (preset giữ cho tương thích)
   }
   let PRESET = null;
   const preset = (project, map, note) => { PRESET = { project, map, note }; };
@@ -184,24 +190,28 @@
         '<b>Lưu nháp</b> lưu ở Sản xuất (chưa tạo gì trên ĐTMS). <b>Gửi phê duyệt</b> khởi tạo hồ sơ phê duyệt đề xuất (Lãnh đạo Khối Duyệt / Từ chối — GIẢ LẬP P-255). <b>Được duyệt thì hệ thống mới gọi API-01 tạo ĐXMS</b> trên ĐTMS (nguồn Phân hệ Quản lý sản xuất) và đề xuất nhận mã ĐXMS; chưa duyệt / bị từ chối thì chưa tạo.',
         'API lỗi (mất kết nối, ĐTMS từ chối) thì Trạng thái gửi ĐTMS = Gửi lỗi, chưa có mã ĐXMS; người lập bấm Gửi lại, không phải duyệt lại (GIẢ LẬP: prototype gọi luôn thành công, đề xuất gửi lỗi có sẵn trong dữ liệu mẫu).',
         'Nguồn kinh phí trích từ căn cứ hình thành của dự án; chỉ tiêu kỹ thuật đính kèm từ Kho sản phẩm sẵn sàng sản xuất — sản phẩm chưa qua cổng chuyển giao thì chưa lập được (SX-KS-K2 §4.1). Giá trị dự kiến = tổng thành tiền các vật tư chọn mua.',
+        '<b>Góp ý 30/11:</b> đề xuất lập từ <b>Danh mục vật tư cần mua đã được phê duyệt</b> (Nhu cầu vật tư → Lập danh mục → Lãnh đạo Khối duyệt); dự án, vật tư, số lượng lấy theo danh mục, không sửa ở đây. Một danh mục lập một đề xuất.',
         '<b>Nhu cầu vật tư đề xuất mua</b>: MBOM dự toán (VMMS) × số lượng dự án; <b>Tra cứu tồn kho</b> đọc tồn khả dụng ERP Kho TCT tức thì; đề xuất mua = nhu cầu − tồn, sửa được. Đợt 1 gợi ý vật tư leadtime từ 16 tuần, đợt 2 phần còn lại (GIẢ LẬP P-248). Mở từ Nhu cầu vật tư thì chọn sẵn các vật tư đã chọn ở đó.',
       ],
       q: INFO_Q.concat('P-255'), src: 'task-management/components/task-create · /task-management/create',
     };
     const sel = (id, key, opts, o) => vSelect(Object.assign({ id, value: v[key], placeholder: 'Chọn ' + ((o && o.ph) || ''), invalid: !!err[key], options: opts,
       onChange: (val) => { keep(); v[key] = key === 'dot' ? Number(val) : val; delete err[key];
+        if (key === 'dm') { applyDm(val); delete err.lines; delete err.gate; rerender(); return; }
         if (key === 'project') { const pp = P().byCode(val); v.title = pp ? `Mua sắm vật tư sản xuất ${pp.product} — đợt ${v.dot}` : ''; v.rows = pick(val, v.dot); v.period = periodOf(pp); }
-        if (key === 'dot') { v.rows = pick(v.project, v.dot); if (v.project) v.title = v.title.replace(/đợt \d$/, 'đợt ' + v.dot); }
+        if (key === 'dot') { if (!v.dm) v.rows = pick(v.project, v.dot); if (v.project) v.title = v.title.replace(/đợt \d$/, 'đợt ' + v.dot); }
         rerender(); } }, o || {}));
     const m = p ? mbomOf(p) : [];
-    const rows = v.rows.map((r) => Object.assign({}, m.find((y) => y.code === r.code), r));
+    const rows = v.rows.map((r) => Object.assign({}, m.find((y) => y.code === r.code), r)), lock = !!v.dm;
+    const dmOpts = NCm().dmApproved(F.proj).concat(x && x.dm && !NCm().dmApproved().some((d) => d.code === x.dm) && NCm().dmByCode(x.dm) ? [NCm().dmByCode(x.dm)] : [])
+      .map((d) => ({ value: d.code, label: `${d.code} — ${d.title}` }));
     const total = rows.filter((r) => r.on).reduce((a, r) => a + r.qty * r.price, 0);
-    const tbl = p ? k.table([['', 50, 'c'], ['Vật tư', 340], ['ĐVT', 70], ['Định mức / bộ', 110, 'r'], ['Nhu cầu', 110, 'r'], ['Tồn kho TCT', 120, 'r'], ['Đề xuất mua', 130, 'r'],
+    const tbl = p && (v.dm || x) ? k.table([['', 50, 'c'], ['Vật tư', 340], ['ĐVT', 70], ['Định mức / bộ', 110, 'r'], ['Nhu cầu', 110, 'r'], ['Tồn kho TCT', 120, 'r'], ['Đề xuất mua', 130, 'r'],
       ['Đơn giá dự toán (đồng)', 170, 'r'], ['Thành tiền (đồng)', 170, 'r'], ['Leadtime (tuần)', 120, 'r'], ['Export License', 120, 'c']], rows,
-    (r) => `<td class="c"><input type="checkbox" data-sxm-on="${esc(r.code)}" ${r.on ? 'checked' : ''} aria-label="Chọn ${esc(r.code)}"></td><td>${NC(r.name, r.code)}</td><td>${esc(r.unit)}</td>
+    (r) => `<td class="c"><input type="checkbox" data-sxm-on="${esc(r.code)}" ${r.on ? 'checked' : ''} ${lock ? 'disabled' : ''} aria-label="Chọn ${esc(r.code)}"></td><td>${NC(r.name, r.code)}</td><td>${esc(r.unit)}</td>
       <td class="r num">${num(r.per)}</td><td class="r num">${num(r.per * p.qty)}</td><td class="r num">${num(stockOf(r.code))}</td>
-      <td class="r"><input class="vctl num r" style="width:100px" inputmode="numeric" data-sxm-qty="${esc(r.code)}" value="${r.qty}" ${r.on ? '' : 'disabled'}></td>
-      <td class="r num">${num(r.price)}</td><td class="r num">${r.on ? num(r.qty * r.price) : k.dash}</td><td class="r num">${r.lt}</td><td class="c">${r.el ? 'Có' : 'Không'}</td>`) : '<p class="faint">Chọn dự án để lấy nhu cầu vật tư theo MBOM dự toán (xem Danh mục vật tư ở màn Nhu cầu vật tư).</p>';
+      <td class="r"><input class="vctl num r" style="width:100px" inputmode="numeric" data-sxm-qty="${esc(r.code)}" value="${r.qty}" ${r.on && !lock ? '' : 'disabled'}></td>
+      <td class="r num">${num(r.price)}</td><td class="r num">${r.on ? num(r.qty * r.price) : k.dash}</td><td class="r num">${r.lt}</td><td class="c">${r.el ? 'Có' : 'Không'}</td>`) : (dmOpts.length ? '<p class="faint">Chọn danh mục vật tư cần mua đã phê duyệt để lấy danh sách vật tư.</p>' : '<p class="faint">Chưa có danh mục vật tư cần mua đã phê duyệt. Lập danh mục ở màn Nhu cầu vật tư và gửi phê duyệt trước khi lập đề xuất mua sắm.</p>');
     const ro = (val, ph) => `<input class="vctl" value="${esc(val)}" placeholder="${ph}" disabled>`;
     return `<form class="pg" data-sxm-form="${x ? esc(x.ref) : ''}">
       ${head({ title: x ? 'Chỉnh sửa đề xuất mua sắm' : 'Lập đề xuất mua sắm', back, lg: true, info,
@@ -211,7 +221,8 @@
       <section class="vcard"><h3>Thông tin chung</h3><div class="grid3">
         ${k.field('Mã ĐXMS', ro('', 'Hệ thống tự sinh khi đề xuất được phê duyệt'))}
         ${k.field('Tên đề xuất mua sắm', `<input class="vctl" id="sxm-title" maxlength="500" placeholder="Ví dụ: Đề xuất mua sắm vật tư dự án A" value="${esc(v.title)}" ${err.title ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.title, cls: 'span2' })}
-        ${k.field('Dự án sản xuất', sel('sxm-project', 'project', projOpts().map((pp) => ({ value: pp.code, label: `${pp.code} — ${pp.name}` })), { searchable: true, ph: 'dự án', disabled: !!x }), { req: true, err: err.project, cls: 'span2' })}
+        ${k.field('Danh mục vật tư cần mua (đã phê duyệt)', sel('sxm-dm', 'dm', dmOpts, { searchable: true, ph: 'danh mục vật tư cần mua', disabled: !!x }), { req: true, err: err.dm, cls: 'span3' })}
+        ${k.field('Dự án sản xuất', `<input class="vctl" value="${p ? esc(`${p.code} — ${p.name}`) : ''}" placeholder="Theo danh mục vật tư cần mua" disabled>`, { req: true, cls: 'span2' })}
         ${k.field('Đơn vị đề xuất', ro('Trung tâm Sản xuất', ''), { req: true })}
         ${k.field('Mức ưu tiên', sel('sxm-pri', 'priority', PRIORITIES.map((s) => ({ value: s, label: s })), { searchable: false, ph: 'mức ưu tiên' }), { req: true })}
         ${k.field('Đợt mua sắm', sel('sxm-dot', 'dot', [{ value: 1, label: 'Đợt 1' }, { value: 2, label: 'Đợt 2' }], { ph: 'đợt' }), { req: true })}
@@ -225,13 +236,14 @@
       <section class="vcard pad24" data-sxm-lines><div class="vcard-h"><h3>Nhu cầu vật tư đề xuất mua</h3><div class="row">
         ${U.stockAt ? `<span class="cap">Tồn kho cập nhật ${esc(U.stockAt)}</span>` : ''}${p ? '<button type="button" class="vbtn secondary" data-sxm-stock>Tra cứu tồn kho</button>' : ''}</div></div>
         ${err.lines ? `<div class="t-err" style="margin:0 0 8px">${esc(err.lines)}</div>` : ''}${tbl}
-        ${p ? `<div style="display:flex;justify-content:flex-end;padding-top:12px"><b>Tổng giá trị dự toán: <span data-sxm-total>${num(total)}</span> đồng</b></div>` : ''}</section></form>`;
+        ${p && (v.dm || x) ? `<div style="display:flex;justify-content:flex-end;padding-top:12px"><b>Tổng giá trị dự toán: <span data-sxm-total>${num(total)}</span> đồng</b></div>` : ''}</section></form>`;
   }
   function validate(send) {
     keep();
     const v = F.v, err = F.err = {};
     if (!v.title.trim()) err.title = 'Bạn cần nhập Tên đề xuất mua sắm.';
-    if (!v.project) err.project = 'Bạn cần chọn Dự án sản xuất.';
+    if (!v.dm && !F.ref) err.dm = 'Bạn cần chọn Danh mục vật tư cần mua đã được phê duyệt.';
+    else if (!v.project) err.dm = 'Bạn cần chọn Danh mục vật tư cần mua đã được phê duyệt.';
     const p = v.project && P().byCode(v.project);
     if (p && !window.SxCg.ready(p.product)) err.gate = `Sản phẩm ${p.product} ${p.version} chưa có trong Kho sản phẩm sẵn sàng sản xuất (gói chuyển giao chưa được duyệt), chưa lập được đề xuất mua sắm.`;
     if (send && p && !v.rows.some((r) => r.on && r.qty > 0)) err.lines = 'Bạn cần chọn ít nhất một vật tư có số lượng đề xuất mua lớn hơn 0.';
@@ -240,7 +252,7 @@
   /* Lưu ở Sản xuất (chưa tạo gì trên ĐTMS). ref = khoá nội bộ của đề xuất chưa có mã ĐXMS. */
   function store() {
     const v = F.v, lines = v.rows.filter((r) => r.on).map((r) => [r.code, r.qty]);
-    const data = { project: v.project, title: v.title.trim(), dot: v.dot, note: v.note.trim(), priority: v.priority, period: (v.period || '').trim(), lines };
+    const data = { project: v.project, dm: v.dm || null, title: v.title.trim(), dot: v.dot, note: v.note.trim(), priority: v.priority, period: (v.period || '').trim(), lines };
     let ref = F.ref;
     if (ref) patchP(ref, data);
     else {
@@ -445,7 +457,7 @@
   }
   function enter(parts) {
     if (parts[0] !== 'mua-sam') return;
-    if (parts[1] === 'create') resetForm(null, parts[2] ? decodeURIComponent(parts[2]) : null);
+    if (parts[1] === 'create') { if (parts[2] === 'dm') resetForm(null, null, decodeURIComponent(parts[3] || '')); else resetForm(null, parts[2] ? decodeURIComponent(parts[2]) : null); }
     else if (parts[2] === 'edit') resetForm(decodeURIComponent(parts[1]));
   }
   function reset() { U = blank(); persist(); }

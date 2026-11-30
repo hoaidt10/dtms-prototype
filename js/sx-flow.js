@@ -35,7 +35,7 @@
   const late = (c, t) => dueOf(c, t) < D.sxToday;
   const pName = (id) => { const p = D.personas.find((x) => x.id === id); return p ? p.name : ''; };
   /* Đối tượng cha của luồng (D.sxFlows[*].obj): dự án sản xuất (sx-du-an.js) hoặc gói chuyển giao (sx-chuyen-giao.js). Mỗi loại: byCode, detail(code, opt). */
-  const OBJ = { project: () => window.SxDuAn, package: () => window.SxCg, issue: () => window.SxBt, change: () => window.SxTd, lot: () => window.SxNt, proposal: () => window.SxMs };
+  const OBJ = { project: () => window.SxDuAn, package: () => window.SxCg, issue: () => window.SxBt, change: () => window.SxTd, lot: () => window.SxNt, proposal: () => window.SxMs, matlist: () => window.SxNc };
   const objOf = (c) => OBJ[FL(c.flow).obj || 'project']();
   const objRec = (c) => objOf(c).byCode(c.obj);
 
@@ -132,7 +132,7 @@
      bỏ cột Mã dự án (hiện Tên dự án, link xem chi tiết dự án), bỏ Ngày nhận việc, bỏ đếm bước n/N; cột Bước cần xử lý đổi thành Nội dung cần thực hiện (bấm mở màn Xử lý);
      Ngày xử lý kèm giờ; thêm Kết quả xử lý (Đồng ý / Bị từ chối), cột Thao tác (icon mở màn Xử lý / Xem), bộ lọc Chu kỳ. */
   const M = { kw: '', per: null, src: null };
-  const FLOW_STAGE = { 'SX-KH': 'G1', 'SX-MS': 'G2', 'SX-BG': 'G2', 'SX-BGNM': 'G2', 'SX-BT': 'G3', 'SX-TD': 'G3', 'SX-NT': 'G3' };
+  const FLOW_STAGE = { 'SX-KH': 'G1', 'SX-DMVT': 'G2', 'SX-MS': 'G2', 'SX-BG': 'G2', 'SX-BGNM': 'G2', 'SX-BT': 'G3', 'SX-TD': 'G3', 'SX-NT': 'G3' };
   const projCode = (c) => (P().byCode(c.obj) ? c.obj : (objRec(c) || {}).project || null);
   /* Trạng thái chi tiết theo việc cụ thể của bước (thay cho "Chưa xử lý" chung chung). GIẢ LẬP: suy từ động từ đầu tên bước — thật: cấu hình nhãn trạng thái của bước trong BPMN. */
   const ST_RULE = [[/^(Lập|Tạo)\b/i, 'Đang soạn hồ sơ'], [/^Phê duyệt/i, 'Chờ phê duyệt'], [/phê duyệt/i, 'Chờ phê duyệt'], [/^Thẩm định/i, 'Đang thẩm định'], [/^Kiểm tra/i, 'Đang kiểm tra'],
@@ -164,7 +164,7 @@
      công việc từ kế hoạch (sx-cong-viec.js) và công việc được giao từ quy trình (user task — flowItems dưới đây). Việc quy trình: không chia công việc con, không cập nhật
      tiến độ; bấm mở màn Xử lý; dòng phụ là link tới màn nghiệp vụ của đối tượng (phiếu bất thường…), màn Xử lý sáng mục nghiệp vụ trên menu (menuOf, sx.js). */
   const OBJ_GO = { 'SX-BT': ['sx/bat-thuong/', 'Xem chi tiết phiếu bất thường', 'Phiếu'], 'SX-TD': ['sx/thay-doi/', 'Xem chi tiết yêu cầu thay đổi kỹ thuật', 'Yêu cầu thay đổi'],
-    'SX-NT': ['sx/nghiem-thu/', 'Xem chi tiết lô nghiệm thu', 'Lô'], 'SX-MS': ['sx/mua-sam/', 'Xem chi tiết đề xuất mua sắm', 'Đề xuất'],
+    'SX-NT': ['sx/nghiem-thu/', 'Xem chi tiết lô nghiệm thu', 'Lô'], 'SX-MS': ['sx/mua-sam/', 'Xem chi tiết đề xuất mua sắm', 'Đề xuất'], 'SX-DMVT': ['sx/nhu-cau/dm/', 'Xem chi tiết danh mục vật tư cần mua', 'Danh mục'],
     'SX-BG': ['sx/chuyen-giao/', 'Xem chi tiết hồ sơ chuyển giao', 'Gói chuyển giao'], 'SX-KH': ['sx/du-an/', 'Xem chi tiết dự án', 'Dự án'], 'SX-BGNM': ['sx/du-an/', 'Xem chi tiết dự án', 'Dự án'] };
   /* Menu nghiệp vụ của việc quy trình (màn Xử lý sáng mục này trên sidebar). */
   const menuOf = (code) => { const c = caseOf(code); return c && OBJ_GO[c.flow] ? OBJ_GO[c.flow][0].replace(/\/$/, '') : null; };
@@ -179,7 +179,7 @@
   function flowItems(id) {
     const nlv = (c, step) => (stepOf(c.flow, step)[3] || {}).nlv || 2;
     /* Hạng mục kế hoạch (QT.VHT.TTSX.4A.1.1) của việc quy trình theo luồng / bước (góp ý 27/11). */
-    const planOfStep = (flow, step) => ({ 'SX-KH': Number(step) <= 2 ? 'B1' : Number(step) <= 4 ? 'B2' : 'B3', 'SX-MS': 'B4.MS', 'SX-BG': 'B5', 'SX-BGNM': 'B5', 'SX-BT': 'B9', 'SX-TD': 'B9',
+    const planOfStep = (flow, step) => ({ 'SX-KH': Number(step) <= 2 ? 'B1' : Number(step) <= 4 ? 'B2' : 'B3', 'SX-MS': 'B4.MS', 'SX-DMVT': 'B4.MS', 'SX-BG': 'B5', 'SX-BGNM': 'B5', 'SX-BT': 'B9', 'SX-TD': 'B9',
       'SX-NT': Number(step) <= 2 ? 'B12' : Number(step) <= 4 ? 'B13' : 'B14' })[flow] || null;
     const base = (c, step, since) => ({ kind: 'QT', src: 'QT', c, code: c.code, title: stepOf(c.flow, step)[1], flowName: FL(c.flow).name, project: projCode(c), plan: planOfStep(c.flow, step), parent: null,
       owner: id, assigner: null, start: String(since).slice(0, 10), due: addDays(since, nlv(c, step)), remind: 2, prio: null, log: [] });

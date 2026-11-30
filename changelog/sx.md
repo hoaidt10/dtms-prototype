@@ -3,6 +3,12 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-30 · Nhiệm vụ đơn vị đồng bộ tên gọi; Nhu cầu vật tư → Danh mục vật tư cần mua (phê duyệt) → Đề xuất mua sắm
+- **Nhiệm vụ đơn vị** (`js/sx-cong-viec.js`): Thêm mới, Chỉnh sửa, Xem chi tiết đổi "công việc" thành "nhiệm vụ đơn vị" (tiêu đề, Mã / Tên, cảnh báo quá hạn, thông báo lỗi); bỏ trường **Loại** và **Hạng mục kế hoạch**. Công việc từ kế hoạch giữ nguyên.
+- **Danh mục vật tư cần mua** (mới, `js/sx-nhu-cau.js`): ở Nhu cầu vật tư chọn dòng còn thiếu (cùng dự án, VHT mua) → **Lập danh mục vật tư cần mua** (Nháp, số lượng = còn thiếu) → Sửa / Xoá / **Gửi phê duyệt** → luồng mới **SX-DMVT** (Lãnh đạo Khối Duyệt / Từ chối có lý do; `js/sx-data.js`, eForm `js/eforms/sx-ms.js`, `js/sx-flow.js`) → Đã phê duyệt mới **Lập đề xuất mua sắm**. Bảng Danh mục vật tư cần mua trên màn Nhu cầu vật tư, chi tiết `#/sx/nhu-cau/dm/<mã>`; trạng thái dòng nhu cầu thêm Đang lập danh mục / Danh mục chờ duyệt / bị từ chối / đã duyệt. Dữ liệu mẫu DMVT-2026-001 (QĐ-12, đã duyệt).
+- **Lập đề xuất mua sắm** (`js/sx-mua-sam.js`): bắt buộc chọn **Danh mục vật tư cần mua đã phê duyệt** (một danh mục một đề xuất); dự án, vật tư, số lượng theo danh mục (không sửa). Đề xuất vẫn phải được duyệt ở QLSX (SX-MS) rồi mới tạo đề xuất mua sắm trên ĐTMS. Không còn lập đề xuất thẳng từ Nhu cầu vật tư. eForm duyệt đề xuất hiện tên đề xuất (chưa có mã ĐXMS).
+- Test: t71-sx-s4 (sản phẩm chưa chuyển giao, Cảnh C), t71-sx-s10 (luồng danh mục) viết lại; sx-cong-viec-con thêm 1 ca.
+
 ## 2026-11-27 · Tab Nghiệm thu: Xuất Excel; tab Tài liệu: danh mục tự do (sửa / xoá cả danh mục mặc định)
 - **Nghiệm thu sản phẩm** (tab dự án, `js/sx-nghiem-thu.js`): nút **Xuất Excel** — xuất đúng các dòng (thử nghiệm thực tế, OQC, đề nghị nghiệm thu, thông tin nghiệm thu) và cột đang hiện, bỏ cột Thao tác; tệp `Nghiem thu san pham <mã dự án>.csv` (GIẢ LẬP như Xuất Excel các danh sách — thật: .xlsx).
 - **Tài liệu** (tab dự án, `js/sx-du-an.js`): danh mục không còn cố định — ngoài thêm danh mục, **Sửa tên / Xoá** được cả danh mục mặc định, theo từng dự án (`U.docKindName`, `U.docKindDel`); Xoá khi danh mục chưa có tài liệu. Mã danh mục thêm mới không trùng sau khi xoá.

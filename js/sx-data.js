@@ -313,6 +313,10 @@
       history: [{ version: 'v1.0', at: '2026-11-01T08:30', current: true, desc: 'Đề nghị thay đổi kỹ thuật → đánh giá ảnh hưởng → phê duyệt → cập nhật hồ sơ kỹ thuật, áp dụng.' }] },
   ];
   D.sxFlows = {
+    /* Góp ý 30/11: Phê duyệt danh mục vật tư cần mua (đối tượng 'matlist' — sx-nhu-cau.js). Duyệt thì mới lập được đề xuất mua sắm. GIẢ LẬP — chưa có BPMN (P-238). */
+    'SX-DMVT': { name: 'Phê duyệt danh mục vật tư cần mua', short: 'HSDM', obj: 'matlist', src: 'Góp ý 30/11 (hoaidt10); SX-ULNL Bước 4 Cung ứng vật tư',
+      onStart: 'dm.start', endText: (c) => (c.vars.dmRejected ? 'Kết thúc — danh mục bị từ chối, trả về người lập' : 'Kết thúc — danh mục đã được phê duyệt'), steps: [
+      [1, 'Lãnh đạo Khối xem xét, phê duyệt danh mục vật tư cần mua', 'R-SX-LD', { nlv: 2, form: 'yk', choices: [['Duyệt', 'end'], ['Từ chối', 'end', 'no']], action: 'dm.review' }]] },
     /* T71 S2: SX-KH chạy trên sx-flow.js. Thuộc tính bước (một bước = một dòng cấu hình): nlv = định mức ngày; label = nút khi không có choices;
        choices [nhãn, tới, kiểu?] — kiểu 'no' = nút từ chối (ý kiến bắt buộc); action = bộ xử lý hành động (SxFlow.ACT) chạy khi xong bước / theo lựa chọn;
        form = khoá eForm (js/eforms/sx-kh.js). Hồ sơ: mã HSKH-<mã dự án>-<lần>; onStart / onEnd = bộ xử lý lúc khởi tạo / kết thúc.
@@ -515,6 +519,11 @@
     'SOC-MT7981': 15000, 'DDR4-512M': 22000, 'FPGA-ZU47DR': 120, 'PA-GAN-80W': 600, 'PSU-48V-1KW': 250 };
   /* Đề xuất mua sắm đã gửi trước đây (dữ liệu chuyển đổi). sync = ảnh trạng thái ĐTMS nhận qua API-02 / 03 / 04 (ĐXMS gốc không nằm trong bộ dữ liệu mẫu ĐTMS — GIẢ LẬP).
      Góp ý 27/11: một mã — mã đề xuất là mã ĐXMS trên ĐTMS (bỏ mã ĐXSX riêng). api: 'ERR' = đã duyệt nhưng gọi API-01 lỗi, chưa có mã ĐXMS (ref = khoá nội bộ). Đề xuất chỉ được tạo trên ĐTMS sau khi Lãnh đạo Khối duyệt (SX-MS). */
+  /* Góp ý 30/11: Danh mục vật tư cần mua mẫu — đã được Lãnh đạo Khối phê duyệt, chưa lập đề xuất mua sắm (sx-nhu-cau.js). lines [mã vật tư, số lượng cần mua]. */
+  D.sxMatLists = [
+    { code: 'DMVT-2026-001', project: 'DA-SX-2026-002', title: 'Danh mục vật tư cần mua QĐ-12 — đầu thu hồng ngoại, ống kính', lines: [['IR-DET-640', 4], ['LENS-ZOOM-30X', 6]],
+      creator: 'sxpm', created: '2026-11-10', approved: '2026-11-12', approver: 'sxld', note: '' },
+  ];
   D.sxProposals = [
     { code: 'ĐXMS-2026-0058', project: 'DA-SX-2026-001', dot: 1, title: 'Mua sắm vật tư leadtime dài VT-25 đợt 1', creator: 'sxpm', created: '2026-03-18', sent: '2026-03-20', priority: 'Thường', period: '04/2026 – 12/2026',
       lines: [['FPGA-XC7K325', 34], ['RF-PA-25W', 80], ['CON-MIL-38999', 120]],

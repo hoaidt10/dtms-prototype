@@ -1,7 +1,7 @@
 /* Phân hệ Quản lý sản xuất — Nhu cầu vật tư (T71 S10, D-124; SX-ULNL "Bước 4: Cung ứng vật tư › Nhu cầu vật tư", "Tích hợp với module Kho"). SX-17:
    mỗi dòng = một vật tư của một dự án: nhu cầu = định mức MBOM (VMMS) × số lượng dự án, tồn khả dụng ERP Kho TCT, còn thiếu, ngày cần, hạn đặt hàng = ngày cần − leadtime.
    Thêm mới / Sửa / Xem (hộp thoại eForm như catalog-form-dialog), Xoá (dòng chưa đề xuất), Tạo từ MBOM (thêm dòng còn thiếu của một dự án), Tra cứu tồn kho,
-   chọn dòng cùng dự án → Lập đề xuất mua sắm (SX-10 chọn sẵn vật tư, số lượng = còn thiếu). Ngày cần mặc định = ngày bắt đầu giai đoạn Tổ chức sản xuất (GIẢ LẬP P-260).
+   chọn dòng cùng dự án → Lập danh mục vật tư cần mua → phê duyệt (SX-DMVT) → Lập đề xuất mua sắm từ danh mục đã duyệt (góp ý 30/11; trước đây lập đề xuất ngay). Ngày cần mặc định = ngày bắt đầu giai đoạn Tổ chức sản xuất (GIẢ LẬP P-260).
    Route: #/sx/nhu-cau. Lưu localStorage sx-proto-nc. */
 (function () {
   const D = window.D, Flow = window.Flow;
@@ -23,7 +23,7 @@
 
   /* ---------- Dữ liệu ---------- */
   const KEY = 'sx-proto-nc';
-  const blank = () => ({ rows: null, stockAt: null, sup: {} });
+  const blank = () => ({ rows: null, stockAt: null, sup: {}, dm: [], dmEdit: {}, dmDel: [] });
   let U = blank();
   try { U = Object.assign(U, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* bỏ qua */ }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(U)); } catch (e) { /* bỏ qua */ } };
@@ -58,14 +58,15 @@
   /* Tập kết vật tư (QT bước 4 đầu ra: báo cáo tiến độ tập kết NVL, biên bản bàn giao / trả hàng với nhà cung cấp). VHT mua: thật đọc phiếu nhập kho (API-04); đối tác mua: PM / nhà máy cập nhật. GIẢ LẬP — nhập tay cả hai. */
   const supOf = (r) => U.sup[r.code] || { qty: 0, date: null, note: '', file: '', ret: 0 };
   function decorate(r, avail) {
-    const m = matOf(r), short = Math.max(0, r.qty - avail), order = iso(ms(r.need) - (m.lt || 0) * 7 * DAY), prop = propOf(r), buyer = buyerOf(r);
+    const m = matOf(r), short = Math.max(0, r.qty - avail), order = iso(ms(r.need) - (m.lt || 0) * 7 * DAY), prop = propOf(r), buyer = buyerOf(r), dm = dmOfRow(r);
     let st;
     if (prop) st = prop.sent ? ['Đã đề xuất', 'success'] : ['Đang đề xuất', 'info'];
+    else if (dm) st = ROW_DM[dmKey(dm)]; // góp ý 30/11: đã đưa vào danh mục vật tư cần mua
     else if (buyer === 'DT') st = ['Đối tác mua', 'default'];
     else if (!short) st = ['Đủ tồn kho', 'default'];
     else if (order < D.sxToday) st = ['Trễ hạn đặt hàng', 'error'];
     else st = ['Chưa đề xuất', 'warning'];
-    return Object.assign({}, r, { m, avail, short, order, prop, st, buyer, sup: supOf(r), free: !prop && short > 0 && buyer === 'VHT' });
+    return Object.assign({}, r, { m, avail, short, order, prop, st, buyer, sup: supOf(r), dm, free: !prop && !dm && short > 0 && buyer === 'VHT' });
   }
   const visibleProjects = () => P().visible();
   const all = () => { const ids = new Set(visibleProjects().map((p) => p.code)); const left = {};
@@ -87,17 +88,17 @@
       notes: [
         'Mỗi dòng = một vật tư của một dự án. <b>Nhu cầu</b> = định mức MBOM (đồng bộ VMMS) × số lượng dự án; <b>Tồn kho TCT</b> = tồn khả dụng ERP Kho Tổng công ty (Tra cứu tồn kho gọi API Kho — GIẢ LẬP); <b>Còn thiếu</b> = nhu cầu − tồn.',
         '<b>Ngày cần</b> mặc định = ngày bắt đầu giai đoạn Tổ chức sản xuất của kế hoạch (sửa được); <b>Hạn đặt hàng</b> = ngày cần − leadtime. Trạng thái: Đã / Đang đề xuất (có trong đề xuất mua sắm của dự án), Đủ tồn kho, Trễ hạn đặt hàng (chưa đề xuất, đã qua hạn đặt hàng), Chưa đề xuất (GIẢ LẬP P-260).',
-        '<b>Tạo từ MBOM</b>: thêm các vật tư MBOM chưa có dòng của một dự án. Chọn dòng còn thiếu (cùng dự án) → <b>Lập đề xuất mua sắm</b>: mở màn lập đề xuất chọn sẵn các vật tư đó, số lượng = còn thiếu.',
+        '<b>Tạo từ MBOM</b>: thêm các vật tư MBOM chưa có dòng của một dự án. <b>Góp ý 30/11:</b> chọn dòng còn thiếu (cùng dự án) → <b>Lập danh mục vật tư cần mua</b> (số lượng = còn thiếu) → Gửi phê duyệt → Lãnh đạo Khối duyệt → <b>Lập đề xuất mua sắm</b> từ danh mục đã duyệt → đề xuất duyệt ở QLSX → tạo đề xuất mua sắm trên ĐTMS.',
         '<b>Nhập Excel</b> (T71 S12): file mẫu (Dự án, Mã vật tư, Số lượng, Ngày cần), kiểm lỗi từng dòng — vật tư phải thuộc MBOM của dự án, chưa có dòng nhu cầu, người nhập quản lý dự án; chỉ ghi khi Xác nhận nhập. <b>Xuất Excel</b> đúng các cột đang hiện, mọi dòng thỏa bộ lọc.',
         'Thêm mới / Sửa / Xem bằng hộp thoại (như danh mục). Xoá chỉ dòng chưa đưa vào đề xuất. Người quản lý: PM của dự án, Sub PM (Khối 1).',
         '<b>Bên mua sắm</b> (QT-TTSX-4A11 bước 4): VHT mua trực tiếp → lập đề xuất sang ĐTMS; Đối tác mua (tổng thầu, gia công ký hợp đồng với nhà cung cấp) → không lập đề xuất, theo dõi tập kết ở tab Mua sắm & hợp đồng của dự án. Mặc định theo mô hình tổ chức; vật tư leadtime dài / Export License mặc định VHT mua trước.',
       ],
       q: ['P-260', 'P-248', 'P-262'], src: 'task-management/task-management.component · /task-management; ecat catalog-form-dialog',
     };
-    const RANK = (r) => { const i = ['Chưa đề xuất', 'Trễ hạn đặt hàng', 'Đang đề xuất', 'Đã đề xuất', 'Đủ tồn kho', 'Đối tác mua'].indexOf(r.st[0]); return i < 0 ? 9 : i; };
-    const ST = ['Chưa đề xuất', 'Trễ hạn đặt hàng', 'Đang đề xuất', 'Đã đề xuất', 'Đủ tồn kho'];
+    const RANK = (r) => { const i = ['Chưa đề xuất', 'Trễ hạn đặt hàng', 'Danh mục bị từ chối', 'Đang lập danh mục', 'Danh mục chờ duyệt', 'Danh mục đã duyệt', 'Đang đề xuất', 'Đã đề xuất', 'Đủ tồn kho', 'Đối tác mua'].indexOf(r.st[0]); return i < 0 ? 9 : i; };
+    const ST = ['Chưa đề xuất', 'Trễ hạn đặt hàng', 'Đang lập danh mục', 'Danh mục chờ duyệt', 'Danh mục bị từ chối', 'Danh mục đã duyệt', 'Đang đề xuất', 'Đã đề xuất', 'Đủ tồn kho'];
     const right = `<button type="button" class="vbtn secondary" data-sxnc-stock>Tra cứu tồn kho</button>`
-      + (canCreate() ? `<button type="button" class="vbtn secondary" data-sxnc-import>${icon('upload')} Nhập Excel</button><button type="button" class="vbtn secondary" data-sxnc-mbom>Tạo từ MBOM</button><button type="button" class="vbtn secondary" data-sxnc-prop ${SEL.size ? '' : 'disabled'}>Lập đề xuất mua sắm${SEL.size ? ` (${SEL.size})` : ''}</button><button class="vbtn primary" data-sxnc-add>${icon('add')} Thêm mới</button>` : '');
+      + (canCreate() ? `<button type="button" class="vbtn secondary" data-sxnc-import>${icon('upload')} Nhập Excel</button><button type="button" class="vbtn secondary" data-sxnc-mbom>Tạo từ MBOM</button><button type="button" class="vbtn secondary" data-sxnc-prop ${SEL.size ? '' : 'disabled'} title="Lập danh mục vật tư cần mua từ các dòng đã chọn (cùng dự án)">Lập danh mục vật tư cần mua${SEL.size ? ` (${SEL.size})` : ''}</button><button class="vbtn primary" data-sxnc-add>${icon('add')} Thêm mới</button>` : '');
     const iconBtn = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" aria-label="${label}" title="${label}" ${attrs}>${icon(ic)}</button>`;
     /* Khối 1 — Danh mục vật tư: tổng số lượng theo MBOM dự toán (VMMS, chỉ xem) × số lượng dự án. Khối 2 — Nhu cầu vật tư: số lượng cần có trước ngày cần (bảng bên dưới). */
     const catRows = visibleProjects().filter((p) => D.sxMbom[p.product]).flatMap((p0) => { const p = P().byCode(p0.code); return mbomOf(p).map((m) => Object.assign({ project: p.code, total: m.per * p.qty }, m)); });
@@ -122,13 +123,13 @@
         ['Tồn kho TCT', 120, 'r'], ['Còn thiếu', 110, 'r'], ['Cần trước ngày', 130], ['Leadtime (tuần)', 120, 'r'], ['Hạn đặt hàng', 130]],
       href: () => 'sx/nhu-cau',
       cell: (r) => `<td class="c">${r.free && canManage(r.project) ? `<input type="checkbox" data-sxnc-sel="${esc(r.code)}" ${SEL.has(r.code) ? 'checked' : ''} aria-label="Chọn ${esc(r.code)}">` : ''}</td>
-        <td class="c"><div class="acts">${canManage(r.project) ? iconBtn('edit', 'Sửa', `data-sxnc-edit="${esc(r.code)}"`) : ''}${canManage(r.project) && !r.prop ? `<span class="sep"></span>${iconBtn('del', 'Xoá', `data-sxnc-del="${esc(r.code)}"`)}` : ''}</div></td>
+        <td class="c"><div class="acts">${canManage(r.project) ? iconBtn('edit', 'Sửa', `data-sxnc-edit="${esc(r.code)}"`) : ''}${canManage(r.project) && !r.prop && !r.dm ? `<span class="sep"></span>${iconBtn('del', 'Xoá', `data-sxnc-del="${esc(r.code)}"`)}` : ''}</div></td>
         <td class="c">${badge(...r.st)}</td><td><a class="link" data-sxnc-view="${esc(r.code)}" title="Xem chi tiết nhu cầu vật tư">${k.clamp(r.m.name)}</a><div class="faint">${esc(r.mat)}</div></td><td>${PJ(r.project)}</td><td>${r.prop ? `<a class="link" data-go="sx/mua-sam/${encodeURIComponent(r.prop.code || r.prop.ref)}" title="Xem chi tiết đề xuất mua sắm">${esc(r.prop.code || 'Chưa có mã ĐXMS')}</a>` : k.dash}</td><td>${esc(BUYER[r.buyer])}</td><td>${esc(r.m.unit)}</td>
         <td class="r num">${num(r.qty)}</td><td class="r num">${num(r.avail)}</td><td class="r num">${r.short ? num(r.short) : k.dash}</td><td class="num">${esc(dmy(r.need))}</td>
         <td class="r num">${r.m.lt}</td><td class="num${r.st[0] === 'Trễ hạn đặt hàng' ? ' due-over' : ''}">${esc(dmy(r.order))}</td>`,
     });
     const at = pageHtml.lastIndexOf('</div>');
-    return pageHtml.slice(0, at) + catalog + pageHtml.slice(at);
+    return pageHtml.slice(0, at) + dmCard() + catalog + pageHtml.slice(at);
   }
 
   /* ---------- Hộp thoại (eForm) ---------- */
@@ -195,15 +196,148 @@
     toast(`<b>Thành công</b><br>Đã tạo ${n} dòng nhu cầu từ MBOM.`);
     rerender();
   }
-  function toProposal() {
+  /* ---------- Góp ý 30/11: Danh mục vật tư cần mua (DMVT) ----------
+     Nhu cầu vật tư → chọn dòng còn thiếu (cùng dự án, VHT mua) → Lập danh mục vật tư cần mua (Nháp) → Gửi phê duyệt (luồng SX-DMVT, Lãnh đạo Khối Duyệt / Từ chối)
+     → Đã phê duyệt → Lập đề xuất mua sắm từ danh mục (sx-mua-sam.js) → đề xuất duyệt ở QLSX (SX-MS) rồi mới tạo ĐXMS trên ĐTMS. Một danh mục lập một đề xuất.
+     Lưu: U.dm (người dùng lập), U.dmEdit / U.dmDel (dữ liệu mẫu D.sxMatLists). Route chi tiết #/sx/nhu-cau/dm/<mã>. */
+  const FL = () => window.SxFlow;
+  const head = (o) => window.Screens.head(o);
+  const pName = (id) => { const p = D.personas.find((x) => x.id === id); return p ? p.name : ''; };
+  const dmAll = () => (U.dm || []).concat(D.sxMatLists || []).filter((x) => !(U.dmDel || []).includes(x.code)).map((x) => Object.assign({}, x, (U.dmEdit || {})[x.code] || {}));
+  const dmByCode = (code) => dmAll().find((x) => x.code === code) || null;
+  const dmCase = (x) => { const l = FL().cases(x.code, 'SX-DMVT'); return l[l.length - 1] || null; };
+  const dmPending = (x) => { const c = dmCase(x); return !!c && c.status === 'running'; };
+  const dmProp = (x) => (window.SxMs ? window.SxMs.all().find((y) => y.dm === x.code) : null) || null;
+  const DM_ST = { DRAFT: ['Nháp', 'default'], WAIT: ['Chờ phê duyệt', 'warning'], NO: ['Bị từ chối', 'error'], OK: ['Đã phê duyệt', 'success'], USED: ['Đã lập đề xuất', 'info'] };
+  const dmKey = (x) => (x.approved ? (dmProp(x) ? 'USED' : 'OK') : dmPending(x) ? 'WAIT' : x.rejected ? 'NO' : 'DRAFT');
+  const dmSt = (x) => DM_ST[dmKey(x)];
+  /* Sửa / Gửi phê duyệt: Nháp, Bị từ chối (người quản lý dự án). Xoá: Nháp chưa gửi phê duyệt lần nào. Đã phê duyệt: chỉ xem, lập đề xuất. */
+  const dmEditable = (x) => !x.approved && !dmPending(x) && canManage(x.project);
+  const dmCanDel = (x) => dmEditable(x) && !FL().cases(x.code, 'SX-DMVT').length;
+  const dmCanProp = (x) => !!x.approved && !dmProp(x) && canManage(x.project);
+  const dmLines = (x) => { const p = P().byCode(x.project); return x.lines.map(([mat, qty]) => Object.assign({}, mbomOf(p).find((m) => m.code === mat) || { code: mat, name: mat, unit: '', price: 0, lt: 0 }, { qty })); };
+  const dmTotal = (x) => dmLines(x).reduce((a, r) => a + r.qty * (r.price || 0), 0);
+  const dmPatch = (code, data) => { const own = (U.dm || []).find((y) => y.code === code); if (own) Object.assign(own, data); else { U.dmEdit = U.dmEdit || {}; U.dmEdit[code] = Object.assign({}, U.dmEdit[code], data); } persist(); };
+  const dmOfRow = (r) => dmAll().filter((x) => x.project === r.project && x.lines.some((l) => l[0] === r.mat)).sort((a, b) => (a.created < b.created ? 1 : -1))[0] || null;
+  const dmHref = (x) => 'sx/nhu-cau/dm/' + encodeURIComponent(x.code);
+  /* Danh mục đã phê duyệt, chưa lập đề xuất — nguồn của màn Lập đề xuất mua sắm. */
+  const dmApproved = (project) => dmAll().filter((x) => x.approved && !dmProp(x) && (!project || x.project === project) && canManage(x.project));
+  const ROW_DM = { DRAFT: ['Đang lập danh mục', 'info'], WAIT: ['Danh mục chờ duyệt', 'warning'], NO: ['Danh mục bị từ chối', 'error'], OK: ['Danh mục đã duyệt', 'success'], USED: ['Danh mục đã duyệt', 'success'] };
+  const ib = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" aria-label="${label}" title="${label}" ${attrs}>${icon(ic)}</button>`;
+
+  function toList() {
     const l = all().filter((r) => SEL.has(r.code));
     if (!l.length) return;
     const ps = [...new Set(l.map((r) => r.project))];
-    if (ps.length > 1) { toast('Chọn vật tư của cùng một dự án để lập một đề xuất mua sắm.', 'warn'); return; }
-    window.SxMs.preset(ps[0], Object.fromEntries(l.map((r) => [r.mat, r.short])), `Lập từ nhu cầu vật tư: ${l.map((r) => r.code).join(', ')}.`);
-    SEL.clear();
-    location.hash = '#/sx/mua-sam/create/' + encodeURIComponent(ps[0]);
+    if (ps.length > 1) { toast('Chọn vật tư của cùng một dự án để lập một danh mục vật tư cần mua.', 'warn'); return; }
+    const p = P().byCode(ps[0]), n = Math.max(0, ...dmAll().map((x) => Number(x.code.slice(-3)) || 0)) + 1, code = 'DMVT-2026-' + String(n).padStart(3, '0');
+    U.dm = U.dm || [];
+    U.dm.unshift({ code, project: p.code, title: `Danh mục vật tư cần mua ${p.product} — ${dmy(D.sxToday)}`, lines: l.map((r) => [r.mat, r.short]), nc: l.map((r) => r.code), creator: pid(), created: D.sxToday, note: '' });
+    persist(); SEL.clear();
+    P().log(p.code, 'Lập danh mục vật tư cần mua', code);
+    toast(`<b>Thành công</b><br>Đã lập danh mục vật tư cần mua ${esc(code)} (${l.length} vật tư). Gửi phê duyệt để lập đề xuất mua sắm.`);
+    location.hash = '#/' + dmHref({ code });
   }
+  function dmEditDlg(code) {
+    const x = dmByCode(code);
+    if (!x || !dmEditable(x)) return;
+    const k = K(), ls = dmLines(x);
+    const m = window.UI.vModal({ title: 'Chỉnh sửa danh mục vật tư cần mua', size: 'lg', body: `<div class="grid2" data-dme>
+        ${k.field('Tên danh mục', `<input class="vctl" id="dme-title" maxlength="500" value="${esc(x.title)}">`, { req: true, cls: 'span2' })}
+        ${k.field('Ghi chú', `<textarea class="vctl" id="dme-note" rows="2" maxlength="1000">${esc(x.note || '')}</textarea>`, { cls: 'span2' })}</div>
+      ${k.table([['Vật tư', 340], ['ĐVT', 70], ['Số lượng cần mua', 160, 'r'], ['Bỏ khỏi danh mục', 140, 'c']], ls,
+    (r) => `<td>${NC(r.name, r.code)}</td><td>${esc(r.unit)}</td><td class="r"><input class="vctl num r" style="width:120px" inputmode="numeric" data-dme-qty="${esc(r.code)}" value="${r.qty}"></td><td class="c"><input type="checkbox" data-dme-rm="${esc(r.code)}" aria-label="Bỏ ${esc(r.code)}"></td>`)}
+      <p class="msg t-err" id="dme-err" role="alert" style="margin:8px 0 0"></p>`,
+    actions: '<button type="button" class="vbtn secondary" data-close>Hủy</button><button type="button" class="vbtn primary" id="dme-ok">Lưu</button>' });
+    m.el.querySelector('#dme-ok').onclick = () => {
+      const g = (s) => m.el.querySelector(s), title = g('#dme-title').value.trim();
+      const lines = ls.filter((r) => !g(`[data-dme-rm="${r.code}"]`).checked).map((r) => [r.code, Math.max(0, Math.floor(Number(g(`[data-dme-qty="${r.code}"]`).value) || 0))]).filter((l) => l[1] > 0);
+      if (!title) { g('#dme-err').textContent = 'Bạn cần nhập Tên danh mục.'; return; }
+      if (!lines.length) { g('#dme-err').textContent = 'Danh mục cần ít nhất một vật tư có số lượng lớn hơn 0.'; return; }
+      dmPatch(code, { title, note: g('#dme-note').value.trim(), lines });
+      P().log(x.project, 'Chỉnh sửa danh mục vật tư cần mua', code);
+      m.close(); toast('<b>Thành công</b><br>Cập nhật thành công!'); rerender();
+    };
+  }
+  function dmSubmit(code) {
+    const x = dmByCode(code);
+    if (!x || !dmEditable(x)) return;
+    const m = window.UI.vModal({ title: 'Gửi phê duyệt danh mục vật tư cần mua', size: 'sm', body: `<p>Gửi danh mục <b>${esc(x.title)}</b> (${x.lines.length} vật tư, dự toán ${num(dmTotal(x))} đồng) để Lãnh đạo Khối phê duyệt?</p><p class="cap">Danh mục được duyệt mới lập được đề xuất mua sắm. Trong thời gian chờ phê duyệt, danh mục không chỉnh sửa được.</p>`,
+      actions: '<button type="button" class="vbtn secondary" data-close>Hủy</button><button type="button" class="vbtn primary" data-dm-send-ok>Gửi</button>' });
+    m.el.querySelector('[data-dm-send-ok]').onclick = () => {
+      dmPatch(code, { rejected: null });
+      FL().start('SX-DMVT', code);
+      m.close(); toast('<b>Thành công</b><br>Gửi phê duyệt thành công!'); rerender();
+    };
+  }
+  async function dmDel(code) {
+    const x = dmByCode(code);
+    if (!x || !dmCanDel(x)) return;
+    if (!(await window.Catalog.confirm({ sev: 'danger', title: 'Bạn chắc chắn muốn xoá không?', desc: `Xoá danh mục vật tư cần mua: ${x.title}?`, hl: x.title, cancel: 'Hủy', ok: 'Xoá' }))) return;
+    if ((U.dm || []).some((y) => y.code === code)) U.dm = U.dm.filter((y) => y.code !== code); else U.dmDel = (U.dmDel || []).concat(code);
+    persist(); P().log(x.project, 'Xoá danh mục vật tư cần mua', code);
+    toast('<b>Thành công</b><br>Xoá danh mục thành công!');
+    if (location.hash !== '#/sx/nhu-cau') location.hash = '#/sx/nhu-cau'; else rerender();
+  }
+  Object.assign(FL().ACT, {
+    'dm.start': (c) => { const x = dmByCode(c.obj); P().log(x.project, 'Gửi phê duyệt danh mục vật tư cần mua', x.code); },
+    'dm.review': (c, ch) => {
+      const x = dmByCode(c.obj);
+      if (ch && ch[2] === 'no') { c.vars.dmRejected = true; dmPatch(x.code, { rejected: c.vars.ykNoiDung || 'Từ chối' }); P().log(x.project, 'Từ chối danh mục vật tư cần mua', `${x.code}: ${c.vars.ykNoiDung || ''}`); return; }
+      dmPatch(x.code, { rejected: null, approved: D.sxToday, approver: pid() });
+      P().log(x.project, 'Duyệt danh mục vật tư cần mua', x.code);
+    },
+  });
+  const dmActs = (x) => (dmEditable(x) ? ib('edit', 'Sửa', `data-sxdm-edit="${esc(x.code)}"`) : '') + (dmCanDel(x) ? ib('del', 'Xoá', `data-sxdm-del="${esc(x.code)}"`) : '')
+    + (dmEditable(x) ? `<button type="button" class="vbtn sm secondary" data-sxdm-submit="${esc(x.code)}" title="Gửi Lãnh đạo Khối phê duyệt danh mục">Gửi phê duyệt</button>` : '')
+    + (dmCanProp(x) ? `<button type="button" class="vbtn sm secondary" data-go="sx/mua-sam/create/dm/${encodeURIComponent(x.code)}" title="Lập đề xuất mua sắm từ danh mục đã phê duyệt">Lập đề xuất</button>` : '');
+  const dmPropCell = (x, k) => { const pr = dmProp(x); return pr ? `<a class="link" data-go="sx/mua-sam/${encodeURIComponent(pr.code || pr.ref)}" title="Xem chi tiết đề xuất mua sắm">${k.clamp(pr.title)}</a><div class="faint">${esc(pr.code || 'Chưa có mã ĐXMS')}</div>` : k.dash; };
+  function dmCard() {
+    const k = K(), ids = new Set(visibleProjects().map((p) => p.code));
+    const l = dmAll().filter((x) => ids.has(x.project)).sort((a, b) => (a.created < b.created ? 1 : a.created > b.created ? -1 : a.code < b.code ? 1 : -1));
+    return `<section class="vcard pad24" data-sxnc-dm><div class="vcard-h"><h3>Danh mục vật tư cần mua</h3><span class="cap">Chọn dòng nhu cầu còn thiếu (cùng dự án) → Lập danh mục → phê duyệt → Lập đề xuất mua sắm</span></div>
+      ${k.table([['Thao tác', 170, 'c'], ['Danh mục vật tư cần mua', 380], ['Dự án', 240], ['Số vật tư', 90, 'r'], ['Giá trị dự toán (đồng)', 170, 'r'], ['Trạng thái', 150, 'c'], ['Đề xuất mua sắm', 260]], l,
+    (x) => `<td class="c"><div class="acts">${dmActs(x)}</div></td><td>${NC(x.title, x.code, { go: dmHref(x), tip: 'Xem chi tiết danh mục vật tư cần mua' })}</td><td>${PJ(x.project)}</td>
+      <td class="r num">${x.lines.length}</td><td class="r num">${num(dmTotal(x))}</td><td class="c">${badge(...dmSt(x))}</td><td>${dmPropCell(x, k)}</td>`)}</section>`;
+  }
+  function dmDetail(code, opt) {
+    const o = opt || {}, k = K(), x = dmByCode(code);
+    const involved = x && FL().cases(x.code, 'SX-DMVT').some((cc) => cc.tokens.some((t) => t.who === pid()) || cc.hist.some((h) => h.who === pid()));
+    const title = o.title || 'Xem chi tiết danh mục vật tư cần mua', back = o.back || 'sx/nhu-cau';
+    if (!x || (!visibleProjects().some((p) => p.code === x.project) && !involved && !isAdmin())) return `<div class="pg">${head({ title, back, lg: true })}${k.emptyCard('Thông tin chung', 'Không tìm thấy danh mục vật tư cần mua hoặc bạn không có quyền xem.')}</div>`;
+    const ls = dmLines(x), hs = dmCase(x), pr = hs ? FL().progress(hs) : null, prop = dmProp(x);
+    const info = {
+      scr: 'SX-17', name: 'Chi tiết danh mục vật tư cần mua', uc: 'SX-ULNL Bước 4 Cung ứng vật tư; SX-KS-K2 §2.1, §2.3',
+      notes: ['<b>Góp ý 30/11:</b> danh mục vật tư cần mua lập từ các dòng nhu cầu vật tư còn thiếu (cùng dự án, VHT mua trực tiếp); phải được Lãnh đạo Khối phê duyệt (luồng phê duyệt danh mục, GIẢ LẬP) thì mới lập được đề xuất mua sắm. Đề xuất mua sắm lại được duyệt ở QLSX rồi mới tạo đề xuất mua sắm trên ĐTMS.',
+        'Sửa / Gửi phê duyệt khi Nháp hoặc Bị từ chối; Xoá khi Nháp chưa gửi phê duyệt lần nào. Một danh mục lập một đề xuất mua sắm.'],
+      q: ['P-248', 'P-255'], src: 'task-create (mode detail)',
+    };
+    const right = o.task ? '' : (dmCanDel(x) ? `<button type="button" class="vbtn secondary" data-sxdm-del="${esc(x.code)}">${icon('del')} Xoá</button>` : '')
+      + (dmEditable(x) ? `<button type="button" class="vbtn secondary" data-sxdm-edit="${esc(x.code)}">${icon('edit')} Chỉnh sửa</button><button type="button" class="vbtn primary" data-sxdm-submit="${esc(x.code)}">Gửi phê duyệt</button>` : '')
+      + (dmCanProp(x) ? `<button type="button" class="vbtn primary" data-go="sx/mua-sam/create/dm/${encodeURIComponent(x.code)}">${icon('add')} Lập đề xuất mua sắm</button>` : '');
+    const alert = x.rejected && !x.approved && !dmPending(x) ? `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>Danh mục bị từ chối: ${esc(x.rejected)}</span></div></div>` : '';
+    return `<div class="pg" data-sxdm-detail="${esc(x.code)}">
+      ${head({ title, back, lg: true, info, right })}${o.bar || ''}${alert}
+      ${k.card('Thông tin chung', `<div class="ginfo c3">${k.kv('Mã danh mục', esc(x.code))}${k.kv('Tên danh mục', esc(x.title), 'span2')}
+        ${k.kv('Trạng thái', badge(...dmSt(x)))}${k.kv('Dự án sản xuất', `<a class="link" data-go="sx/du-an/${encodeURIComponent(x.project)}">${esc(x.project)}</a>`)}${k.kv('Số vật tư', String(x.lines.length))}
+        ${k.kv('Giá trị dự toán', `${num(dmTotal(x))} đồng`)}${k.kv('Người lập', esc(pName(x.creator)))}${k.kv('Ngày lập', esc(dmy(x.created)))}
+        ${k.kv('Người duyệt', x.approver ? esc(pName(x.approver)) : null)}${k.kv('Ngày duyệt', x.approved ? esc(dmy(x.approved)) : null)}${k.kv('Đề xuất mua sắm', prop ? dmPropCell(x, k) : null)}
+        ${k.kv('Ghi chú', x.note ? esc(x.note) : null, 'span3')}</div>`)}
+      ${k.card('Vật tư cần mua', k.table([['Vật tư', 340], ['ĐVT', 70], ['Số lượng cần mua', 140, 'r'], ['Đơn giá dự toán (đồng)', 170, 'r'], ['Thành tiền (đồng)', 170, 'r'], ['Leadtime (tuần)', 120, 'r'], ['Export License', 120, 'c']], ls,
+        (r) => `<td>${NC(r.name, r.code)}</td><td>${esc(r.unit)}</td><td class="r num">${num(r.qty)}</td><td class="r num">${num(r.price)}</td><td class="r num">${num(r.qty * (r.price || 0))}</td><td class="r num">${r.lt}</td><td class="c">${r.el ? 'Có' : 'Không'}</td>`)
+        + `<div style="display:flex;justify-content:flex-end;padding-top:12px"><b>Tổng giá trị dự toán: ${num(dmTotal(x))} đồng</b></div>`)}
+      ${pr ? `<div data-sxdm-hs>${k.card('Hồ sơ phê duyệt danh mục', pr.top + pr.steps)}${k.card('Lịch sử xử lý', pr.hist)}</div>` : ''}</div>`;
+  }
+  /* Ngữ cảnh eForm của luồng SX-DMVT; nhãn đối tượng ở Việc của tôi. */
+  const dmCtx = (code) => { const x = dmByCode(code); return { dm: { code: x.code, title: x.title, project: x.project, lines: x.lines.length, totalText: num(dmTotal(x)) } }; };
+  const dmLabel = (code) => { const x = dmByCode(code); return x ? `${x.title} (${x.code})` : code; };
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest && e.target.closest('[data-sxdm-edit],[data-sxdm-del],[data-sxdm-submit]');
+    if (!t) return;
+    e.stopPropagation(); e.preventDefault();
+    const ds = t.dataset;
+    if (ds.sxdmEdit) dmEditDlg(ds.sxdmEdit); else if (ds.sxdmDel) dmDel(ds.sxdmDel); else dmSubmit(ds.sxdmSubmit);
+  }, true);
 
   /* ---------- Sự kiện (pha capture: nút trong dòng có data-go) ---------- */
   document.addEventListener('click', async (e) => {
@@ -240,7 +374,7 @@
     if (!t) return;
     if (t.dataset.sxncAdd !== undefined) add();
     else if (t.dataset.sxncMbom !== undefined) fromMbom();
-    else if (t.dataset.sxncProp !== undefined) toProposal();
+    else if (t.dataset.sxncProp !== undefined) toList();
     else { U.stockAt = `${dmy(D.sxToday)} ${new Date().toTimeString().slice(0, 5)}`; persist(); toast('Đã cập nhật tồn kho khả dụng từ ERP Kho TCT.', 'success'); rerender(); }
   });
 
@@ -267,7 +401,7 @@
   }
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-sxnc-import]')) importDlg(); });
 
-  function route() { return list(); }
+  function route(parts) { return parts && parts[0] === 'dm' && parts[1] ? dmDetail(decodeURIComponent(parts[1])) : list(); }
   function reset() { U = blank(); persist(); SEL.clear(); }
   /* ---------- Tab Mua sắm & hợp đồng của dự án: tiến độ tập kết vật tư (QT bước 4 đầu ra) ---------- */
   function supplyCard(p) {
@@ -300,5 +434,6 @@
     toast('<b>Thành công</b><br>Cập nhật thành công!'); rerender();
   }
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-sxnc-sup-up]'); if (b) supDlg(b.dataset.sxncSupUp); });
-  window.SxNc = { route, reset, all, supplyCard, buyerOf };
+  /* byCode / detail / ctx / label / viewTitle / tabKey: đối tượng 'matlist' của luồng SX-DMVT (sx-flow.js). */
+  window.SxNc = { route, reset, all, supplyCard, buyerOf, dmAll, dmByCode, dmApproved, dmLines, dmSt, byCode: dmByCode, detail: dmDetail, ctx: dmCtx, label: dmLabel, viewTitle: 'Xem chi tiết danh mục vật tư cần mua', tabKey: (c) => 'dm:' + c };
 })();

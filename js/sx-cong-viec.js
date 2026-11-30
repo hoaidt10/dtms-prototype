@@ -422,10 +422,10 @@
       ${head({ title, back, lg: true, info, right: `<button type="button" class="vbtn secondary grey" data-go="${back}">Huỷ</button><button type="submit" class="vbtn primary">Lưu</button>` })}
       <section class="vcard"><h3>Thông tin chung</h3>
         <div class="grid3">
-          ${k.field('Mã công việc', `<input class="vctl" value="${x ? esc(x.code) : ''}" placeholder="Hệ thống tự sinh" disabled>`)}
-          ${k.field('Tên công việc', `<input class="vctl" id="cvf-title" maxlength="500" placeholder="Nhập tên công việc" value="${esc(v.title)}" ${err.title ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.title, cls: 'span2' })}
+          ${k.field(dv ? 'Mã nhiệm vụ đơn vị' : 'Mã công việc', `<input class="vctl" value="${x ? esc(x.code) : ''}" placeholder="Hệ thống tự sinh" disabled>`)}
+          ${k.field(dv ? 'Tên nhiệm vụ đơn vị' : 'Tên công việc', `<input class="vctl" id="cvf-title" maxlength="500" placeholder="${dv ? 'Nhập tên nhiệm vụ đơn vị' : 'Nhập tên công việc'}" value="${esc(v.title)}" ${err.title ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.title, cls: 'span2' })}
           ${k.field('Dự án sản xuất', sel('cvf-project', 'project', P().visible().map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` })), { ph: 'dự án', clear: true }), { err: err.project })}
-          ${k.field('Hạng mục kế hoạch', sel('cvf-plan', 'plan', leafOpts(v.project), { ph: 'hạng mục', clear: true, disabled: !!F.lock.plan || !v.project }))}
+          ${dv ? '' /* Góp ý 30/11: nhiệm vụ đơn vị bỏ Hạng mục kế hoạch */ : k.field('Hạng mục kế hoạch', sel('cvf-plan', 'plan', leafOpts(v.project), { ph: 'hạng mục', clear: true, disabled: !!F.lock.plan || !v.project }))}
           ${!dv && v.parent ? k.field('Công việc cha', sel('cvf-parent', 'parent', parents, { ph: 'công việc cha', clear: true }), { err: err.parent }) : '' /* Góp ý 26/11: nhiệm vụ đơn vị không có Công việc cha; công việc con mở từ Thêm công việc con (khoá việc cha) */}
           ${k.field(dv ? 'Người đầu mối' : 'Người thực hiện', sel('cvf-owner', 'owner', ppl, { ph: dv ? 'người đầu mối' : 'người thực hiện' }), { req: true, err: err.owner })}
           ${k.field(dv ? 'Đơn vị thực hiện' : 'Người giao', `<input class="vctl" value="${esc(dv ? unitOf(v.owner) : pName(x ? x.assigner : pid()))}" placeholder="${dv ? 'Theo người đầu mối' : ''}" disabled>`)}
@@ -433,7 +433,7 @@
           ${k.field('Ngày bắt đầu', window.UI.vDate('id="cvf-start"', v.start, { invalid: !!err.start }), { req: true, err: err.start })}
           ${k.field('Hạn hoàn thành', window.UI.vDate('id="cvf-due"', v.due, { invalid: !!err.due }), { req: true, err: err.due })}
           ${k.field('Nhắc trước hạn (ngày)', `<input class="vctl" id="cvf-remind" inputmode="numeric" maxlength="2" value="${esc(v.remind)}" ${err.remind ? 'aria-invalid="true"' : ''}>`, { err: err.remind })}
-          ${k.field('Mô tả', `<textarea class="vctl" id="cvf-desc" rows="3" maxlength="2000" placeholder="Nhập mô tả công việc, kết quả cần đạt">${esc(v.desc)}</textarea>`, { cls: 'span3' })}
+          ${k.field('Mô tả', `<textarea class="vctl" id="cvf-desc" rows="3" maxlength="2000" placeholder="${dv ? 'Nhập mô tả nhiệm vụ đơn vị, kết quả cần đạt' : 'Nhập mô tả công việc, kết quả cần đạt'}">${esc(v.desc)}</textarea>`, { cls: 'span3' })}
         </div></section></form>`;
   }
   function keep() {
@@ -443,7 +443,7 @@
   function save() {
     keep();
     const v = F.v, err = F.err = {}, x = F.code && byCode(F.code), kind = x ? x.kind : F.kind;
-    if (!v.title.trim()) err.title = 'Bạn cần nhập Tên công việc.';
+    if (!v.title.trim()) err.title = kind === 'DV' ? 'Bạn cần nhập Tên nhiệm vụ đơn vị.' : 'Bạn cần nhập Tên công việc.';
     if (!v.owner) err.owner = kind === 'DV' ? 'Bạn cần chọn Người đầu mối.' : 'Bạn cần chọn Người thực hiện.';
     const s = fromDmy(v.start), e = fromDmy(v.due);
     if (!s) err.start = 'Bạn cần nhập Ngày bắt đầu đúng định dạng DD/MM/YYYY.';
@@ -487,13 +487,14 @@
       + (canSplit(x) ? `<button type="button" class="vbtn secondary" data-go="sx/cong-viec/create/CN/cha/${encodeURIComponent(x.code)}">${icon('add')} Thêm công việc con</button>` : '')
       + (canEdit(x) ? `<button type="button" class="vbtn secondary" data-go="${href(x)}/edit">${icon('edit')} Chỉnh sửa</button>` : '');
     const d = daysLeft(x.due);
-    const alert = st[0] === 'Quá hạn' ? `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>Công việc quá hạn ${-d} ngày (hạn ${esc(dmy(x.due))}).</span></div></div>`
-      : soon(x) ? `<div class="hd-alerts"><div class="hd-alert warning">${icon('info')}<span>Công việc sắp đến hạn: còn ${d} ngày (hạn ${esc(dmy(x.due))}).</span></div></div>` : '';
+    const W = dv ? 'Nhiệm vụ đơn vị' : 'Công việc', vt = dv ? 'Xem chi tiết nhiệm vụ đơn vị' : 'Xem chi tiết công việc'; // góp ý 30/11: đồng bộ tên gọi nhiệm vụ đơn vị
+    const alert = st[0] === 'Quá hạn' ? `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>${W} quá hạn ${-d} ngày (hạn ${esc(dmy(x.due))}).</span></div></div>`
+      : soon(x) ? `<div class="hd-alerts"><div class="hd-alert warning">${icon('info')}<span>${W} sắp đến hạn: còn ${d} ngày (hạn ${esc(dmy(x.due))}).</span></div></div>` : '';
     const anc = ancestors(x, by).reverse();
     const tInfo = () => k.card('Thông tin chung', `<div class="ginfo c3">
-        ${k.kv('Mã công việc', esc(x.code))}${k.kv('Tên công việc', esc(x.title), 'span2')}
-        ${k.kv('Loại', esc(KIND[x.kind]))}${k.kv('Trạng thái', badge(...st))}${k.kv('Hoàn thành', `${x.pct}%${x.byProject ? ' (theo tiến độ dự án)' : x.kids.length ? ' (theo công việc con)' : ''}`)}
-        ${k.kv('Dự án sản xuất', x.project ? `<a class="link" data-go="sx/du-an/${encodeURIComponent(x.project)}">${esc(x.project)}</a>` : null)}${k.kv('Hạng mục kế hoạch', x.plan ? esc(planName(x)) : null, 'span2')}
+        ${k.kv(`Mã ${W.toLowerCase()}`, esc(x.code))}${k.kv(`Tên ${W.toLowerCase()}`, esc(x.title), 'span2')}
+        ${dv ? '' /* góp ý 30/11: bỏ Loại */ : k.kv('Loại', esc(KIND[x.kind]))}${k.kv('Trạng thái', badge(...st))}${k.kv('Hoàn thành', `${x.pct}%${x.byProject ? ' (theo tiến độ dự án)' : x.kids.length ? ' (theo công việc con)' : ''}`)}
+        ${k.kv('Dự án sản xuất', x.project ? `<a class="link" data-go="sx/du-an/${encodeURIComponent(x.project)}">${esc(x.project)}</a>` : null)}${dv ? '' /* góp ý 30/11: bỏ Hạng mục kế hoạch */ : k.kv('Hạng mục kế hoạch', x.plan ? esc(planName(x)) : null, 'span2')}
         ${dv && window.SxPa ? k.kv('Phương án sản xuất kinh doanh', ((pa) => (pa ? `<a class="link" data-go="sx/pasxkd/${encodeURIComponent(pa.code)}">${esc(pa.no)} — ${esc(pa.title)}</a>` : null))(window.SxPa.all().find((y) => y.nv === x.code)), 'span3') : ''}
         ${dv ? '' /* Góp ý 26/11: nhiệm vụ đơn vị không có Công việc cha */ : k.kv('Công việc cha', anc.length ? anc.map((a) => NC(a.title, a.code, { go: href(a), tip: 'Xem chi tiết công việc cha' })).join('') : null, 'span3')}
         ${k.kv(dv ? 'Người đầu mối' : 'Người thực hiện', esc(pName(x.owner)))}${k.kv('Đơn vị thực hiện', esc(unitOf(x.owner)))}${k.kv('Người giao', esc(pName(x.assigner)))}
@@ -514,7 +515,7 @@
     const tLog = () => k.card('Lịch sử cập nhật', k.table([['Thời gian', 160], ['Người cập nhật', 220], ['Hoàn thành', 110, 'r'], ['Ghi chú', 460]], x.log.slice().sort((a, b) => (a[0] < b[0] ? 1 : -1)),
       (h) => `<td class="num">${esc(dmy(h[0]))}</td><td>${k.clamp(pName(h[1]))}</td><td class="r num">${h[2]}%</td><td>${h[3] ? k.clamp(h[3]) : k.dash}</td>`));
     return `<div class="pg" data-sxcv-detail="${esc(x.code)}">
-      ${head({ title: 'Xem chi tiết công việc', back, lg: true, info, right })}${alert}
+      ${head({ title: vt, back, lg: true, info, right })}${alert}
       ${k.tabs(tabKey(x.code), (dv || x.parent ? [['info', 'Thông tin chung']] : [['info', 'Thông tin chung'], ['kids', `Công việc con (${x.kids.length})`]]).concat([['log', 'Lịch sử cập nhật']]), { info: tInfo, kids: tKids, log: tLog })}</div>`;
   }
   const T = { open: {} };

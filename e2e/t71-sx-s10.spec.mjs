@@ -65,41 +65,68 @@ test('Nhu cầu vật tư: còn thiếu, hạn đặt hàng, trạng thái theo 
   expect(page.errors).toEqual([]);
 });
 
-test('Lập đề xuất từ nhu cầu: Gửi phê duyệt (chưa tạo ĐXMS, nhu cầu Đang đề xuất) → duyệt → tạo ĐXMS, nhu cầu Đã đề xuất', async ({ page }) => {
+test('Nhu cầu vật tư → Lập danh mục vật tư cần mua (Nháp, sửa) → Gửi phê duyệt → Lãnh đạo Khối từ chối / duyệt → Lập đề xuất mua sắm từ danh mục đã duyệt', async ({ page }) => {
   await fresh(page, '#/sx/nhu-cau');
   await as(page, 'qt', '#/sx/nhu-cau');
-  // Dòng VHT mua trực tiếp còn thiếu, chưa có đề xuất (chọn được) → Lập đề xuất mua sắm chọn sẵn.
+  await expect(page.locator('[data-sxnc-dm]')).toContainText('Danh mục vật tư cần mua');
+  // Chọn dòng VHT mua trực tiếp còn thiếu → Lập danh mục vật tư cần mua.
   const sel = page.locator('[data-sxnc-sel]').first();
   const nc = await sel.getAttribute('data-sxnc-sel');
   const mat = await page.evaluate((c) => SxNc.all().find((r) => r.code === c).mat, nc);
   await sel.check();
+  await expect(page.locator('[data-sxnc-prop]')).toContainText('Lập danh mục vật tư cần mua');
   await page.locator('[data-sxnc-prop]').click();
+  await expect(page).toHaveURL(/#\/sx\/nhu-cau\/dm\/DMVT-2026-\d{3}$/);
+  const dm = decodeURIComponent(page.url().split('/').pop());
+  await expect(page.locator('.ginfo').first()).toContainText('Nháp');
+  await expect(page.locator('[data-sxdm-detail]')).toContainText(mat);
+  // Chưa duyệt: không lập được đề xuất; nhu cầu chuyển Đang lập danh mục.
+  await expect(page.locator(`[data-go="sx/mua-sam/create/dm/${dm}"]`)).toHaveCount(0);
+  expect(await page.evaluate((c) => SxNc.dmApproved().some((x) => x.code === c), dm)).toBe(false);
+  // Sửa số lượng.
+  await page.locator(`[data-sxdm-edit="${dm}"]`).first().click();
+  await page.locator(`.vmodal [data-dme-qty="${mat}"]`).fill('7');
+  await page.locator('.vmodal #dme-ok').click();
+  await expect(page.locator('[data-sxdm-detail] tbody')).toContainText('7');
+  // Gửi phê duyệt → Từ chối (lý do) → sửa, gửi lại → Duyệt.
+  const task = async () => { const c = await page.evaluate((o) => SxFlow.cases(o, 'SX-DMVT').slice(-1)[0], dm); return [c.tokens[0].who, `#/sx/viec/${encodeURIComponent(c.code)}/${c.tokens[0].id}`]; };
+  await page.locator(`[data-sxdm-submit="${dm}"]`).first().click();
+  await page.locator('.vmodal [data-dm-send-ok]').click();
+  await expect(page.locator('.ginfo').first()).toContainText('Chờ phê duyệt');
+  await as(page, 'qt', '#/sx/nhu-cau');
+  await page.locator('[data-tkw]').fill(nc);
+  await page.locator('[data-tkw]').press('Enter');
+  await expect(page.locator('.vtable tbody tr', { has: page.locator(`[data-sxnc-view="${nc}"]`) })).toContainText('Danh mục chờ duyệt');
+  let [who, h] = await task();
+  await as(page, who, h);
+  await expect(page.locator('[data-sxdm-detail]')).toContainText(mat);
+  await page.locator('[data-sx-do="1"]').click();
+  await page.locator('.vmodal [data-ef="ykNoiDung"]').fill('Giảm số lượng theo tồn kho mới.');
+  await page.locator('.vmodal #ok').click();
+  await as(page, 'qt', '#/sx/nhu-cau/dm/' + dm);
+  await expect(page.locator('.ginfo').first()).toContainText('Bị từ chối');
+  await expect(page.locator('.hd-alert.error')).toContainText('Giảm số lượng theo tồn kho mới');
+  await page.locator(`[data-sxdm-submit="${dm}"]`).first().click();
+  await page.locator('.vmodal [data-dm-send-ok]').click();
+  [who, h] = await task();
+  await as(page, who, h);
+  await page.locator('[data-sx-do="0"]').click();
+  await page.locator('.vmodal #ok').click();
+  await as(page, 'qt', '#/sx/nhu-cau/dm/' + dm);
+  await expect(page.locator('.ginfo').first()).toContainText('Đã phê duyệt');
+  // Đã duyệt → Lập đề xuất mua sắm từ danh mục.
+  await page.locator(`[data-go="sx/mua-sam/create/dm/${dm}"]`).first().click();
   await expect(page.locator('.pg-title')).toContainText('Lập đề xuất mua sắm');
-  await expect(page.locator('#sxm-title')).toHaveValue(/theo nhu cầu vật tư$/);
-  await expect(page.locator(`[data-sxm-on="${mat}"]`)).toBeChecked();
+  await expect(page.locator(`[data-sxm-qty="${mat}"]`)).toHaveValue('7');
   await page.locator('[data-sxm-form] button[type="submit"]').click();
   await page.locator('.vmodal [data-sxm-send-ok]').click();
   await expect(page).toHaveURL(/#\/sx\/mua-sam$/);
-  const ref = await page.evaluate(() => SxMs.all()[0].ref);
-  expect(await page.evaluate((o) => SxMs.byCode(o).code, ref)).toBe(''); // chưa duyệt → chưa tạo ĐXMS
+  const ref = await page.evaluate((c) => SxMs.all().find((x) => x.dm === c).ref, dm);
+  expect(await page.evaluate((o) => SxMs.byCode(o).code, ref)).toBe(''); // đề xuất chưa duyệt ở QLSX → chưa tạo ĐXMS
   await as(page, 'qt', '#/sx/nhu-cau');
   await page.locator('[data-tkw]').fill(nc);
   await page.locator('[data-tkw]').press('Enter');
   await expect(page.locator('.vtable tbody tr', { has: page.locator(`[data-sxnc-view="${nc}"]`) })).toContainText('Đang đề xuất');
-  // Lãnh đạo Khối duyệt → hệ thống gọi API-01 tạo ĐXMS.
-  const c = await page.evaluate((o) => SxFlow.cases(o, 'SX-MS')[0], ref);
-  await as(page, c.tokens[0].who, `#/sx/viec/${encodeURIComponent(c.code)}/${c.tokens[0].id}`);
-  await page.locator('[data-sx-do="0"]').click();
-  await page.locator('.vmodal #ok').click();
-  const dx = await page.evaluate((o) => SxMs.byCode(o).code, ref);
-  expect(dx).toMatch(/^ĐXMS-2026-\d{4}$/);
-  expect(await page.evaluate((x) => Flow.findDxms(x).src, dx)).toBe('SX');
-  await as(page, 'qt', '#/sx/nhu-cau');
-  await page.locator('[data-tkw]').fill(nc);
-  await page.locator('[data-tkw]').press('Enter');
-  const after = page.locator('.vtable tbody tr', { has: page.locator(`[data-sxnc-view="${nc}"]`) });
-  await expect(after).toContainText('Đã đề xuất');
-  await expect(after).toContainText(dx);
   expect(page.errors).toEqual([]);
 });
 

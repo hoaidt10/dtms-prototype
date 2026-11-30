@@ -395,7 +395,7 @@
   };
   /* Hồ sơ luồng → màn đối tượng cha (chi tiết dự án / phiếu / ECR / lô / đề xuất / gói chuyển giao). */
   function hrefCase(w) {
-    const pre = { 'SX-BT': 'sx/bat-thuong/', 'SX-TD': 'sx/thay-doi/', 'SX-NT': 'sx/nghiem-thu/', 'SX-MS': 'sx/mua-sam/', 'SX-BG': 'sx/chuyen-giao/' }[w.flow];
+    const pre = { 'SX-BT': 'sx/bat-thuong/', 'SX-TD': 'sx/thay-doi/', 'SX-NT': 'sx/nghiem-thu/', 'SX-MS': 'sx/mua-sam/', 'SX-DMVT': 'sx/nhu-cau/dm/', 'SX-BG': 'sx/chuyen-giao/' }[w.flow];
     return pre ? pre + encodeURIComponent(w.obj) : w.project ? 'sx/du-an/' + encodeURIComponent(w.project) : 'sx/viec-cua-toi';
   }
 

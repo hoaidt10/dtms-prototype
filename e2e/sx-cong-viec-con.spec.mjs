@@ -459,3 +459,27 @@ test('Góp ý 27/11: tab Nghiệm thu có Xuất Excel; tab Tài liệu thêm / 
   await expect(page.locator(`[data-sx-doccat-edit="DA-SX-2026-003|${key}"]`)).toHaveCount(1);
   expect(page.errors).toEqual([]);
 });
+
+test('Góp ý 30/11: Thêm mới / Sửa / Xem chi tiết nhiệm vụ đơn vị — tên gọi "nhiệm vụ đơn vị", bỏ trường Loại và Hạng mục kế hoạch', async ({ page }) => {
+  await fresh(page, '#/sx/cong-viec/don-vi');
+  await as(page, 'qt', '#/sx/cong-viec/NV-SX-2026-001');
+  await expect(page.locator('.pg-title')).toContainText('Xem chi tiết nhiệm vụ đơn vị');
+  const info = page.locator('.ginfo').first();
+  await expect(info).toContainText('Mã nhiệm vụ đơn vị');
+  await expect(info).toContainText('Tên nhiệm vụ đơn vị');
+  await expect(info).not.toContainText('Hạng mục kế hoạch');
+  expect(await info.locator('.k').allInnerTexts()).not.toContain('Loại');
+  await as(page, 'qt', '#/sx/cong-viec/NV-SX-2026-001/edit');
+  await expect(page.locator('.pg-title')).toContainText('Chỉnh sửa nhiệm vụ đơn vị');
+  await expect(page.locator('[data-sxcv-form]')).toContainText('Tên nhiệm vụ đơn vị');
+  await expect(page.locator('[data-sxcv-form]')).not.toContainText('Hạng mục kế hoạch');
+  await expect(page.locator('[data-vsel="cvf-plan"]')).toHaveCount(0);
+  await as(page, 'qt', '#/sx/cong-viec/create/DV');
+  await expect(page.locator('.pg-title')).toContainText('Thêm mới nhiệm vụ đơn vị');
+  await expect(page.locator('[data-sxcv-form]')).toContainText('Mã nhiệm vụ đơn vị');
+  await expect(page.locator('[data-vsel="cvf-plan"]')).toHaveCount(0);
+  // Công việc từ kế hoạch giữ nguyên.
+  await as(page, 'qt', '#/sx/cong-viec/CV-SX-2026-006');
+  await expect(page.locator('.ginfo').first()).toContainText('Hạng mục kế hoạch');
+  expect(page.errors).toEqual([]);
+});
