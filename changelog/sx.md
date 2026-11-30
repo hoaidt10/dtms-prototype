@@ -3,6 +3,9 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-30 · Nhu cầu vật tư: cột Đề xuất mua sắm đồng bộ với Danh mục vật tư cần mua
+- Cột **Đề xuất mua sắm** của bảng Nhu cầu vật tư hiện như bảng Danh mục vật tư cần mua: tên đề xuất (link xem chi tiết) + dòng phụ mã ĐXMS (hoặc "Chưa có mã ĐXMS"); dùng chung hàm `propCell` (`js/sx-nhu-cau.js`). Cột rộng 260.
+
 ## 2026-11-30 · Link điều hướng: chỉ tooltip, bỏ con trỏ "?"
 - Ở các màn Sản xuất, rê chuột vào link điều hướng (tên kèm mã, dự án…) chỉ hiện tooltip, con trỏ bàn tay thay cho con trỏ dấu "?" (`cursor: help` của `.link` trong `assets/app.css` dùng chung). Ghi đè trong `js/sx-chung.js` theo phạm vi `html.sx-on` (bật khi route `#/sx/…`) — không sửa CSS dùng chung, màn ĐTMS giữ nguyên.
 
