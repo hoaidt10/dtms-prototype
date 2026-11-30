@@ -657,7 +657,7 @@ body{overscroll-behavior-y:none}
             <div style="display:grid;grid-template-columns:18px minmax(0,1fr);gap:12px">
               <div style="display:flex;flex-direction:column;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid {{ s.dotBd }};margin-top:3px;flex-shrink:0"></span><sc-if value="{{ s.lineOn }}"><span style="flex:1;width:2px;background:{{ s.lineC }};margin:2px 0"></span></sc-if></div>
               <div style="display:flex;flex-direction:column;gap:4px;padding-bottom:16px;min-width:0">
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><span style="font-size:13px;font-weight:600;line-height:1.35;text-wrap:pretty">{{ s.label }}</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;background:{{ s.sBg }};color:{{ s.sFg }};white-space:nowrap;flex-shrink:0">{{ s.st }}</span></div>
+                <div style="display:flex;justify-content:flex-start;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:13px;font-weight:600;line-height:1.35;text-wrap:pretty">{{ s.label }}</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;background:{{ s.sBg }};color:{{ s.sFg }};white-space:nowrap;flex-shrink:0">{{ s.st }}</span></div>
                 <sc-if value="{{ s.hasBy }}"><span style="font-size:12px;color:#7A6F6F">{{ s.by }}</span></sc-if>
                 <sc-if value="{{ s.note }}"><span style="font-size:12px;font-weight:600;color:#C81B26;cursor:pointer">Xem nhận xét</span></sc-if>
               </div>
