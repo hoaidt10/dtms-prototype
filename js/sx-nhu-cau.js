@@ -49,7 +49,9 @@
   const matOf = (r) => { const p = P().byCode(r.project); return mbomOf(p).find((m) => m.code === r.mat) || { code: r.mat, name: r.mat, unit: '', lt: 0, price: 0 }; };
   const stockOf = (code) => D.sxStock[code] || 0;
   /* Đề xuất mua sắm của cùng dự án có vật tư này (mới nhất). */
-  const propOf = (r) => window.SxMs.all().filter((x) => x.project === r.project && x.lines.some((l) => l[0] === r.mat)).sort((a, b) => (a.created < b.created ? 1 : -1))[0] || null;
+  /* Góp ý 30/11: dòng đã vào danh mục vật tư cần mua → đề xuất lập từ danh mục đó; đề xuất cũ (không qua danh mục) khớp theo dự án + vật tư. */
+  const propOf = (r) => { const dm = dmOfRow(r); if (dm) return dmProp(dm);
+    return window.SxMs.all().filter((x) => !x.dm && x.project === r.project && x.lines.some((l) => l[0] === r.mat)).sort((a, b) => (a.created < b.created ? 1 : -1))[0] || null; };
   /* (b) Q7 — Bên mua sắm (QT-TTSX-4A11 §5.4 bước 4, ghi chú): VHT ký hợp đồng trực tiếp với nhà cung cấp → đề xuất mua sắm sang ĐTMS;
      mua qua đối tác trung gian (tổng thầu, gia công) → đối tác ký hợp đồng với nhà cung cấp, QLSX chỉ theo dõi tập kết. Mặc định theo mô hình tổ chức:
      VHT tự sản xuất → VHT mua; VMC tổng thầu / thuê gia công → đối tác mua, trừ vật tư leadtime dài (≥ 20 tuần) hoặc cần Export License → VHT mua trước. Sửa được ở Chỉnh sửa. */
@@ -100,11 +102,11 @@
     const right = `<button type="button" class="vbtn secondary" data-sxnc-stock>Tra cứu tồn kho</button>`
       + (canCreate() ? `<button type="button" class="vbtn secondary" data-sxnc-import>${icon('upload')} Nhập Excel</button><button type="button" class="vbtn secondary" data-sxnc-mbom>Tạo từ MBOM</button><button type="button" class="vbtn secondary" data-sxnc-prop ${SEL.size ? '' : 'disabled'} title="Lập danh mục vật tư cần mua từ các dòng đã chọn (cùng dự án)">Lập danh mục vật tư cần mua${SEL.size ? ` (${SEL.size})` : ''}</button><button class="vbtn primary" data-sxnc-add>${icon('add')} Thêm mới</button>` : '');
     const iconBtn = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" aria-label="${label}" title="${label}" ${attrs}>${icon(ic)}</button>`;
-    /* Khối 1 — Danh mục vật tư: tổng số lượng theo MBOM dự toán (VMMS, chỉ xem) × số lượng dự án. Khối 2 — Nhu cầu vật tư: số lượng cần có trước ngày cần (bảng bên dưới). */
+    /* Khối 1 — Định mức vật tư (MBOM; trước 30/11 tên "Danh mục vật tư", đổi để khỏi nhầm với Danh mục vật tư cần mua): tổng số lượng theo MBOM dự toán (VMMS, chỉ xem) × số lượng dự án. Khối 2 — Nhu cầu vật tư: số lượng cần có trước ngày cần (bảng bên dưới). */
     const catRows = visibleProjects().filter((p) => D.sxMbom[p.product]).flatMap((p0) => { const p = P().byCode(p0.code); return mbomOf(p).map((m) => Object.assign({ project: p.code, total: m.per * p.qty }, m)); });
     const cpages = Math.max(1, Math.ceil(catRows.length / CAT.size));
     if (CAT.page > cpages) CAT.page = cpages;
-    const catalog = `<section class="vcard pad24" data-sxnc-cat><div class="vcard-h"><h3>Danh mục vật tư</h3><span class="cap">Tổng số lượng theo MBOM dự toán (VMMS, chỉ xem) × số lượng dự án</span></div>
+    const catalog = `<section class="vcard pad24" data-sxnc-cat><div class="vcard-h"><h3>Định mức vật tư (MBOM)</h3><span class="cap">Tổng số lượng theo MBOM dự toán (VMMS, chỉ xem) × số lượng dự án</span></div>
       ${k.table([['Dự án', 240], ['Vật tư', 340], ['ĐVT', 70], ['Định mức / bộ', 110, 'r'], ['Tổng số lượng', 120, 'r'], ['Tồn kho TCT', 120, 'r'], ['Đơn giá dự toán (đồng)', 160, 'r'], ['Leadtime (tuần)', 120, 'r'], ['Export License', 120, 'c']], catRows.slice((CAT.page - 1) * CAT.size, CAT.page * CAT.size),
       (m) => `<td>${PJ(m.project)}</td><td>${NC(m.name, m.code)}</td><td>${esc(m.unit)}</td><td class="r num">${num(m.per)}</td><td class="r num">${num(m.total)}</td><td class="r num">${num(stockOf(m.code))}</td><td class="r num">${num(m.price)}</td><td class="r num">${m.lt}</td><td class="c">${m.el ? 'Có' : 'Không'}</td>`)}
       <div class="row" style="justify-content:flex-end;gap:8px;align-items:center;padding-top:12px"><span class="cap">${catRows.length ? (CAT.page - 1) * CAT.size + 1 : 0}–${Math.min(CAT.page * CAT.size, catRows.length)} / ${catRows.length} vật tư</span><button type="button" class="vbtn secondary sm" data-sxnc-cat="prev" ${CAT.page <= 1 ? 'disabled' : ''}>Trước</button><span class="cap">Trang ${CAT.page} / ${cpages}</span><button type="button" class="vbtn secondary sm" data-sxnc-cat="next" ${CAT.page >= cpages ? 'disabled' : ''}>Sau</button></div></section>`;
@@ -146,17 +148,19 @@
     const list = rows(), r = list.find((x) => x.code === code);
     if (!r) return;
     const m = matOf(r), { txt, num: n, dt, ta, req, sel, opts } = B(), L = (k) => ({ layout: { columns: k } });
-    const locked = !!propOf(r);
+    const dm = dmOfRow(r), locked = !!propOf(r) || !!dm, qtyLock = !!propOf(r) || (!!dm && !dmEditable(dm));
     const res = await window.EFormRun.open({ title: 'Chỉnh sửa nhu cầu vật tư', schema: { id: 'sx-nc-edit', components: [
       txt(`**${r.code}** — ${m.name} (${r.mat}) · Dự án ${r.project}`),
-      n('ncQty', `Số lượng nhu cầu (${m.unit})`, req(Object.assign(L(8), { validate: { required: true, min: 1 } }))), dt('ncNeed', 'Ngày cần', req(L(8))),
-      locked ? txt(`Bên mua sắm: **${BUYER[buyerOf(r)]}** (đã đưa vào đề xuất mua sắm)`) : sel('ncBuyer', 'Bên mua sắm', req(Object.assign(L(8), { values: opts(Object.entries(BUYER)) }))),
+      qtyLock ? txt(`Số lượng nhu cầu: **${num(r.qty)} ${m.unit}** — không sửa được vì đã ${propOf(r) ? 'đưa vào đề xuất mua sắm' : `gửi phê duyệt trong danh mục ${dm.code}`}.`)
+        : n('ncQty', `Số lượng nhu cầu (${m.unit})`, req(Object.assign(L(8), { validate: { required: true, min: 1 } }))), dt('ncNeed', 'Ngày cần', req(L(8))),
+      locked ? txt(`Bên mua sắm: **${BUYER[buyerOf(r)]}** (đã đưa vào ${propOf(r) ? 'đề xuất mua sắm' : `danh mục ${dm.code}`})`) : sel('ncBuyer', 'Bên mua sắm', req(Object.assign(L(8), { values: opts(Object.entries(BUYER)) }))),
       ta('ncNote', 'Ghi chú', { rows: 2 })] },
     values: { ncQty: r.qty, ncNeed: dmy(r.need), ncNote: r.note || '', ncBuyer: buyerOf(r) },
     check: (v) => (!fromDmy(v.ncNeed) ? 'Ngày cần phải đúng định dạng DD/MM/YYYY.' : null) });
     if (!res || !res.submit) return;
-    Object.assign(r, { qty: Number(res.values.ncQty), need: fromDmy(res.values.ncNeed), note: (res.values.ncNote || '').trim() }, locked ? {} : { buyer: res.values.ncBuyer });
+    Object.assign(r, { need: fromDmy(res.values.ncNeed), note: (res.values.ncNote || '').trim() }, qtyLock ? {} : { qty: Number(res.values.ncQty) }, locked ? {} : { buyer: res.values.ncBuyer });
     save(list);
+    if (dm && !qtyLock) dmSync(dm.code); // danh mục Nháp / Bị từ chối: số lượng cần mua theo nhu cầu mới
     toast('<b>Thành công</b><br>Cập nhật thành công!');
     rerender();
   }
@@ -218,13 +222,22 @@
   const dmLines = (x) => { const p = P().byCode(x.project); return x.lines.map(([mat, qty]) => Object.assign({}, mbomOf(p).find((m) => m.code === mat) || { code: mat, name: mat, unit: '', price: 0, lt: 0 }, { qty })); };
   const dmTotal = (x) => dmLines(x).reduce((a, r) => a + r.qty * (r.price || 0), 0);
   const dmPatch = (code, data) => { const own = (U.dm || []).find((y) => y.code === code); if (own) Object.assign(own, data); else { U.dmEdit = U.dmEdit || {}; U.dmEdit[code] = Object.assign({}, U.dmEdit[code], data); } persist(); };
-  const dmOfRow = (r) => dmAll().filter((x) => x.project === r.project && x.lines.some((l) => l[0] === r.mat)).sort((a, b) => (a.created < b.created ? 1 : -1))[0] || null;
+  const dmOfRow = (r) => dmAll().filter((x) => (x.nc ? x.nc.includes(r.code) : x.project === r.project && x.lines.some((l) => l[0] === r.mat))).sort((a, b) => (a.created < b.created ? 1 : -1))[0] || null;
   const dmHref = (x) => 'sx/nhu-cau/dm/' + encodeURIComponent(x.code);
   /* Danh mục đã phê duyệt, chưa lập đề xuất — nguồn của màn Lập đề xuất mua sắm. */
   const dmApproved = (project) => dmAll().filter((x) => x.approved && !dmProp(x) && (!project || x.project === project) && canManage(x.project));
   const ROW_DM = { DRAFT: ['Đang lập danh mục', 'info'], WAIT: ['Danh mục chờ duyệt', 'warning'], NO: ['Danh mục bị từ chối', 'error'], OK: ['Danh mục đã duyệt', 'success'], USED: ['Danh mục đã duyệt', 'success'] };
   const ib = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" aria-label="${label}" title="${label}" ${attrs}>${icon(ic)}</button>`;
 
+  /* Số lượng cần mua theo vật tư = tổng phần còn thiếu của các dòng nhu cầu trong danh mục. */
+  const aggLines = (l) => Object.entries(l.reduce((a, r) => Object.assign(a, { [r.mat]: (a[r.mat] || 0) + r.short }), {})).filter(([, q]) => q > 0);
+  /* (3) Sửa dòng nhu cầu thuộc danh mục Nháp / Bị từ chối → tính lại số lượng của danh mục. */
+  function dmSync(code) {
+    const x = dmByCode(code);
+    if (!x || !x.nc || !dmEditable(x)) return;
+    const l = all().filter((r) => x.nc.includes(r.code)), lines = aggLines(l);
+    if (lines.length) dmPatch(code, { lines });
+  }
   function toList() {
     const l = all().filter((r) => SEL.has(r.code));
     if (!l.length) return;
@@ -232,7 +245,7 @@
     if (ps.length > 1) { toast('Chọn vật tư của cùng một dự án để lập một danh mục vật tư cần mua.', 'warn'); return; }
     const p = P().byCode(ps[0]), n = Math.max(0, ...dmAll().map((x) => Number(x.code.slice(-3)) || 0)) + 1, code = 'DMVT-2026-' + String(n).padStart(3, '0');
     U.dm = U.dm || [];
-    U.dm.unshift({ code, project: p.code, title: `Danh mục vật tư cần mua ${p.product} — ${dmy(D.sxToday)}`, lines: l.map((r) => [r.mat, r.short]), nc: l.map((r) => r.code), creator: pid(), created: D.sxToday, note: '' });
+    U.dm.unshift({ code, project: p.code, title: `Danh mục vật tư cần mua ${p.product} — ${dmy(D.sxToday)}`, lines: aggLines(l), nc: l.map((r) => r.code), creator: pid(), created: D.sxToday, note: '' });
     persist(); SEL.clear();
     P().log(p.code, 'Lập danh mục vật tư cần mua', code);
     toast(`<b>Thành công</b><br>Đã lập danh mục vật tư cần mua ${esc(code)} (${l.length} vật tư). Gửi phê duyệt để lập đề xuất mua sắm.`);
@@ -254,7 +267,8 @@
       const lines = ls.filter((r) => !g(`[data-dme-rm="${r.code}"]`).checked).map((r) => [r.code, Math.max(0, Math.floor(Number(g(`[data-dme-qty="${r.code}"]`).value) || 0))]).filter((l) => l[1] > 0);
       if (!title) { g('#dme-err').textContent = 'Bạn cần nhập Tên danh mục.'; return; }
       if (!lines.length) { g('#dme-err').textContent = 'Danh mục cần ít nhất một vật tư có số lượng lớn hơn 0.'; return; }
-      dmPatch(code, { title, note: g('#dme-note').value.trim(), lines });
+      const keepMat = new Set(lines.map((l) => l[0]));
+      dmPatch(code, Object.assign({ title, note: g('#dme-note').value.trim(), lines }, x.nc ? { nc: x.nc.filter((c) => { const r = rows().find((y) => y.code === c); return r && keepMat.has(r.mat); }) } : {}));
       P().log(x.project, 'Chỉnh sửa danh mục vật tư cần mua', code);
       m.close(); toast('<b>Thành công</b><br>Cập nhật thành công!'); rerender();
     };

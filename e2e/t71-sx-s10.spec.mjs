@@ -18,44 +18,53 @@ const openTask = async (page, pid, step) => {
 test('Nhu cầu vật tư: còn thiếu, hạn đặt hàng, trạng thái theo đề xuất; sửa, thêm mới, xoá, tạo từ MBOM', async ({ page }) => {
   await fresh(page, '#/sx/nhu-cau');
   await as(page, 'sxpm', '#/sx/nhu-cau');
-  await expect(page.locator('.pg-title')).toContainText('Danh sách nhu cầu vật tư');
+  await expect(page.locator('.pg-title')).toContainText('Nhu cầu vật tư');
   await expect(page.locator('.sb-nav [data-go="sx/nhu-cau"]')).toHaveClass(/active/);
-  // Pin VT-25: nhu cầu 2 × 40 = 80, tồn 30, thiếu 50; dự án VMC tổng thầu, leadtime 12 tuần → mặc định Đối tác mua ((b) Q7).
-  await expect(ncRow(page, 'DA-SX-2026-001', 'BAT-LI-12V')).toContainText('80');
-  await expect(ncRow(page, 'DA-SX-2026-001', 'BAT-LI-12V')).toContainText('50');
-  await expect(ncRow(page, 'DA-SX-2026-001', 'BAT-LI-12V')).toContainText('Đối tác mua');
-  await expect(ncRow(page, 'DA-SX-2026-001', 'BAT-LI-12V').locator('[data-sxnc-sel]')).toHaveCount(0);
-  await expect(ncRow(page, 'DA-SX-2026-001', 'FPGA-XC7K325')).toContainText('Đã đề xuất');
-  await expect(ncRow(page, 'DA-SX-2026-001', 'FPGA-XC7K325')).toContainText('ĐXMS-2026-0058');
-  await expect(ncRow(page, 'DA-SX-2026-001', 'FPGA-XC7K325').locator('[data-sxnc-sel]')).toHaveCount(0);
-  await expect(ncRow(page, 'DA-SX-2026-001', 'FPGA-XC7K325').locator('[data-sxnc-del]')).toHaveCount(0);
+  // Rà soát 30/11: dòng nhu cầu theo đợt (từ 10 đơn vị: đợt 1 = 60%, đợt 2 = 40% sau 30 ngày); tồn kho trừ dần theo ngày cần. Bảng MBOM đổi tên Định mức vật tư (MBOM).
+  await expect(page.locator('[data-sxnc-cat] h3')).toHaveText('Định mức vật tư (MBOM)');
+  const nr = (code) => page.locator('.vtable tbody tr', { has: page.locator(`[data-sxnc-view="${code}"]`) });
+  await page.locator('[data-tkw]').fill('NCVT-001-0'); // các dòng 01…09 của DA-SX-2026-001 trên một trang
+  await page.locator('[data-tkw]').press('Enter');
+  // Pin VT-25 đợt 1 (NCVT-001-07): cần 48 (60% × 80), tồn 30, thiếu 18; dự án VMC tổng thầu, leadtime 12 tuần → mặc định Đối tác mua ((b) Q7).
+  await expect(nr('NCVT-001-07')).toContainText('48');
+  await expect(nr('NCVT-001-07')).toContainText('18');
+  await expect(nr('NCVT-001-07')).toContainText('Đối tác mua');
+  await expect(nr('NCVT-001-07').locator('[data-sxnc-sel]')).toHaveCount(0);
+  // Đợt 2 (NCVT-001-08): tồn đã dùng hết cho đợt 1 → thiếu 32.
+  await expect(nr('NCVT-001-08')).toContainText('32');
+  await expect(nr('NCVT-001-01')).toContainText('Đã đề xuất');
+  await expect(nr('NCVT-001-01')).toContainText('ĐXMS-2026-0058');
+  await expect(nr('NCVT-001-01').locator('[data-sxnc-sel], [data-sxnc-del]')).toHaveCount(0);
   expect(await page.locator('main').innerText()).not.toMatch(BA);
   // Bấm dòng mở Xem chi tiết.
-  await ncRow(page, 'DA-SX-2026-001', 'BAT-LI-12V').locator('td').nth(7).click();
+  await nr('NCVT-001-07').locator('td').nth(8).click();
   await expect(page.locator('.vmodal')).toContainText('Xem chi tiết nhu cầu vật tư');
   await page.locator('.vmodal [data-close]').first().click();
-  // Sửa số lượng: thiếu tăng.
-  // Sửa: số lượng và chuyển sang VHT mua trực tiếp → ngày cần đã qua hạn đặt hàng.
-  await ncRow(page, 'DA-SX-2026-001', 'BAT-LI-12V').locator('[data-sxnc-edit]').click();
+  // Sửa: số lượng và chuyển sang VHT mua trực tiếp → thiếu 60, ngày cần đã qua hạn đặt hàng.
+  await nr('NCVT-001-07').locator('[data-sxnc-edit]').click();
   await page.locator('.vmodal [data-ef="ncQty"]').fill('90');
   await page.locator('.vmodal [data-vsel="ef-ncBuyer"]').click(); await page.locator('.vsel-panel [data-opt="VHT"]').click();
   await page.locator('.vmodal #ok').click();
-  await expect(ncRow(page, 'DA-SX-2026-001', 'BAT-LI-12V')).toContainText('60');
-  await expect(ncRow(page, 'DA-SX-2026-001', 'BAT-LI-12V')).toContainText('Trễ hạn đặt hàng');
+  await expect(nr('NCVT-001-07')).toContainText('60');
+  await expect(nr('NCVT-001-07')).toContainText('Trễ hạn đặt hàng');
+  await expect(nr('NCVT-001-07').locator('[data-sxnc-sel]')).toHaveCount(1);
   // Khối 2: thêm mới dòng cho dự án chưa có nhu cầu, xoá; tạo từ MBOM thêm phần còn lại.
   await as(page, 'sxk2', '#/sx/nhu-cau');
-  const n0 = await page.locator('.vtable tbody tr.click').count();
+  const cnt = () => page.evaluate(() => SxNc.all().length), n0 = await cnt();
   await page.locator('[data-sxnc-add]').click();
   await page.locator('.vmodal [data-vsel="ef-ncMat"]').click();
   await page.locator('.vsel-panel [data-opt^="DA-SX-2026-004|"]').first().click();
   await page.locator('.vmodal [data-ef="ncQty"]').fill('3000');
   await page.locator('.vmodal [data-ef="ncNeed"]').fill('01/02/2027');
   await page.locator('.vmodal #ok').click();
-  await expect(page.locator('.vtable tbody tr.click')).toHaveCount(n0 + 1);
-  await expect(row(page, 'NCVT-004-01')).toContainText('01/02/2027');
-  await row(page, 'NCVT-004-01').locator('[data-sxnc-del]').click();
+  expect(await cnt()).toBe(n0 + 1);
+  await page.locator('[data-tkw]').fill('NCVT-004');
+  await page.locator('[data-tkw]').press('Enter');
+  await expect(page.locator('.vtable tbody tr', { has: page.locator('[data-sxnc-view="NCVT-004-01"]') })).toContainText('01/02/2027');
+  await page.locator('.vtable tbody tr', { has: page.locator('[data-sxnc-view="NCVT-004-01"]') }).locator('[data-sxnc-del]').click();
   await page.locator('#cf-ok').click();
-  await expect(page.locator('.vtable tbody tr.click')).toHaveCount(n0);
+  await expect(page.locator('.vtable tbody tr', { has: page.locator('[data-sxnc-view="NCVT-004-01"]') })).toHaveCount(0);
+  expect(await cnt()).toBe(n0);
   await page.locator('[data-sxnc-mbom]').click();
   await page.locator('.vmodal [data-vsel="ef-ncProject"]').click();
   await page.locator('.vsel-panel [data-opt="DA-SX-2026-004"]').click();

@@ -3,6 +3,12 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-30 · Rà soát Nhu cầu vật tư: tên bảng MBOM, danh mục theo từng dòng, đồng bộ / khoá số lượng
+- Bảng MBOM đổi tên **Định mức vật tư (MBOM)** (trước: "Danh mục vật tư" — dễ nhầm với Danh mục vật tư cần mua) (`js/sx-nhu-cau.js`).
+- Danh mục vật tư cần mua **gắn theo từng dòng nhu cầu** (giữ mã dòng): đưa đợt 1 vào danh mục thì đợt 2 cùng vật tư vẫn chọn, lập danh mục riêng được; số lượng cần mua gộp theo vật tư. Trạng thái Đang / Đã đề xuất của dòng lấy theo đề xuất lập từ danh mục của dòng đó (đề xuất cũ không qua danh mục vẫn khớp dự án + vật tư). Danh mục mẫu cũ (không có mã dòng) khớp dự án + vật tư.
+- **Sửa dòng nhu cầu**: danh mục Nháp / Bị từ chối → số lượng cần mua của danh mục tính lại theo nhu cầu mới; danh mục đã gửi duyệt / đã duyệt hoặc đã có đề xuất → khoá số lượng (hộp thoại ghi lý do). Bỏ vật tư khỏi danh mục thì bỏ luôn các dòng nhu cầu của vật tư đó.
+- Test: t71-sx-s10 ca "Nhu cầu vật tư" viết lại theo dòng theo đợt (đỏ từ trước, nay xanh); sx-cong-viec-con thêm 1 ca. Các spec có Nhu cầu / Mua sắm không ca đỏ thêm.
+
 ## 2026-11-30 · Nhiệm vụ đơn vị đồng bộ tên gọi; Nhu cầu vật tư → Danh mục vật tư cần mua (phê duyệt) → Đề xuất mua sắm
 - **Nhiệm vụ đơn vị** (`js/sx-cong-viec.js`): Thêm mới, Chỉnh sửa, Xem chi tiết đổi "công việc" thành "nhiệm vụ đơn vị" (tiêu đề, Mã / Tên, cảnh báo quá hạn, thông báo lỗi); bỏ trường **Loại** và **Hạng mục kế hoạch**. Công việc từ kế hoạch giữ nguyên.
 - **Danh mục vật tư cần mua** (mới, `js/sx-nhu-cau.js`): ở Nhu cầu vật tư chọn dòng còn thiếu (cùng dự án, VHT mua) → **Lập danh mục vật tư cần mua** (Nháp, số lượng = còn thiếu) → Sửa / Xoá / **Gửi phê duyệt** → luồng mới **SX-DMVT** (Lãnh đạo Khối Duyệt / Từ chối có lý do; `js/sx-data.js`, eForm `js/eforms/sx-ms.js`, `js/sx-flow.js`) → Đã phê duyệt mới **Lập đề xuất mua sắm**. Bảng Danh mục vật tư cần mua trên màn Nhu cầu vật tư, chi tiết `#/sx/nhu-cau/dm/<mã>`; trạng thái dòng nhu cầu thêm Đang lập danh mục / Danh mục chờ duyệt / bị từ chối / đã duyệt. Dữ liệu mẫu DMVT-2026-001 (QĐ-12, đã duyệt).

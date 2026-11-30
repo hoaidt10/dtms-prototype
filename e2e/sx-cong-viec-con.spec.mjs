@@ -483,3 +483,40 @@ test('Góp ý 30/11: Thêm mới / Sửa / Xem chi tiết nhiệm vụ đơn v�
   await expect(page.locator('.ginfo').first()).toContainText('Hạng mục kế hoạch');
   expect(page.errors).toEqual([]);
 });
+
+test('Rà soát Nhu cầu vật tư 30/11: danh mục gắn theo từng dòng (đợt 2 vẫn lập riêng được); sửa dòng đồng bộ danh mục Nháp, khoá số lượng khi đã gửi duyệt', async ({ page }) => {
+  await fresh(page, '#/sx/nhu-cau');
+  await as(page, 'qt', '#/sx/nhu-cau');
+  await expect(page.locator('[data-sxnc-cat] h3')).toHaveText('Định mức vật tư (MBOM)');
+  // Vật tư có 2 đợt đều chọn được (cùng dự án).
+  const [r1, r2] = await page.evaluate(() => { const l = SxNc.all().filter((r) => r.free); const g = {}; l.forEach((r) => { (g[r.project + '|' + r.mat] = g[r.project + '|' + r.mat] || []).push(r); });
+    const p = Object.values(g).find((x) => x.length >= 2); return [p[0], p[1]].map((r) => ({ code: r.code, mat: r.mat, short: r.short, qty: r.qty })); });
+  const nr = (c) => page.locator('.vtable tbody tr', { has: page.locator(`[data-sxnc-view="${c}"]`) });
+  const kw = async (t) => { await page.locator('[data-tkw]').fill(t); await page.locator('[data-tkw]').press('Enter'); };
+  await kw(r1.code);
+  await nr(r1.code).locator('[data-sxnc-sel]').check();
+  await page.locator('[data-sxnc-prop]').click();
+  const dm = decodeURIComponent(page.url().split('/').pop());
+  expect(await page.evaluate((c) => SxNc.dmByCode(c).lines, dm)).toEqual([[r1.mat, r1.short]]);
+  await as(page, 'qt', '#/sx/nhu-cau');
+  await kw(r2.code);
+  await expect(nr(r2.code).locator('[data-sxnc-sel]')).toHaveCount(1); // đợt 2 chưa vào danh mục → vẫn chọn được
+  await expect(nr(r2.code)).not.toContainText('danh mục');
+  await kw(r1.code);
+  await expect(nr(r1.code)).toContainText('Đang lập danh mục');
+  // Sửa số lượng dòng (danh mục Nháp) → số lượng cần mua của danh mục tính lại.
+  await nr(r1.code).locator('[data-sxnc-edit]').click();
+  await page.locator('.vmodal [data-ef="ncQty"]').fill(String(r1.qty + 5));
+  await page.locator('.vmodal #ok').click();
+  expect(await page.evaluate((c) => SxNc.dmByCode(c).lines[0][1], dm)).toBe(r1.short + 5);
+  // Gửi phê duyệt → số lượng dòng khoá.
+  await as(page, 'qt', '#/sx/nhu-cau/dm/' + dm);
+  await page.locator(`[data-sxdm-submit="${dm}"]`).first().click();
+  await page.locator('.vmodal [data-dm-send-ok]').click();
+  await as(page, 'qt', '#/sx/nhu-cau');
+  await kw(r1.code);
+  await nr(r1.code).locator('[data-sxnc-edit]').click();
+  await expect(page.locator('.vmodal [data-ef="ncQty"]')).toHaveCount(0);
+  await expect(page.locator('.vmodal')).toContainText(`gửi phê duyệt trong danh mục ${dm}`);
+  expect(page.errors).toEqual([]);
+});
