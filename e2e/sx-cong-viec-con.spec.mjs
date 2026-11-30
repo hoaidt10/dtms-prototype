@@ -484,13 +484,13 @@ test('Góp ý 30/11: Thêm mới / Sửa / Xem chi tiết nhiệm vụ đơn v�
   expect(page.errors).toEqual([]);
 });
 
-test('Rà soát Nhu cầu vật tư 30/11: danh mục gắn theo từng dòng (đợt 2 vẫn lập riêng được); sửa dòng đồng bộ danh mục Nháp, khoá số lượng khi đã gửi duyệt', async ({ page }) => {
+test('Rà soát Nhu cầu vật tư 30/11: một dòng / vật tư; danh mục gắn theo dòng, có Đợt; đề xuất lấy Đợt theo danh mục; sửa dòng đồng bộ danh mục Nháp, khoá số lượng khi đã gửi duyệt', async ({ page }) => {
   await fresh(page, '#/sx/nhu-cau');
   await as(page, 'qt', '#/sx/nhu-cau');
   await expect(page.locator('[data-sxnc-cat] h3')).toHaveText('Định mức vật tư (MBOM)');
-  // Vật tư có 2 đợt đều chọn được (cùng dự án).
-  const [r1, r2] = await page.evaluate(() => { const l = SxNc.all().filter((r) => r.free); const g = {}; l.forEach((r) => { (g[r.project + '|' + r.mat] = g[r.project + '|' + r.mat] || []).push(r); });
-    const p = Object.values(g).find((x) => x.length >= 2); return [p[0], p[1]].map((r) => ({ code: r.code, mat: r.mat, short: r.short, qty: r.qty })); });
+  // Không tự tách đợt: mỗi vật tư của dự án một dòng.
+  expect(await page.evaluate(() => { const l = SxNc.all(); return l.length === new Set(l.map((r) => r.project + '|' + r.mat)).size; })).toBe(true);
+  const r1 = await page.evaluate(() => { const r = SxNc.all().find((x) => x.free); return { code: r.code, mat: r.mat, short: r.short, qty: r.qty, project: r.project }; });
   const nr = (c) => page.locator('.vtable tbody tr', { has: page.locator(`[data-sxnc-view="${c}"]`) });
   const kw = async (t) => { await page.locator('[data-tkw]').fill(t); await page.locator('[data-tkw]').press('Enter'); };
   await kw(r1.code);
@@ -498,10 +498,10 @@ test('Rà soát Nhu cầu vật tư 30/11: danh mục gắn theo từng dòng (�
   await page.locator('[data-sxnc-prop]').click();
   const dm = decodeURIComponent(page.url().split('/').pop());
   expect(await page.evaluate((c) => SxNc.dmByCode(c).lines, dm)).toEqual([[r1.mat, r1.short]]);
+  const dot = await page.evaluate((c) => SxNc.dmByCode(c).dot, dm);
+  expect(dot).toBe(await page.evaluate((p) => SxNc.dmAll().filter((x) => x.project === p).length, r1.project)); // đợt tiếp theo của dự án
+  await expect(page.locator('.ginfo').first()).toContainText('Đợt mua sắm');
   await as(page, 'qt', '#/sx/nhu-cau');
-  await kw(r2.code);
-  await expect(nr(r2.code).locator('[data-sxnc-sel]')).toHaveCount(1); // đợt 2 chưa vào danh mục → vẫn chọn được
-  await expect(nr(r2.code)).not.toContainText('danh mục');
   await kw(r1.code);
   await expect(nr(r1.code)).toContainText('Đang lập danh mục');
   // Sửa số lượng dòng (danh mục Nháp) → số lượng cần mua của danh mục tính lại.
@@ -518,5 +518,10 @@ test('Rà soát Nhu cầu vật tư 30/11: danh mục gắn theo từng dòng (�
   await nr(r1.code).locator('[data-sxnc-edit]').click();
   await expect(page.locator('.vmodal [data-ef="ncQty"]')).toHaveCount(0);
   await expect(page.locator('.vmodal')).toContainText(`gửi phê duyệt trong danh mục ${dm}`);
+  // Đề xuất lập từ danh mục đã duyệt lấy Đợt theo danh mục (không chọn).
+  await as(page, 'sxpm', '#/sx/mua-sam/create/dm/DMVT-2026-001');
+  await expect(page.locator('#sxm-dot')).toHaveValue('Đợt 1');
+  await expect(page.locator('#sxm-dot')).toBeDisabled();
+  await expect(page.locator('#sxm-title')).toHaveValue('Mua sắm vật tư sản xuất QĐ-12 đợt 1 theo DMVT-2026-001');
   expect(page.errors).toEqual([]);
 });

@@ -3,6 +3,12 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-30 · Nhu cầu vật tư bỏ tự tách 60/40; Đợt mua sắm theo Danh mục vật tư cần mua
+- **Nhu cầu vật tư** (`js/sx-nhu-cau.js`): bỏ tự tách 2 đợt (60% / 40%, cách 30 ngày) — mỗi vật tư của dự án một dòng = tổng nhu cầu (định mức × số lượng dự án), cần trước ngày bắt đầu Tổ chức sản xuất. Cần chia theo mốc thì sửa số lượng / ngày cần.
+- **Danh mục vật tư cần mua** có trường **Đợt mua sắm**: lập mới tự đánh số đợt tiếp theo của dự án, sửa được ở Chỉnh sửa; hiện ở bảng danh mục, chi tiết, form duyệt (`js/eforms/sx-ms.js`). Danh mục mẫu DMVT-2026-001: đợt 1 (`js/sx-data.js`).
+- **Lập đề xuất mua sắm** (`js/sx-mua-sam.js`): Đợt mua sắm lấy theo danh mục (chỉ đọc), tên gợi ý "… đợt n theo <mã danh mục>"; lọc Đợt ở danh sách theo các đợt đang có.
+- Test: t71-sx-s4, t71-sx-s10 (Pin VT-25: nhu cầu 80, tồn 30, thiếu 50), sx-cong-viec-con cập nhật — 25 ca xanh; các spec liên quan không ca đỏ thêm.
+
 ## 2026-11-30 · Rà soát Nhu cầu vật tư: tên bảng MBOM, danh mục theo từng dòng, đồng bộ / khoá số lượng
 - Bảng MBOM đổi tên **Định mức vật tư (MBOM)** (trước: "Danh mục vật tư" — dễ nhầm với Danh mục vật tư cần mua) (`js/sx-nhu-cau.js`).
 - Danh mục vật tư cần mua **gắn theo từng dòng nhu cầu** (giữ mã dòng): đưa đợt 1 vào danh mục thì đợt 2 cùng vật tư vẫn chọn, lập danh mục riêng được; số lượng cần mua gộp theo vật tư. Trạng thái Đang / Đã đề xuất của dòng lấy theo đề xuất lập từ danh mục của dòng đó (đề xuất cũ không qua danh mục vẫn khớp dự án + vật tư). Danh mục mẫu cũ (không có mã dòng) khớp dự án + vật tư.

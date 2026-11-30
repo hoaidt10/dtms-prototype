@@ -15,7 +15,7 @@
   const DM = {
     yk: { id: 'sx-dmvt-t01-phe-duyet', write: ['ykNoiDung'], note: (v) => v.ykNoiDung || '',
       schema: (ctx, ch) => ({ components: [
-        txt('**{{dm.code}}** — {{dm.title}}\nDự án {{dm.project}} · {{dm.lines}} vật tư · Dự toán **{{dm.totalText}} đồng**'),
+        txt('**{{dm.code}}** — {{dm.title}}\nDự án {{dm.project}} · Đợt {{dm.dot}} · {{dm.lines}} vật tư · Dự toán **{{dm.totalText}} đồng**'),
         ch && ch[2] === 'no' ? txt('Danh mục bị từ chối sẽ trả về người lập để chỉnh sửa và gửi phê duyệt lại.') : txt('Duyệt xong, người lập lập được đề xuất mua sắm từ danh mục này.'),
         ta('ykNoiDung', ch && ch[2] === 'no' ? 'Lý do từ chối' : 'Ý kiến', ch && ch[2] === 'no' ? req({ rows: 3 }) : { rows: 2 })] }) },
   };

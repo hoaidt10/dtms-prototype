@@ -35,11 +35,11 @@
     const out = [];
     D.sxProjects.filter((p) => p.baseline && D.sxMbom[p.product] && !['ACCEPTANCE', 'DONE'].includes(p.status)).forEach((p0) => {
       const p = P().byCode(p0.code), need = needDateOf(p);
-      /* T73: Danh mục = tổng số lượng; Nhu cầu = số lượng cần có trước từng ngày. Vật tư từ 10 đơn vị: tách 2 đợt (60% trước ngày cần, 40% trước ngày cần + 30 ngày). */
+      /* T73: Danh mục = tổng số lượng; Nhu cầu = số lượng cần có trước ngày cần (góp ý 30/11: không còn tự tách đợt 60% / 40%). */
       mbomOf(p).forEach((m) => {
-        const total = m.per * p.qty, q1 = total >= 10 ? Math.ceil(total * 0.6) : total, base = { project: p.code, mat: m.code, src: 'MBOM', creator: p.pm, created: p.baseline };
-        out.push(Object.assign({ code: codeFor(p.code, out), qty: q1, need, note: q1 < total ? 'Đợt 1' : '' }, base));
-        if (q1 < total) out.push(Object.assign({ code: codeFor(p.code, out), qty: total - q1, need: iso(ms(need) + 30 * DAY), note: 'Đợt 2' }, base));
+        /* Góp ý 30/11: bỏ tự tách 2 đợt (60% / 40%, cách 30 ngày) — một dòng / vật tư = tổng nhu cầu, cần trước ngày bắt đầu Tổ chức sản xuất.
+           Cần chia theo mốc thì người dùng Thêm mới dòng / sửa số lượng, ngày cần; đợt mua sắm đặt ở Danh mục vật tư cần mua. */
+        out.push({ code: codeFor(p.code, out), qty: m.per * p.qty, need, note: '', project: p.code, mat: m.code, src: 'MBOM', creator: p.pm, created: p.baseline });
       });
     });
     return out;
@@ -244,8 +244,9 @@
     const ps = [...new Set(l.map((r) => r.project))];
     if (ps.length > 1) { toast('Chọn vật tư của cùng một dự án để lập một danh mục vật tư cần mua.', 'warn'); return; }
     const p = P().byCode(ps[0]), n = Math.max(0, ...dmAll().map((x) => Number(x.code.slice(-3)) || 0)) + 1, code = 'DMVT-2026-' + String(n).padStart(3, '0');
+    const dot = Math.max(0, ...dmAll().filter((x) => x.project === p.code).map((x) => Number(x.dot) || 1)) + 1; // đợt mua sắm tiếp theo của dự án
     U.dm = U.dm || [];
-    U.dm.unshift({ code, project: p.code, title: `Danh mục vật tư cần mua ${p.product} — ${dmy(D.sxToday)}`, lines: aggLines(l), nc: l.map((r) => r.code), creator: pid(), created: D.sxToday, note: '' });
+    U.dm.unshift({ code, project: p.code, title: `Danh mục vật tư cần mua ${p.product} — đợt ${dot}`, dot, lines: aggLines(l), nc: l.map((r) => r.code), creator: pid(), created: D.sxToday, note: '' });
     persist(); SEL.clear();
     P().log(p.code, 'Lập danh mục vật tư cần mua', code);
     toast(`<b>Thành công</b><br>Đã lập danh mục vật tư cần mua ${esc(code)} (${l.length} vật tư). Gửi phê duyệt để lập đề xuất mua sắm.`);
@@ -257,6 +258,7 @@
     const k = K(), ls = dmLines(x);
     const m = window.UI.vModal({ title: 'Chỉnh sửa danh mục vật tư cần mua', size: 'lg', body: `<div class="grid2" data-dme>
         ${k.field('Tên danh mục', `<input class="vctl" id="dme-title" maxlength="500" value="${esc(x.title)}">`, { req: true, cls: 'span2' })}
+        ${k.field('Đợt mua sắm', `<input class="vctl" id="dme-dot" inputmode="numeric" maxlength="2" value="${esc(x.dot || 1)}">`, { req: true })}
         ${k.field('Ghi chú', `<textarea class="vctl" id="dme-note" rows="2" maxlength="1000">${esc(x.note || '')}</textarea>`, { cls: 'span2' })}</div>
       ${k.table([['Vật tư', 340], ['ĐVT', 70], ['Số lượng cần mua', 160, 'r'], ['Bỏ khỏi danh mục', 140, 'c']], ls,
     (r) => `<td>${NC(r.name, r.code)}</td><td>${esc(r.unit)}</td><td class="r"><input class="vctl num r" style="width:120px" inputmode="numeric" data-dme-qty="${esc(r.code)}" value="${r.qty}"></td><td class="c"><input type="checkbox" data-dme-rm="${esc(r.code)}" aria-label="Bỏ ${esc(r.code)}"></td>`)}
@@ -266,9 +268,11 @@
       const g = (s) => m.el.querySelector(s), title = g('#dme-title').value.trim();
       const lines = ls.filter((r) => !g(`[data-dme-rm="${r.code}"]`).checked).map((r) => [r.code, Math.max(0, Math.floor(Number(g(`[data-dme-qty="${r.code}"]`).value) || 0))]).filter((l) => l[1] > 0);
       if (!title) { g('#dme-err').textContent = 'Bạn cần nhập Tên danh mục.'; return; }
+      const dot = Number(g('#dme-dot').value);
+      if (!Number.isInteger(dot) || dot < 1) { g('#dme-err').textContent = 'Đợt mua sắm phải là số nguyên từ 1.'; return; }
       if (!lines.length) { g('#dme-err').textContent = 'Danh mục cần ít nhất một vật tư có số lượng lớn hơn 0.'; return; }
       const keepMat = new Set(lines.map((l) => l[0]));
-      dmPatch(code, Object.assign({ title, note: g('#dme-note').value.trim(), lines }, x.nc ? { nc: x.nc.filter((c) => { const r = rows().find((y) => y.code === c); return r && keepMat.has(r.mat); }) } : {}));
+      dmPatch(code, Object.assign({ title, dot, note: g('#dme-note').value.trim(), lines }, x.nc ? { nc: x.nc.filter((c) => { const r = rows().find((y) => y.code === c); return r && keepMat.has(r.mat); }) } : {}));
       P().log(x.project, 'Chỉnh sửa danh mục vật tư cần mua', code);
       m.close(); toast('<b>Thành công</b><br>Cập nhật thành công!'); rerender();
     };
@@ -310,8 +314,8 @@
     const k = K(), ids = new Set(visibleProjects().map((p) => p.code));
     const l = dmAll().filter((x) => ids.has(x.project)).sort((a, b) => (a.created < b.created ? 1 : a.created > b.created ? -1 : a.code < b.code ? 1 : -1));
     return `<section class="vcard pad24" data-sxnc-dm><div class="vcard-h"><h3>Danh mục vật tư cần mua</h3><span class="cap">Chọn dòng nhu cầu còn thiếu (cùng dự án) → Lập danh mục → phê duyệt → Lập đề xuất mua sắm</span></div>
-      ${k.table([['Thao tác', 170, 'c'], ['Danh mục vật tư cần mua', 380], ['Dự án', 240], ['Số vật tư', 90, 'r'], ['Giá trị dự toán (đồng)', 170, 'r'], ['Trạng thái', 150, 'c'], ['Đề xuất mua sắm', 260]], l,
-    (x) => `<td class="c"><div class="acts">${dmActs(x)}</div></td><td>${NC(x.title, x.code, { go: dmHref(x), tip: 'Xem chi tiết danh mục vật tư cần mua' })}</td><td>${PJ(x.project)}</td>
+      ${k.table([['Thao tác', 170, 'c'], ['Danh mục vật tư cần mua', 380], ['Dự án', 240], ['Đợt', 70, 'c'], ['Số vật tư', 90, 'r'], ['Giá trị dự toán (đồng)', 170, 'r'], ['Trạng thái', 150, 'c'], ['Đề xuất mua sắm', 260]], l,
+    (x) => `<td class="c"><div class="acts">${dmActs(x)}</div></td><td>${NC(x.title, x.code, { go: dmHref(x), tip: 'Xem chi tiết danh mục vật tư cần mua' })}</td><td>${PJ(x.project)}</td><td class="c">${x.dot || 1}</td>
       <td class="r num">${x.lines.length}</td><td class="r num">${num(dmTotal(x))}</td><td class="c">${badge(...dmSt(x))}</td><td>${dmPropCell(x, k)}</td>`)}</section>`;
   }
   function dmDetail(code, opt) {
@@ -333,7 +337,7 @@
     return `<div class="pg" data-sxdm-detail="${esc(x.code)}">
       ${head({ title, back, lg: true, info, right })}${o.bar || ''}${alert}
       ${k.card('Thông tin chung', `<div class="ginfo c3">${k.kv('Mã danh mục', esc(x.code))}${k.kv('Tên danh mục', esc(x.title), 'span2')}
-        ${k.kv('Trạng thái', badge(...dmSt(x)))}${k.kv('Dự án sản xuất', `<a class="link" data-go="sx/du-an/${encodeURIComponent(x.project)}">${esc(x.project)}</a>`)}${k.kv('Số vật tư', String(x.lines.length))}
+        ${k.kv('Trạng thái', badge(...dmSt(x)))}${k.kv('Dự án sản xuất', `<a class="link" data-go="sx/du-an/${encodeURIComponent(x.project)}">${esc(x.project)}</a>`)}${k.kv('Đợt mua sắm', String(x.dot || 1))}${k.kv('Số vật tư', String(x.lines.length))}
         ${k.kv('Giá trị dự toán', `${num(dmTotal(x))} đồng`)}${k.kv('Người lập', esc(pName(x.creator)))}${k.kv('Ngày lập', esc(dmy(x.created)))}
         ${k.kv('Người duyệt', x.approver ? esc(pName(x.approver)) : null)}${k.kv('Ngày duyệt', x.approved ? esc(dmy(x.approved)) : null)}${k.kv('Đề xuất mua sắm', prop ? dmPropCell(x, k) : null)}
         ${k.kv('Ghi chú', x.note ? esc(x.note) : null, 'span3')}</div>`)}
@@ -343,7 +347,7 @@
       ${pr ? `<div data-sxdm-hs>${k.card('Hồ sơ phê duyệt danh mục', pr.top + pr.steps)}${k.card('Lịch sử xử lý', pr.hist)}</div>` : ''}</div>`;
   }
   /* Ngữ cảnh eForm của luồng SX-DMVT; nhãn đối tượng ở Việc của tôi. */
-  const dmCtx = (code) => { const x = dmByCode(code); return { dm: { code: x.code, title: x.title, project: x.project, lines: x.lines.length, totalText: num(dmTotal(x)) } }; };
+  const dmCtx = (code) => { const x = dmByCode(code); return { dm: { code: x.code, title: x.title, project: x.project, dot: x.dot || 1, lines: x.lines.length, totalText: num(dmTotal(x)) } }; };
   const dmLabel = (code) => { const x = dmByCode(code); return x ? `${x.title} (${x.code})` : code; };
   document.addEventListener('click', (e) => {
     const t = e.target.closest && e.target.closest('[data-sxdm-edit],[data-sxdm-del],[data-sxdm-submit]');

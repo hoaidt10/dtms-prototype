@@ -120,7 +120,7 @@
         && k.inSet(f.st, x.st[0]) && k.inSet(f.ap, x.ap[0]),
       adv: (txt, sel) => `${txt('code', 'Mã ĐXMS')}${txt('title', 'Tên đề xuất')}
         ${sel('project', 'Dự án', { options: P().visible().map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` })) })}
-        ${sel('dot', 'Đợt', { searchable: false, options: [{ value: '1', label: 'Đợt 1' }, { value: '2', label: 'Đợt 2' }] })}
+        ${sel('dot', 'Đợt', { searchable: false, options: [...new Set(visible().map((x) => String(x.dot || 1)))].sort().map((d) => ({ value: d, label: 'Đợt ' + d })) })}
         ${sel('st', 'Trạng thái gửi ĐTMS', { multi: true, searchable: false, options: Object.values(SEND).map((s) => ({ value: s[0], label: s[0] })) })}
         ${sel('ap', 'Trạng thái phê duyệt', { multi: true, searchable: false, options: Object.values(APPR).map((s) => ({ value: s[0], label: s[0] })) })}`,
       cols: [['Thao tác', 100, 'c'], ['Đề xuất mua sắm', 420], ['Dự án', 240], ['Đợt', 70, 'c'], ['Giá trị dự toán (đồng)', 180, 'r'], ['Trạng thái phê duyệt', 150, 'c'], ['Trạng thái gửi ĐTMS', 170, 'c'], ['Ngày gửi ĐTMS', 130]],
@@ -149,7 +149,8 @@
     F.v.dm = dm ? dm.code : null;
     F.v.project = p ? p.code : null;
     F.v.rows = dm ? dmRows(dm) : [];
-    F.v.title = p ? `Mua sắm vật tư sản xuất ${p.product} theo ${dm.code}` : '';
+    F.v.dot = dm ? Number(dm.dot) || 1 : 1; // góp ý 30/11: đợt mua sắm theo danh mục
+    F.v.title = p ? `Mua sắm vật tư sản xuất ${p.product} đợt ${F.v.dot} theo ${dm.code}` : '';
     F.v.period = periodOf(p);
   }
   function resetForm(ref, project, dmCode) {
@@ -225,7 +226,7 @@
         ${k.field('Dự án sản xuất', `<input class="vctl" value="${p ? esc(`${p.code} — ${p.name}`) : ''}" placeholder="Theo danh mục vật tư cần mua" disabled>`, { req: true, cls: 'span2' })}
         ${k.field('Đơn vị đề xuất', ro('Trung tâm Sản xuất', ''), { req: true })}
         ${k.field('Mức ưu tiên', sel('sxm-pri', 'priority', PRIORITIES.map((s) => ({ value: s, label: s })), { searchable: false, ph: 'mức ưu tiên' }), { req: true })}
-        ${k.field('Đợt mua sắm', sel('sxm-dot', 'dot', [{ value: 1, label: 'Đợt 1' }, { value: 2, label: 'Đợt 2' }], { ph: 'đợt' }), { req: true })}
+        ${k.field('Đợt mua sắm', v.dm ? `<input class="vctl" id="sxm-dot" value="Đợt ${esc(v.dot)}" title="Theo danh mục vật tư cần mua" disabled>` : sel('sxm-dot', 'dot', [{ value: 1, label: 'Đợt 1' }, { value: 2, label: 'Đợt 2' }], { ph: 'đợt' }), { req: true })}
         ${k.field('Thời gian thực hiện', `<input class="vctl" id="sxm-period" maxlength="50" placeholder="Ví dụ: 01/2027 – 09/2027" value="${esc(v.period || '')}">`)}
         ${k.field('Giá trị dự kiến (đồng)', ro(p ? num(total) : '', 'Tổng thành tiền vật tư chọn mua'))}
         ${k.field('Nguồn kinh phí', ro(p ? `${D.sxBasis[(p.basis || [])[0]] || ''} — ${(p.basis || [])[1] || ''}` : '', 'Theo căn cứ hình thành của dự án'), { cls: 'span2' })}

@@ -48,7 +48,7 @@ test('Sản phẩm chưa qua cổng chuyển giao thì chưa lập được đ�
   });
   await page.reload();
   await as(page, 'sxpm', '#/sx/mua-sam/create/dm/DMVT-2026-090');
-  await expect(page.locator('#sxm-title')).toHaveValue('Mua sắm vật tư sản xuất TS-08 theo DMVT-2026-090');
+  await expect(page.locator('#sxm-title')).toHaveValue('Mua sắm vật tư sản xuất TS-08 đợt 1 theo DMVT-2026-090');
   await page.locator('[data-sxm-form] button[type="submit"]').click();
   await expect(page.locator('.hd-alert.error')).toContainText('chưa có trong Kho sản phẩm sẵn sàng sản xuất');
   await expect(page).toHaveURL(/create\/dm\/DMVT-2026-090$/);
@@ -66,7 +66,7 @@ test('Cảnh C: lập đề xuất từ danh mục vật tư cần mua đã duy�
   await as(page, 'sxpm', '#/sx/nhu-cau/dm/DMVT-2026-001');
   await page.locator('[data-go="sx/mua-sam/create/dm/DMVT-2026-001"]').first().click();
   await expect(page.locator('.pg-title')).toContainText('Lập đề xuất mua sắm');
-  await expect(page.locator('#sxm-title')).toHaveValue('Mua sắm vật tư sản xuất QĐ-12 theo DMVT-2026-001');
+  await expect(page.locator('#sxm-title')).toHaveValue('Mua sắm vật tư sản xuất QĐ-12 đợt 1 theo DMVT-2026-001');
   await expect(page.locator('[data-sxm-lines] tbody tr')).toHaveCount(2);
   await expect(page.locator('[data-sxm-qty="IR-DET-640"]')).toHaveValue('4');
   await expect(page.locator('[data-sxm-qty="IR-DET-640"]')).toBeDisabled();

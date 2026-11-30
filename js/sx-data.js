@@ -521,7 +521,7 @@
      Góp ý 27/11: một mã — mã đề xuất là mã ĐXMS trên ĐTMS (bỏ mã ĐXSX riêng). api: 'ERR' = đã duyệt nhưng gọi API-01 lỗi, chưa có mã ĐXMS (ref = khoá nội bộ). Đề xuất chỉ được tạo trên ĐTMS sau khi Lãnh đạo Khối duyệt (SX-MS). */
   /* Góp ý 30/11: Danh mục vật tư cần mua mẫu — đã được Lãnh đạo Khối phê duyệt, chưa lập đề xuất mua sắm (sx-nhu-cau.js). lines [mã vật tư, số lượng cần mua]. */
   D.sxMatLists = [
-    { code: 'DMVT-2026-001', project: 'DA-SX-2026-002', title: 'Danh mục vật tư cần mua QĐ-12 — đầu thu hồng ngoại, ống kính', lines: [['IR-DET-640', 4], ['LENS-ZOOM-30X', 6]],
+    { code: 'DMVT-2026-001', project: 'DA-SX-2026-002', title: 'Danh mục vật tư cần mua QĐ-12 — đầu thu hồng ngoại, ống kính', dot: 1, lines: [['IR-DET-640', 4], ['LENS-ZOOM-30X', 6]],
       creator: 'sxpm', created: '2026-11-10', approved: '2026-11-12', approver: 'sxld', note: '' },
   ];
   D.sxProposals = [
