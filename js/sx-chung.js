@@ -96,6 +96,13 @@
   ];
   const tipOf = (go) => (TIPS.find(([re]) => re.test(decodeURIComponent(String(go || '')))) || [0, 'Xem chi tiết'])[1];
   /* Gắn tooltip tự động cho link / nút chỉ có icon điều hướng (data-go) chưa có title ở các màn Sản xuất — bảng, ô, popup sinh động đều có. */
+  /* Góp ý 30/11: link điều hướng ở màn Sản xuất chỉ hiện tooltip, không đổi con trỏ thành dấu "?" (assets/app.css dùng chung đặt .link { cursor: help }) —
+     ghi đè trong phạm vi html.sx-on (bật khi route #/sx/…), không đụng CSS dùng chung / màn ĐTMS. */
+  const st = document.createElement('style');
+  st.textContent = 'html.sx-on .link, html.sx-on a[data-go], html.sx-on .vtable .used { cursor: pointer; }';
+  document.head.appendChild(st);
+  const sxOn = () => document.documentElement.classList.toggle('sx-on', location.hash.startsWith('#/sx/'));
+  window.addEventListener('hashchange', sxOn); sxOn();
   const tipAll = (root) => { if (!location.hash.startsWith('#/sx/')) return; root.querySelectorAll('a[data-go]:not([title]), button[data-go]:not([title])').forEach((el) => { if (el.tagName === 'BUTTON' && el.textContent.trim()) return; el.title = tipOf(el.dataset.go); }); };
   let tipQueued = false;
   new MutationObserver(() => { if (tipQueued) return; tipQueued = true; Promise.resolve().then(() => { tipQueued = false; tipAll(document); }); }).observe(document.documentElement, { childList: true, subtree: true });
