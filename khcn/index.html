@@ -1271,7 +1271,7 @@ function yTicks(max){ return [1,.75,.5,.25,0].map(f=>nf(+(max*f).toFixed(max<10?
 class Component extends DCLogic {
   tipRef = React.createRef();
   navRef = React.createRef();
-  state = { loading:true, fading:false, ready:false, icons:null, collapsed:false, nav:0, tip:null, hs:null, role:0, f:{...DEF}, af:{...DEF}, menu:null, sel:null, rv:'dong', screen:'home', hv:'grid' };
+  state = { loading:true, fading:false, ready:false, icons:null, collapsed:false, nav:0, tip:null, hs:null, role:0, f:{...DEF}, af:{...DEF}, menu:null, sel:null, rv:'dong', screen:(typeof location!=='undefined'&&/^#khcn/i.test(location.hash)?'dash':'home'), hv:'grid' };
   tipTf(x,y){ const vw=window.innerWidth; return x>vw-240?"translate(calc(-100% - 14px), -50%)":y<160?"translate(14px, 14px)":"translate(-50%, calc(-100% - 14px))"; }
   showTip(e,title,rows){ const x=e.clientX,y=e.clientY; const key=title+"|"+rows.map(r=>r[1]).join("|"); this._tp={x,y};
     if(this.state.tip&&this.state.tip.key===key){ const el=this.tipRef.current; if(el){ el.style.left=x+"px"; el.style.top=y+"px"; el.style.transform=this.tipTf(x,y); } return; }
