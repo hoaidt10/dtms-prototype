@@ -191,7 +191,7 @@
     const kpi = [['ALL', 'Tổng số', ''], ['DRAFT', 'Đang chuẩn bị / trả lại', 'warn'], ['SUBMITTED', 'Chờ phê duyệt', 'info'], ['APPROVED', 'Đã duyệt, chưa lập dự án', 'ok'], ['PROJECT', 'Đã lập dự án', '']]
       .map(([g, l, cls]) => `<button type="button" class="sxpa-kpi ${cls} ${F.st === g ? 'on' : ''}" data-sxpa-f="${g}"><span>${l}</span><b>${cnt(g)}</b></button>`).join('');
     const pcs = (x) => { if (x.status === 'APPROVED') return '<span class="faint">Đã đủ</span>'; const r = check(x); return `<span class="num ${r.ready ? '' : 't-err'}">${r.okN}/4</span>`; };
-    const tbl = k.table([['Thao tác', 100, 'c'], ['Phương án sản xuất kinh doanh', 380], ['Nhiệm vụ', 300], ['Sản phẩm', 110], ['Số lượng', 110, 'r'], ['Người lập', 160], ['Đủ đầu vào', 100, 'c'], ['Trạng thái', 150, 'c'], ['Dự án sản xuất', 300]], show,
+    const tbl = window.SxChung.table([['Thao tác', 100, 'c'], ['Phương án sản xuất kinh doanh', 380], ['Nhiệm vụ', 300], ['Sản phẩm', 110], ['Số lượng', 110, 'r'], ['Người lập', 160], ['Đủ đầu vào', 100, 'c'], ['Trạng thái', 150, 'c'], ['Dự án sản xuất', 300]], show,
       (x) => { const p = projectOf(x.code); return `<td class="c"><div class="acts">${editable(x) ? ib2('edit', 'Sửa', `data-sxpa-edit="${esc(x.code)}"`) : ''}${canDelPa(x) ? ib2('del', 'Xoá', `data-sxpa-del="${esc(x.code)}"`) : ''}</div></td><td>${NC(x.title, x.no, { go: href(x), tip: 'Xem chi tiết phương án sản xuất kinh doanh' })}</td>
         <td>${x.nv ? NC(((CV() && CV().byCode(x.nv)) || {}).title, x.nv, { go: `sx/cong-viec/${encodeURIComponent(x.nv)}`, tip: 'Xem chi tiết nhiệm vụ' }) : k.dash}</td><td>${esc(x.product)}</td><td class="r num">${num(x.qty)} ${esc(x.unitName || '')}</td>
         <td>${k.clamp(pName(x.pm))}</td><td class="c">${pcs(x)}</td><td class="c">${stBadge(x)}</td><td>${p ? NC(p.name, p.code, { go: `sx/du-an/${encodeURIComponent(p.code)}`, tip: 'Xem chi tiết dự án' }) : k.dash}</td>`; });
@@ -230,7 +230,7 @@
       ${k.kv('Người lập', esc(pName(x.pm)))}${k.kv('Ngày lập', esc(dmy(x.created)))}${k.kv('Đủ đầu vào', `${r.okN}/4 nội dung`)}
       ${k.kv('Người phê duyệt', x.approver ? esc(pName(x.approver)) : null)}${k.kv('Ngày phê duyệt', x.approvedAt ? esc(dmy(x.approvedAt)) : null)}
       ${k.kv('Dự án sản xuất', p ? `<a class="link" data-go="sx/du-an/${encodeURIComponent(p.code)}">${esc(p.code)} — ${esc(p.name)}</a>` : null)}</div>`);
-    const tHist = () => k.card('Lịch sử', k.table([['Thời gian', 160], ['Người thực hiện', 200], ['Hành động', 220], ['Nội dung', 420]], x.hist.slice().sort((a, b) => (a[0] < b[0] ? 1 : -1)),
+    const tHist = () => k.card('Lịch sử', window.SxChung.table([['Thời gian', 160], ['Người thực hiện', 200], ['Hành động', 220], ['Nội dung', 420]], x.hist.slice().sort((a, b) => (a[0] < b[0] ? 1 : -1)),
       (h) => `<td class="num">${esc(dmy(h[0]))}</td><td>${k.clamp(pName(h[1]))}</td><td>${k.clamp(h[2])}</td><td>${h[3] ? k.clamp(h[3]) : k.dash}</td>`));
     return `<div class="pg" data-sx-pa="${c}">${head({ title: 'Chi tiết phương án sản xuất kinh doanh', back: 'sx/pasxkd', lg: true, info, right })}
       ${alerts ? `<div class="hd-alerts">${alerts}</div>` : ''}
@@ -257,23 +257,23 @@
     const top = `<section class="vcard pad24" data-sxpa-sum><div class="vcard-h"><h3>Mức độ đủ căn cứ</h3><span class="cap">${r.okN}/4 nội dung đủ căn cứ</span></div>
       <div class="sxpa-tiles">${tiles}</div><div class="hd-alerts">${gate}</div></section>`;
     const lateIds = new Set(r.sec.B11.late.map((i) => i.id));
-    const t11 = k.table([['Thao tác', 100, 'c'], ['Hạng mục đầu vào', 280], ['Người / đơn vị cung cấp', 190], ['Nguồn, căn cứ', 220], ['Hạn trả kết quả', 120], ['Trạng thái', 140, 'c'], ['Ghi chú', 220], ['Tài liệu', 220]], d.items,
+    const t11 = window.SxChung.table([['Thao tác', 100, 'c'], ['Hạng mục đầu vào', 280], ['Người / đơn vị cung cấp', 190], ['Nguồn, căn cứ', 220], ['Hạn trả kết quả', 120], ['Trạng thái', 140, 'c'], ['Ghi chú', 220], ['Tài liệu', 220]], d.items,
       (i) => `${ACT((canUpdItem(x, i) ? IB('pen', 'Cập nhật', `data-sxpa-item="${c}|${i.id}"`) : '') + (ed ? IB('del', 'Xoá', `data-sxpa-rm="${c}|items|${i.id}"`) : ''))}<td>${k.clamp(i.name)}</td><td>${k.clamp(whoTxt(i))}</td><td>${k.clamp(i.src)}</td><td class="num ${lateIds.has(i.id) ? 't-err' : ''}">${esc(dmy(i.due))}${lateIds.has(i.id) ? '<br><small>Quá hạn</small>' : ''}</td>
         <td class="c">${badge(...ST_IN[i.st])}</td><td>${i.note ? k.clamp(i.note) : k.dash}</td><td>${filesCell(x, 'items', i, ed || canUpdItem(x, i))}</td>`);
     const s11 = `<section class="vcard pad24" data-sxpa="B11">${secHead('B11', r, ed ? btn(`data-sxpa-item="${c}|"`, `${icon('add')} Giao đầu vào`) : '')}
       <p class="cap">Giao việc làm rõ đầu ra, rà đầu vào kỹ thuật, nguồn lực, nguồn và căn cứ áp dụng; việc còn thiếu giữ "Đang chuẩn bị", không làm mất nhiệm vụ khỏi theo dõi.</p>${t11}</section>`;
     const docCell = (i, key) => (String(i[key] || '').trim() ? esc(i[key]) : '<span class="t-err">Thiếu</span>');
-    const t12 = k.table([['Thao tác', 100, 'c'], ['Cấu hình', 200], ['Lô sản xuất', 160], ['BOM', 80], ['Hồ sơ kỹ thuật', 110], ['Định mức', 90], ['Chỉ tiêu được duyệt', 150], ['Phạm vi áp dụng', 170], ['Kết quả tiếp nhận', 150, 'c'], ['Tài liệu', 220]], d.cfgs,
+    const t12 = window.SxChung.table([['Thao tác', 100, 'c'], ['Cấu hình', 200], ['Lô sản xuất', 160], ['BOM', 80], ['Hồ sơ kỹ thuật', 110], ['Định mức', 90], ['Chỉ tiêu được duyệt', 150], ['Phạm vi áp dụng', 170], ['Kết quả tiếp nhận', 150, 'c'], ['Tài liệu', 220]], d.cfgs,
       (i) => `${ACT(ed ? IB('pen', 'Tiếp nhận', `data-sxpa-cfg="${c}|${i.id}"`) + IB('del', 'Xoá', `data-sxpa-rm="${c}|cfgs|${i.id}"`) : '')}<td>${k.clamp(i.cfg)}${verMismatch(i) ? `<br>${badge('Lệch phiên bản', 'warning')}` : ''}</td><td>${k.clamp(i.lot)}</td><td>${docCell(i, 'bom')}</td><td>${docCell(i, 'hskt')}</td><td>${docCell(i, 'dm')}</td><td>${docCell(i, 'ct')}</td>
         <td>${k.clamp(i.scope)}</td><td class="c">${badge(...ST_CFG[i.kq])}${i.note ? `<br><small class="faint">${esc(i.note)}</small>` : ''}</td><td>${filesCell(x, 'cfgs', i, ed)}</td>`);
     const s12 = `<section class="vcard pad24" data-sxpa="B12">${secHead('B12', r, ed ? btn(`data-sxpa-cfg="${c}|"`, `${icon('add')} Thêm cấu hình / lô`) : '')}
       <p class="cap">Gắn hồ sơ với cấu hình, lô, phiên bản; chỉ "Tiếp nhận đủ" khi đủ BOM, hồ sơ kỹ thuật, định mức, chỉ tiêu và cùng phiên bản — không dùng một mốc "đã bàn giao" chung.</p>${t12}</section>`;
-    const t13 = k.table([['Thao tác', 100, 'c'], ['Hạng mục / gói', 280], ['Bên thực hiện', 140], ['Đầu mối', 190], ['Điều kiện kiểm tra, bàn giao', 280], ['Trạng thái', 120, 'c'], ['Tài liệu', 220]], d.scope,
+    const t13 = window.SxChung.table([['Thao tác', 100, 'c'], ['Hạng mục / gói', 280], ['Bên thực hiện', 140], ['Đầu mối', 190], ['Điều kiện kiểm tra, bàn giao', 280], ['Trạng thái', 120, 'c'], ['Tài liệu', 220]], d.scope,
       (i) => `${ACT(ed ? IB('pen', 'Cập nhật', `data-sxpa-scope="${c}|${i.id}"`) + IB('del', 'Xoá', `data-sxpa-rm="${c}|scope|${i.id}"`) : '')}<td>${k.clamp(i.name)}${i.note ? `<br><small class="faint">${esc(i.note)}</small>` : ''}</td><td>${i.side ? esc(SIDE[i.side]) : '<span class="t-err">Chưa xác định</span>'}</td><td>${whoTxt(i) ? k.clamp(whoTxt(i)) : '<span class="t-err">Chưa có</span>'}</td>
         <td>${i.check ? k.clamp(i.check) : '<span class="t-err">Chưa có</span>'}</td><td class="c">${badge(...ST_SC[i.st])}</td><td>${filesCell(x, 'scope', i, ed)}</td>`);
     const s13 = `<section class="vcard pad24" data-sxpa="B13">${secHead('B13', r, ed ? btn(`data-sxpa-scope="${c}|"`, `${icon('add')} Thêm hạng mục`) : '')}
       <p class="cap">Phân biệt phần VHT thực hiện, giao VMC hoặc thuê ngoài; mỗi gói có đầu mối và điều kiện kiểm tra, bàn giao. Gói chưa chốt chưa được chuẩn bị chính thức.</p>${t13}</section>`;
-    const t14 = k.table([['Thao tác', 100, 'c'], ['Khoản chi phí', 240], ['Giá trị (triệu đồng)', 140, 'r'], ['Căn cứ giá', 220], ['Nguồn kinh phí', 150], ['Cập nhật', 100], ['Hiệu lực đến', 110], ['Leadtime (tuần)', 110, 'r'], ['Đánh giá', 220], ['Tài liệu', 220]], d.cost,
+    const t14 = window.SxChung.table([['Thao tác', 100, 'c'], ['Khoản chi phí', 240], ['Giá trị (triệu đồng)', 140, 'r'], ['Căn cứ giá', 220], ['Nguồn kinh phí', 150], ['Cập nhật', 100], ['Hiệu lực đến', 110], ['Leadtime (tuần)', 110, 'r'], ['Đánh giá', 220], ['Tài liệu', 220]], d.cost,
       (i) => { const is = costIssues(i); return `${ACT(ed ? IB('pen', 'Cập nhật', `data-sxpa-cost="${c}|${i.id}"`) + IB('del', 'Xoá', `data-sxpa-rm="${c}|cost|${i.id}"`) : '')}<td>${k.clamp(i.name)}</td><td class="r num">${num(i.amount)}</td><td>${i.basis ? k.clamp(i.basis) : '<span class="t-err">Chưa có căn cứ</span>'}</td><td>${i.src ? k.clamp(i.src) : k.dash}</td>
         <td class="num">${i.at ? esc(dmy(i.at)) : k.dash}</td><td class="num ${expired(i) ? 't-err' : ''}">${i.valid && i.valid < '2099' ? esc(dmy(i.valid)) : k.dash}</td>
         <td class="r num">${i.lt || k.dash}${i.lt >= LT_LONG ? `<br>${badge(i.early ? 'Đã đưa vào KH sớm' : 'Leadtime dài', i.early ? 'info' : 'warning')}` : ''}</td>

@@ -106,7 +106,7 @@
     const iconBtn = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" aria-label="${label}" title="${label}" ${attrs}>${icon(ic)}</button>`;
     return `<section class="vcard pad24" data-sx-ns><div class="vcard-h"><h3>Nhân sự</h3><div class="row"><span class="cap">Người phụ trách trong kế hoạch (BM.QLHDSX.01 — Nhân sự chính thực hiện)</span>
         ${can ? `<button type="button" class="vbtn secondary" data-sxns-add="${esc(p.code)}">${icon('add')} Thêm nhân sự</button>` : ''}</div></div>
-      ${k.table((can ? [['Thao tác', 110, 'c']] : []).concat([['Họ và tên', 220], ['Đơn vị', 260], ['Vai trò', 220], ['Hạng mục phụ trách', 360]]), l, (m) => {
+      ${window.SxChung.table((can ? [['Thao tác', 110, 'c']] : []).concat([['Họ và tên', 220], ['Đơn vị', 260], ['Vai trò', 220], ['Hạng mục phụ trách', 360]]), l, (m) => {
     const it = itemsOf(p, m.name);
     return `${can ? `<td class="c"><div class="acts">${iconBtn('edit', 'Sửa', `data-sxns-edit="${esc(p.code)}|${esc(m.id)}"`)}<span class="sep"></span>${iconBtn('del', 'Xoá', `data-sxns-del="${esc(p.code)}|${esc(m.id)}"`)}</div></td>` : ''}<td>${k.clamp(m.name)}</td><td>${m.unit ? k.clamp(m.unit) : k.dash}</td><td>${m.role ? k.clamp(m.role) : k.dash}</td>
           <td>${it.length ? k.clamp(it.map((r) => r.name).join('; ')) : k.dash}</td>`;
@@ -315,19 +315,19 @@
       return `<div class="acts">${out.join('')}</div>`;
     };
     const noCell = (r) => (r.focus != null ? `<a class="link" data-sxkh-focus="${esc(p.code)}|${esc(r.focus)}" title="Mở dòng này ở tab Kế hoạch">${esc(r.no)}</a>` : `<a class="link" data-sxkh-sel="${esc(p.code)}|${esc(r.id)}">${esc(r.no)}</a>`);
-    const list = k.card('Danh sách phê duyệt kế hoạch', !rows.length ? '<div class="empty-t">Chưa có lần phê duyệt kế hoạch nào</div>' : k.table([['Thao tác', 140, 'c'], ['Lần phê duyệt', 150], ['Nội dung', 250], ['Thay đổi kế hoạch', 190], ['Người trình', 140], ['Ngày trình', 120], ['Trạng thái', 110, 'c'], ['Người duyệt', 140]], rows,
+    const list = k.card('Danh sách phê duyệt kế hoạch', !rows.length ? '<div class="empty-t">Chưa có lần phê duyệt kế hoạch nào</div>' : window.SxChung.table([['Thao tác', 140, 'c'], ['Lần phê duyệt', 150], ['Nội dung', 250], ['Thay đổi kế hoạch', 190], ['Người trình', 140], ['Ngày trình', 120], ['Trạng thái', 110, 'c'], ['Người duyệt', 140]], rows,
       (r) => `<td class="c">${acts(r)}</td><td>${noCell(r)}</td><td>${k.clamp(r.what)}</td><td>${(r.chg || []).length ? r.chg.map(esc).join('<br>') : k.dash}</td><td>${r.by ? k.clamp(pName(r.by)) : k.dash}</td>
         <td class="num">${r.at ? esc(dmy(r.at)) : k.dash}</td><td class="c">${badge(...r.st)}</td><td>${r.ap ? k.clamp(pName(r.ap)) : k.dash}</td>`), 'Lần chưa phê duyệt đứng đầu; bấm Lần phê duyệt để mở dòng tương ứng ở tab Kế hoạch');
     let det = '';
     if (cur && cur.b) {
       det = k.card(`Chi tiết: ${cur.no}`, `${cur.b.note ? `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>Lý do trả lại: ${esc(cur.b.note)}</span></div></div>` : ''}
-        ${k.table([['Hạng mục / mốc', 360], ['Thuộc', 300], ['Người phụ trách', 200], ['Bắt đầu', 120], ['Kết thúc', 120]], cur.it,
+        ${window.SxChung.table([['Hạng mục / mốc', 360], ['Thuộc', 300], ['Người phụ trách', 200], ['Bắt đầu', 120], ['Kết thúc', 120]], cur.it,
     (a) => `<td>${k.clamp(a.name)}</td><td>${k.clamp(parentName(p, a.parent))}</td><td>${k.clamp(a.who)}</td><td class="num">${esc(dmy(iso(a.s)))}</td><td class="num">${esc(dmy(iso(a.e)))}</td>`)}`);
     } else if (cur && cur.adj) {
       const a = cur.adj;
       det = k.card(`Chi tiết: ${cur.no}`, `${a.note ? `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>Lý do trả lại: ${esc(a.note)}</span></div></div>` : ''}
         <div class="ginfo c2">${k.kv('Hạng mục', esc(a.name))}${k.kv('Lý do sửa', esc(a.reason))}</div>
-        ${k.table([['Thay đổi kế hoạch', 300], ['Kế hoạch hiện tại', 300], ['Đề xuất sửa', 300]], adjFields(a), (f) => `<td>Sửa ${esc(f[0])}</td><td>${k.clamp(f[1])}</td><td><b>${k.clamp(f[2])}</b></td>`)}`);
+        ${window.SxChung.table([['Thay đổi kế hoạch', 300], ['Kế hoạch hiện tại', 300], ['Đề xuất sửa', 300]], adjFields(a), (f) => `<td>Sửa ${esc(f[0])}</td><td>${k.clamp(f[1])}</td><td><b>${k.clamp(f[2])}</b></td>`)}`);
     }
     return `<div data-sx-kh-list>${list}${det}</div>`;
   }

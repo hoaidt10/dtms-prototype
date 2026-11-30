@@ -110,13 +110,13 @@
         ${window.UI.vTreeTable({ id: 'vm-bom', columns: cols, rows, expanded: open, empty: 'Chưa có cấu trúc sản phẩm trên VMMS', onToggle: (key) => { if (open.has(key)) open.delete(key); else open.add(key); rerender(); } })}`;
     } else if (part === 'ecn') {
       const vs = versionsOf(p).slice().reverse();
-      body = k.table([['Phiên bản', 180], ['Ngày ban hành', 130], ['Thông báo thay đổi (ECN)', 170], ['Nội dung thay đổi', 420]], vs, (v) => {
+      body = window.SxChung.table([['Phiên bản', 180], ['Ngày ban hành', 130], ['Thông báo thay đổi (ECN)', 170], ['Nội dung thay đổi', 420]], vs, (v) => {
         const log = window.SxTd ? window.SxTd.logOf(p.code).find((r) => r[1] === 'ECN' && r[2] === v[2]) : null;
         const txt = log ? log[3] : Object.entries(v[3]).map(([n, o]) => `Thay ${o[0]} bằng ${n}`).join('; ');
         return `<td>${esc(v[0])}${v[0] === p.version ? ` ${badge('Đang dùng', 'info')}` : ''}</td><td class="num">${esc(dmy(v[1]))}</td><td>${v[2] ? esc(v[2]) : k.dash}</td><td>${txt ? k.clamp(txt) : 'Phiên bản phát hành ban đầu'}</td>`;
       });
     } else if (part === 'dm') {
-      body = k.table([['Vật tư', 380], ['ĐVT', 70], ['Định mức / bộ', 120, 'r'], ['Nhu cầu dự án', 140, 'r'], ['Leadtime (tuần)', 120, 'r'], ['Export License', 120, 'c']], D.sxMbom[p.product] || [],
+      body = window.SxChung.table([['Vật tư', 380], ['ĐVT', 70], ['Định mức / bộ', 120, 'r'], ['Nhu cầu dự án', 140, 'r'], ['Leadtime (tuần)', 120, 'r'], ['Export License', 120, 'c']], D.sxMbom[p.product] || [],
         (r) => `<td>${NC(r.name, r.code)}</td><td>${esc(r.unit)}</td><td class="r num">${num(r.per)}</td><td class="r num">${num(r.per * p.qty)}</td><td class="r num">${r.lt}</td><td class="c">${r.el ? 'Cần' : 'Không'}</td>`);
     } else if (part === 'dv') {
       const u = fac ? window.Catalog.rows('sx-don-vi').find((r) => r.code === fac) : null;
@@ -125,23 +125,23 @@
         : '<p class="faint">Dự án chưa chọn đơn vị sản xuất.</p>';
     } else if (part === 'tram') {
       const st = D.sxStations[p.code] || [], its = window.SxBtp ? window.SxBtp.items(p) : [], itName = (key) => (its.find((x) => x.key === key) || {}).name || key;
-      body = st.length ? k.table([['Trạm đo', 380], ['Hạng mục', 220], ['Số đạt (lũy kế)', 140, 'r'], ['Số lỗi', 100, 'r'], ['Tỷ lệ đạt', 110, 'r'], ['Đồng bộ lúc', 150]], st,
+      body = st.length ? window.SxChung.table([['Trạm đo', 380], ['Hạng mục', 220], ['Số đạt (lũy kế)', 140, 'r'], ['Số lỗi', 100, 'r'], ['Tỷ lệ đạt', 110, 'r'], ['Đồng bộ lúc', 150]], st,
         (s) => `<td>${NC(s.name, s.code)}</td><td>${k.clamp(itName(s.item))}</td><td class="r num">${num(s.ok)}</td><td class="r num">${num(s.ng)}</td><td class="r num">${(s.ok / Math.max(1, s.ok + s.ng) * 100).toFixed(1).replace('.', ',')}%</td><td class="num">${esc(dmy(s.at))}</td>`)
         : '<p class="faint">Dự án không có trạm đo đồng bộ từ VMMS.</p>';
     } else if (part === 'iqc') {
       const iqc = (D.sxIqc || {})[p.code] || [];
-      body = iqc.length ? k.table([['Lô IQC', 140], ['Vật tư', 320], ['Số lượng', 120, 'r'], ['Kết quả', 280], ['Ngày', 120]], iqc,
+      body = iqc.length ? window.SxChung.table([['Lô IQC', 140], ['Vật tư', 320], ['Số lượng', 120, 'r'], ['Kết quả', 280], ['Ngày', 120]], iqc,
         (r) => `<td>${esc(r[0])}</td><td>${NC(matName(r[1]), r[1])}</td><td class="r num">${num(r[2])}</td><td>${k.clamp(r[3])}</td><td class="num">${esc(dmy(r[4]))}</td>`) : '<p class="faint">Chưa có kết quả IQC đồng bộ từ VMMS.</p>';
     } else if (part === 'tb') {
-      body = fac ? k.table([['Thiết bị', 380], ['Loại', 160], ['Trạm / dây chuyền', 200], ['Trạng thái', 150, 'c'], ['Hạn kiểm định', 130]], EQUIP[fac] || [],
+      body = fac ? window.SxChung.table([['Thiết bị', 380], ['Loại', 160], ['Trạm / dây chuyền', 200], ['Trạng thái', 150, 'c'], ['Hạn kiểm định', 130]], EQUIP[fac] || [],
         (r) => `<td>${NC(r[1], r[0])}</td><td>${esc(r[2])}</td><td>${k.clamp(r[3])}</td><td class="c">${badge(r[4], EQ_V[r[4]] || 'default')}</td><td class="num${r[5] < D.sxToday ? ' due-over' : ''}">${esc(dmy(r[5]))}</td>`)
         : '<p class="faint">Dự án chưa chọn đơn vị sản xuất.</p>';
     } else if (part === 'nc') {
-      body = fac ? k.table([['Tổ / nhóm', 200], ['Công đoạn', 220], ['Số người', 100, 'r'], ['Đã đào tạo', 110, 'r'], ['Chứng chỉ, kỹ năng yêu cầu', 280]], LABOR[fac] || [],
+      body = fac ? window.SxChung.table([['Tổ / nhóm', 200], ['Công đoạn', 220], ['Số người', 100, 'r'], ['Đã đào tạo', 110, 'r'], ['Chứng chỉ, kỹ năng yêu cầu', 280]], LABOR[fac] || [],
         (r) => `<td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="r num">${r[2]}</td><td class="r num${r[3] < r[2] ? ' t-err' : ''}">${r[3]}</td><td>${k.clamp(r[4])}</td>`)
         : '<p class="faint">Dự án chưa chọn đơn vị sản xuất.</p>';
     } else {
-      body = k.table([['Lệnh sản xuất (hạng mục / lô)', 340], ['Số lượng', 110, 'r'], ['Đã hoàn thành', 120, 'r'], ['Trạm hiện tại', 180], ['Trạng thái', 140, 'c'], ['Bắt đầu', 120], ['Kết thúc', 120]], orders(p),
+      body = window.SxChung.table([['Lệnh sản xuất (hạng mục / lô)', 340], ['Số lượng', 110, 'r'], ['Đã hoàn thành', 120, 'r'], ['Trạm hiện tại', 180], ['Trạng thái', 140, 'c'], ['Bắt đầu', 120], ['Kết thúc', 120]], orders(p),
         (r) => `<td>${NC(r[1], r[0])}</td><td class="r num">${num(r[2])}</td><td class="r num">${num(r[3])}</td><td>${esc(r[4])}</td><td class="c">${badge(...r[5])}</td><td class="num">${esc(dmy(iso(r[6])))}</td><td class="num">${esc(dmy(iso(r[7])))}</td>`);
     }
     return `<section class="vcard pad24" data-vmms="${esc(p.code)}">

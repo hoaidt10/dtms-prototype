@@ -107,7 +107,7 @@
     const cpages = Math.max(1, Math.ceil(catRows.length / CAT.size));
     if (CAT.page > cpages) CAT.page = cpages;
     const catalog = `<section class="vcard pad24" data-sxnc-cat><div class="vcard-h"><h3>Định mức vật tư (MBOM)</h3><span class="cap">Tổng số lượng theo MBOM dự toán (VMMS, chỉ xem) × số lượng dự án</span></div>
-      ${k.table([['Dự án', 240], ['Vật tư', 340], ['ĐVT', 70], ['Định mức / bộ', 110, 'r'], ['Tổng số lượng', 120, 'r'], ['Tồn kho TCT', 120, 'r'], ['Đơn giá dự toán (đồng)', 160, 'r'], ['Leadtime (tuần)', 120, 'r'], ['Export License', 120, 'c']], catRows.slice((CAT.page - 1) * CAT.size, CAT.page * CAT.size),
+      ${window.SxChung.table([['Dự án', 240], ['Vật tư', 340], ['ĐVT', 70], ['Định mức / bộ', 110, 'r'], ['Tổng số lượng', 120, 'r'], ['Tồn kho TCT', 120, 'r'], ['Đơn giá dự toán (đồng)', 160, 'r'], ['Leadtime (tuần)', 120, 'r'], ['Export License', 120, 'c']], catRows.slice((CAT.page - 1) * CAT.size, CAT.page * CAT.size),
       (m) => `<td>${PJ(m.project)}</td><td>${NC(m.name, m.code)}</td><td>${esc(m.unit)}</td><td class="r num">${num(m.per)}</td><td class="r num">${num(m.total)}</td><td class="r num">${num(stockOf(m.code))}</td><td class="r num">${num(m.price)}</td><td class="r num">${m.lt}</td><td class="c">${m.el ? 'Có' : 'Không'}</td>`)}
       <div class="row" style="justify-content:flex-end;gap:8px;align-items:center;padding-top:12px"><span class="cap">${catRows.length ? (CAT.page - 1) * CAT.size + 1 : 0}–${Math.min(CAT.page * CAT.size, catRows.length)} / ${catRows.length} vật tư</span><button type="button" class="vbtn secondary sm" data-sxnc-cat="prev" ${CAT.page <= 1 ? 'disabled' : ''}>Trước</button><span class="cap">Trang ${CAT.page} / ${cpages}</span><button type="button" class="vbtn secondary sm" data-sxnc-cat="next" ${CAT.page >= cpages ? 'disabled' : ''}>Sau</button></div></section>`;
     const pageHtml = k.listPage({
@@ -316,7 +316,7 @@
     const k = K(), ids = new Set(visibleProjects().map((p) => p.code));
     const l = dmAll().filter((x) => ids.has(x.project)).sort((a, b) => (a.created < b.created ? 1 : a.created > b.created ? -1 : a.code < b.code ? 1 : -1));
     return `<section class="vcard pad24" data-sxnc-dm><div class="vcard-h"><h3>Danh mục vật tư cần mua</h3><span class="cap">Chọn dòng nhu cầu còn thiếu (cùng dự án) → Lập danh mục → phê duyệt → Lập đề xuất mua sắm</span></div>
-      ${k.table([['Thao tác', 170, 'c'], ['Danh mục vật tư cần mua', 380], ['Dự án', 240], ['Đợt', 70, 'c'], ['Số vật tư', 90, 'r'], ['Giá trị dự toán (đồng)', 170, 'r'], ['Trạng thái', 150, 'c'], ['Đề xuất mua sắm', 260]], l,
+      ${window.SxChung.table([['Thao tác', 170, 'c'], ['Danh mục vật tư cần mua', 380], ['Dự án', 240], ['Đợt', 70, 'c'], ['Số vật tư', 90, 'r'], ['Giá trị dự toán (đồng)', 170, 'r'], ['Trạng thái', 150, 'c'], ['Đề xuất mua sắm', 260]], l,
     (x) => `<td class="c"><div class="acts">${dmActs(x)}</div></td><td>${NC(x.title, x.code, { go: dmHref(x), tip: 'Xem chi tiết danh mục vật tư cần mua' })}</td><td>${PJ(x.project)}</td><td class="c">${x.dot || 1}</td>
       <td class="r num">${x.lines.length}</td><td class="r num">${num(dmTotal(x))}</td><td class="c">${badge(...dmSt(x))}</td><td>${dmPropCell(x, k)}</td>`)}</section>`;
   }
@@ -343,7 +343,7 @@
         ${k.kv('Giá trị dự toán', `${num(dmTotal(x))} đồng`)}${k.kv('Người lập', esc(pName(x.creator)))}${k.kv('Ngày lập', esc(dmy(x.created)))}
         ${k.kv('Người duyệt', x.approver ? esc(pName(x.approver)) : null)}${k.kv('Ngày duyệt', x.approved ? esc(dmy(x.approved)) : null)}${k.kv('Đề xuất mua sắm', prop ? dmPropCell(x, k) : null)}
         ${k.kv('Ghi chú', x.note ? esc(x.note) : null, 'span3')}</div>`)}
-      ${k.card('Vật tư cần mua', k.table([['Vật tư', 340], ['ĐVT', 70], ['Số lượng cần mua', 140, 'r'], ['Đơn giá dự toán (đồng)', 170, 'r'], ['Thành tiền (đồng)', 170, 'r'], ['Leadtime (tuần)', 120, 'r'], ['Export License', 120, 'c']], ls,
+      ${k.card('Vật tư cần mua', window.SxChung.table([['Vật tư', 340], ['ĐVT', 70], ['Số lượng cần mua', 140, 'r'], ['Đơn giá dự toán (đồng)', 170, 'r'], ['Thành tiền (đồng)', 170, 'r'], ['Leadtime (tuần)', 120, 'r'], ['Export License', 120, 'c']], ls,
         (r) => `<td>${NC(r.name, r.code)}</td><td>${esc(r.unit)}</td><td class="r num">${num(r.qty)}</td><td class="r num">${num(r.price)}</td><td class="r num">${num(r.qty * (r.price || 0))}</td><td class="r num">${r.lt}</td><td class="c">${r.el ? 'Có' : 'Không'}</td>`)
         + `<div style="display:flex;justify-content:flex-end;padding-top:12px"><b>Tổng giá trị dự toán: ${num(dmTotal(x))} đồng</b></div>`)}
       ${pr ? `<div data-sxdm-hs>${k.card('Hồ sơ phê duyệt danh mục', pr.top + pr.steps)}${k.card('Lịch sử xử lý', pr.hist)}</div>` : ''}</div>`;
@@ -429,7 +429,7 @@
     const stS = (r) => { const q = r.sup.qty - r.sup.ret; return q >= r.qty ? ['Đã tập kết đủ', 'success'] : q > 0 ? ['Đang tập kết', 'info'] : r.need < D.sxToday ? ['Chậm tập kết', 'error'] : ['Chưa về', 'default']; };
     const done = l.filter((r) => r.sup.qty - r.sup.ret >= r.qty).length;
     return `<section class="vcard pad24" data-sxnc-sup><div class="vcard-h"><h3>Tiến độ tập kết vật tư</h3><span class="cap">${done} / ${l.length} vật tư đã tập kết đủ</span></div>
-      ${k.table((can ? [['Thao tác', 100, 'c']] : []).concat([['Vật tư', 380], ['Bên mua sắm', 150], ['Nhu cầu', 110, 'r'], ['Đã về', 110, 'r'], ['Trả hàng', 100, 'r'], ['Ngày cần', 120], ['Ngày về gần nhất', 140], ['Biên bản bàn giao / trả hàng', 240], ['Trạng thái', 150, 'c']]), l,
+      ${window.SxChung.table((can ? [['Thao tác', 100, 'c']] : []).concat([['Vật tư', 380], ['Bên mua sắm', 150], ['Nhu cầu', 110, 'r'], ['Đã về', 110, 'r'], ['Trả hàng', 100, 'r'], ['Ngày cần', 120], ['Ngày về gần nhất', 140], ['Biên bản bàn giao / trả hàng', 240], ['Trạng thái', 150, 'c']]), l,
     (r) => `${can ? window.SxChung.acts(ib('pen', 'Cập nhật tập kết vật tư', `data-sxnc-sup-up="${esc(r.code)}"`)) : ''}<td>${NC(r.m.name, r.mat)}</td><td>${esc(BUYER[r.buyer])}</td><td class="r num">${num(r.qty)}</td><td class="r num">${num(r.sup.qty)}</td><td class="r num">${r.sup.ret ? num(r.sup.ret) : k.dash}</td>
       <td class="num">${esc(dmy(r.need))}</td><td class="num">${r.sup.date ? esc(dmy(r.sup.date)) : k.dash}</td><td>${r.sup.file ? k.clamp(r.sup.file) : k.dash}</td><td class="c">${badge(...stS(r))}</td>`)}</section>`;
   }

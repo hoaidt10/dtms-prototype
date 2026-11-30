@@ -75,11 +75,11 @@
     const k = K(), list = items(p), risk = list.filter((x) => x.st[0] === 'Có nguy cơ chậm');
     const alerts = risk.length ? `<div class="hd-alerts"><div class="hd-alert warning">${icon('info')}<span>${risk.length} hạng mục có nguy cơ chậm: ${esc(risk.map((x) => x.name).join('; '))}</span></div></div>` : '';
     const note = RUN.includes(p.status) ? '' : `<p class="cap">${p.status === 'DONE' ? 'Dự án đã hoàn thành.' : 'Dự án chưa bắt đầu sản xuất: số liệu cập nhật khi dự án chuyển Đang sản xuất.'}</p>`;
-    const prog = k.table([['Hạng mục', 260], ['Phụ trách', 180], ['Kế hoạch', 130], ['Mục tiêu', 100, 'r'], ['Thực hiện', 100, 'r'], ['Hoàn thành', 110, 'r'], ['Kế hoạch đến hôm nay', 130, 'r'], ['Trạng thái', 150, 'c']], list,
+    const prog = window.SxChung.table([['Hạng mục', 260], ['Phụ trách', 180], ['Kế hoạch', 130], ['Mục tiêu', 100, 'r'], ['Thực hiện', 100, 'r'], ['Hoàn thành', 110, 'r'], ['Kế hoạch đến hôm nay', 130, 'r'], ['Trạng thái', 150, 'c']], list,
       (it) => `<td>${k.clamp(it.name)}</td><td>${k.clamp(it.who)}</td><td class="num">${esc(dmy(iso(it.s)))} –<br>${esc(dmy(iso(it.e)))}</td>
         <td class="r num">${it.target == null ? '100%' : num(it.target)}</td><td class="r num">${it.target == null ? it.r.done + '%' : num(it.r.done)}</td><td class="r num">${it.r.pct}%</td><td class="r num">${it.exp}%</td>
         <td class="c">${badge(...it.st)}</td>`);
-    const qual = k.table([['Hạng mục', 260], ['Số đạt', 110, 'r'], ['Số lỗi', 100, 'r'], ['Tỷ lệ đạt', 110, 'r'], ['Kiểm soát chất lượng công đoạn (IPQC)', 260], ['Kết quả IPQC gần nhất', 160, 'c']], list,
+    const qual = window.SxChung.table([['Hạng mục', 260], ['Số đạt', 110, 'r'], ['Số lỗi', 100, 'r'], ['Tỷ lệ đạt', 110, 'r'], ['Kiểm soát chất lượng công đoạn (IPQC)', 260], ['Kết quả IPQC gần nhất', 160, 'c']], list,
       (it) => {
         const q = quality(p, it), ip = ipqcOf(p, it.key), last = ip[0];
         return `<td>${k.clamp(it.name)}</td><td class="r num">${q ? num(it.r.done) : k.dash}</td><td class="r num${q && q.ng ? ' t-err' : ''}">${q ? num(q.ng) : k.dash}</td>

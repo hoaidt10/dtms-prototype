@@ -256,16 +256,16 @@
         ${k.kv('Hạn xử lý', x.due ? `${esc(dmy(x.due))} (${x.sla} ngày làm việc)` : x.type && !x.sla ? 'Theo quy trình nhà máy' : x.type && !x.received ? `Tính từ ngày tiếp nhận (${x.sla} ngày làm việc)` : null)}
         ${k.kv('Còn lại', l == null ? null : l < 0 ? `<span class="t-err">Quá hạn ${-l} ngày làm việc</span>` : `${l} ngày làm việc`)}${k.kv('Ngày đóng', x.closed ? esc(dmy(x.closed)) : null)}
         ${k.kv('Số lần kiểm tra không đạt', x.nok ? String(x.nok) : null)}</div>`)
-      + k.card('Đối sách tức thời', k.table([['Hành động', 460], ['Người thực hiện', 220], ['Thời hạn', 120]], (x.actions || []).map((a) => [a.hd, pName(a.who), a.han]),
+      + k.card('Đối sách tức thời', window.SxChung.table([['Hành động', 460], ['Người thực hiện', 220], ['Thời hạn', 120]], (x.actions || []).map((a) => [a.hd, pName(a.who), a.han]),
         (r) => `<td>${esc(r[0] || '')}</td><td>${r[1] ? esc(r[1]) : k.dash}</td><td class="num">${r[2] ? esc(dmy(r[2])) : k.dash}</td>`))
       + k.card('Phân tích sơ bộ và xác nhận hiện trường', `<div class="ginfo c3">
         ${k.kv('Nhóm nguyên nhân', causesText(x) ? esc(causesText(x)) : null, 'span3')}${k.kv('Dự đoán sơ bộ nguyên nhân', x.guess ? esc(x.guess) : null, 'span3')}
         ${k.kv('Nhân sự kiểm tra (TT.SX - VHT)', (x.inspect || []).length ? esc((x.inspect || []).map(pName).join(', ')) : null, 'span2')}${k.kv('Nhân sự tham gia (Đối tác SX)', (x.partner || []).length ? esc((x.partner || []).map(pName).join(', ')) : null)}</div>`)
-      + k.card('Thông tin xác nhận của hai bên tại hiện trường', k.table([['Bên xác nhận', 260], ['Người xác nhận', 320], ['Ngày xác nhận', 140], ['Trạng thái', 140, 'c'], ['Ý kiến', 400]],
+      + k.card('Thông tin xác nhận của hai bên tại hiện trường', window.SxChung.table([['Bên xác nhận', 260], ['Người xác nhận', 320], ['Ngày xác nhận', 140], ['Trạng thái', 140, 'c'], ['Ý kiến', 400]],
         [['Trung tâm Sản xuất — VHT', (x.inspect || []).map(pName).join(', ')], ['Đối tác sản xuất / Nhà máy', (x.partner || []).map(pName).join(', ')]],
         (r) => `<td>${esc(r[0])}</td><td>${r[1] ? k.clamp(r[1]) : k.dash}</td><td class="num">${r[1] ? esc(dmy(x.found)) : '-'}</td><td class="c">${r[1] ? badge('Đã xác nhận', 'success') : badge('Chưa xác nhận', 'default')}</td><td>${r[1] ? 'Xác nhận hiện tượng, số lượng ảnh hưởng đúng như mô tả tại hiện trường' : k.dash}</td>`))
-      + k.card('Ảnh / video lỗi', k.table([['Tệp', 640]], x.media ? [[x.media]] : [], (r) => `<td><a class="link">${esc(r[0])}</a></td>`))
-      + k.card('Các tài liệu liên quan', k.table([['Tên tệp', 640]], docsOf(x).map((n) => [n]).concat(v.blFile ? [[v.blFile]] : []),
+      + k.card('Ảnh / video lỗi', window.SxChung.table([['Tệp', 640]], x.media ? [[x.media]] : [], (r) => `<td><a class="link">${esc(r[0])}</a></td>`))
+      + k.card('Các tài liệu liên quan', window.SxChung.table([['Tên tệp', 640]], docsOf(x).map((n) => [n]).concat(v.blFile ? [[v.blFile]] : []),
         (r) => `<td><a class="link">${esc(r[0])}</a></td>`));
     /* ---- Tab Phân tích và xử lý: 4 khối theo BM.QLBT.02 (mockup: dữ liệu suy từ hồ sơ + biến của luồng SX-BT) ---- */
     const allC = F().cases(x.code, 'SX-BT'), evs = allC.flatMap((cc) => cc.hist.map((h) => Object.assign({ cc }, h)));
@@ -278,7 +278,7 @@
     const apprLevel = x.sev && x.sev <= 2 ? 'Ban Giám đốc Khối (Phó Giám đốc Khối)' : 'PM dự án';
     const groups = window.Catalog.rows('sx-nhom-nguyen-nhan'), chosen = x.causes || [];
     const hanTxt = (h) => (h ? (String(h).includes('-') ? dmy(h) : h) : '');
-    const actTbl = (rows) => k.table([['Hành động', 460], ['Người thực hiện', 200], ['Thời hạn', 120], ['Hình ảnh mô tả', 240]], rows,
+    const actTbl = (rows) => window.SxChung.table([['Hành động', 460], ['Người thực hiện', 200], ['Thời hạn', 120], ['Hình ảnh mô tả', 240]], rows,
       (r) => `<td>${k.clamp(r.hd)}</td><td>${r.who ? esc(pName(r.who)) : k.dash}</td><td class="num">${r.han ? esc(hanTxt(r.han)) : k.dash}</td><td>${r.img ? `<a class="link">${esc(r.img)}</a>` : k.dash}</td>`);
     const rejected = evs.filter((h) => h.step != null && h.step !== 2 && /Trả lại|Không đạt/.test(h.act));
     const stepName = (n) => { const s = D.sxFlows['SX-BT'].steps.find((y) => y[0] === n); return s ? `${n}. ${s[1]}` : String(n); };
@@ -292,12 +292,12 @@
       <h4 class="ginfo-sub">Phương án khắc phục bất thường</h4>${actTbl(fix)}
       <h4 class="ginfo-sub">Hành động ngăn ngừa tái diễn</h4>${actTbl(prevent)}
       <h4 class="ginfo-sub">Lịch sử lý do bị từ chối / đánh giá NOK</h4>
-      ${k.table([['Hồ sơ', 200], ['Thời gian', 150], ['Người thực hiện', 200], ['Bước', 260], ['Kết quả', 160], ['Lý do', 460]], rejected, (h) => `<td>${esc(h.cc.code)}</td><td class="num">${esc(dmy(h.at))}</td><td>${esc(pName(h.who))}</td><td>${k.clamp(stepName(h.step))}</td><td>${badge(h.act, 'error')}</td><td>${h.note ? k.clamp(h.note) : k.dash}</td>`)}`);
+      ${window.SxChung.table([['Hồ sơ', 200], ['Thời gian', 150], ['Người thực hiện', 200], ['Bước', 260], ['Kết quả', 160], ['Lý do', 460]], rejected, (h) => `<td>${esc(h.cc.code)}</td><td class="num">${esc(dmy(h.at))}</td><td>${esc(pName(h.who))}</td><td>${k.clamp(stepName(h.step))}</td><td>${badge(h.act, 'error')}</td><td>${h.note ? k.clamp(h.note) : k.dash}</td>`)}`);
     const items = fix.map((r) => Object.assign({ kind: 'Khắc phục' }, r)).concat(prevent.map((r) => Object.assign({ kind: 'Ngăn ngừa' }, r)));
     const pct = passed(5) ? 100 : cur === 5 ? 50 : 0, hand = evAt(5);
     const itemPct = (r) => (r.kind === 'Khắc phục' ? pct : passed(7) ? 100 : 0);
     const itemSt = (r) => { const p = itemPct(r); return p >= 100 ? ['Hoàn thành', 'success'] : p ? ['Đang thực hiện', 'info'] : ['Chưa bắt đầu', 'default']; };
-    const b3 = k.card('Triển khai & bàn giao tiền xử lý', `${k.table([['Đầu việc', 460], ['Loại', 120], ['Người thực hiện', 200], ['Thời hạn', 120], ['% hoàn thành', 120, 'r'], ['Trạng thái', 150, 'c']], items,
+    const b3 = k.card('Triển khai & bàn giao tiền xử lý', `${window.SxChung.table([['Đầu việc', 460], ['Loại', 120], ['Người thực hiện', 200], ['Thời hạn', 120], ['% hoàn thành', 120, 'r'], ['Trạng thái', 150, 'c']], items,
         (r) => `<td>${k.clamp(r.hd)}</td><td>${esc(r.kind)}</td><td>${r.who ? esc(pName(r.who)) : k.dash}</td><td class="num">${r.han ? esc(hanTxt(r.han)) : k.dash}</td><td class="r num">${itemPct(r)}%</td><td class="c">${badge(...itemSt(r))}</td>`)}
       <h4 class="ginfo-sub">Cổng xác nhận bàn giao kết quả tiền xử lý cho đơn vị sản xuất</h4>
       <div class="ginfo c3">${k.kv('Kết quả triển khai', v.tkKetQua ? esc(v.tkKetQua) : null, 'span3')}
@@ -307,7 +307,7 @@
     const checks = evs.filter((h) => h.step === 6).map((h, i) => { const ok = !/NOK|Không đạt/.test(h.act), tot = x.qty || 0, bad = ok ? 0 : Math.ceil(tot / 4); return { lan: i + 1, at: h.at, who: h.who, form: i % 2 ? 'Trực tiếp trên chuyền' : 'Kiểm tra hồ sơ', good: tot - bad, bad, ok }; });
     if (cur === 6) checks.push({ lan: checks.length + 1, at: null, who: c.tokens[0].who, form: 'Trực tiếp trên chuyền', running: true });
     const tags = [['Mã SP', x.spMa], ['Công đoạn', x.stage ? catN('sx-cong-doan', x.stage) : ''], ['Nhóm nguyên nhân', causesText(x)]].filter((t) => t[1]).map((t) => badge(t[0] + ': ' + t[1], 'default')).join(' ');
-    const b4 = k.card('Lịch sử nghiệm thu & bài học kinh nghiệm', `${k.table([['Lần kiểm tra', 110, 'c'], ['Ngày kiểm', 130], ['Người kiểm', 200], ['Hình thức', 190], ['Số lượng đạt / hỏng', 160, 'r'], ['Kết luận', 130, 'c'], ['Biên bản đo kiểm', 300]], checks,
+    const b4 = k.card('Lịch sử nghiệm thu & bài học kinh nghiệm', `${window.SxChung.table([['Lần kiểm tra', 110, 'c'], ['Ngày kiểm', 130], ['Người kiểm', 200], ['Hình thức', 190], ['Số lượng đạt / hỏng', 160, 'r'], ['Kết luận', 130, 'c'], ['Biên bản đo kiểm', 300]], checks,
         (r) => `<td class="c">Lần ${r.lan}</td><td class="num">${r.at ? esc(dmy(r.at)) : k.dash}</td><td>${esc(pName(r.who))}</td><td>${esc(r.form)}</td><td class="r num">${r.running ? '-' : `${num(r.good)} / ${num(r.bad)}`}</td><td class="c">${r.running ? badge('Đang kiểm tra', 'info') : r.ok ? badge('OK', 'success') : badge('NOK', 'error')}</td><td>${r.running ? k.dash : `<a class="link">${esc('BBDK-' + x.code + '-L' + r.lan + '.pdf')}</a>`}</td>`)}
       <h4 class="ginfo-sub">Bài học kinh nghiệm</h4>
       <div class="ginfo c3">${k.kv('Nội dung bài học', v.bhBaiHoc ? esc(v.bhBaiHoc) : null, 'span3')}${k.kv('Thẻ (Tag)', v.bhBaiHoc && tags ? tags : null, 'span3')}</div>`);
@@ -376,7 +376,7 @@
     const k = K(), l = all().filter((x) => x.project === p.code).map((x) => Object.assign(x, { st: stOf(x) }));
     const can = canCreate() && p.status !== 'PLANNING' && p.status !== 'DONE';
     return `<div data-sx-bt><section class="vcard pad24"><div class="vcard-h"><h3>Phiếu bất thường</h3>${can ? `<button type="button" class="vbtn secondary" data-sxbt-new="${esc(p.code)}">${icon('add')} Thêm mới phiếu</button>` : ''}</div>
-      ${k.table([['Thao tác', 100, 'c'], ['Phiếu bất thường', 380], ['Loại', 90], ['Mức độ', 140], ['Trạng thái', 160, 'c'], ['Hạn xử lý', 120], ['Còn lại', 110, 'r']], l,
+      ${window.SxChung.table([['Thao tác', 100, 'c'], ['Phiếu bất thường', 380], ['Loại', 90], ['Mức độ', 140], ['Trạng thái', 160, 'c'], ['Hạn xử lý', 120], ['Còn lại', 110, 'r']], l,
     (x) => `${actCell(x)}<td>${NC(x.title, x.code, { go: href(x), tip: 'Xem chi tiết phiếu bất thường' })}</td><td>${x.type ? esc(typeText(x.type)) : k.dash}</td><td>${x.sev ? esc(D.sxSev[x.sev]) : k.dash}</td>
       <td class="c">${badge(...x.st)}</td><td class="num${isOver(x) ? ' due-over' : ''}">${x.due ? esc(dmy(x.due)) : k.dash}</td><td class="r">${leftCell(x, k)}</td>`)}
 </section>${window.SxTd ? window.SxTd.projectPart(p) : ''}</div>`;

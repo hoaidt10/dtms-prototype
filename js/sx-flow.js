@@ -290,9 +290,9 @@
     const top = `<div class="ginfo c3">${k.kv('Mã hồ sơ', esc(c.code))}${k.kv('Quy trình', esc(F.name))}${k.kv('Trạng thái', c.status === 'done' ? badge('Hoàn thành', 'success') : badge('Đang xử lý', 'info'))}
       ${k.kv('Ngày khởi tạo', esc(dmy(c.started)))}${k.kv('Ngày kết thúc', c.ended ? esc(dmy(c.ended)) : null)}${more || ''}
       ${(c.vars.kySo || []).length ? k.kv('Tài liệu đã ký số', c.vars.kySo.map((s) => `${esc(s.doc)} ${window.SxChung.signedBadge(s)}`).join('<br>'), 'span3') : ''}</div>`;
-    const steps = k.table(split ? [['Tên bước', 400], ['Người xử lý', 200], ['Trạng thái', 130, 'c'], ['Hạn xử lý (SLA)', 150], ['Hoàn thành thực tế', 160], ['Kết quả', 180]]
+    const steps = window.SxChung.table(split ? [['Tên bước', 400], ['Người xử lý', 200], ['Trạng thái', 130, 'c'], ['Hạn xử lý (SLA)', 150], ['Hoàn thành thực tế', 160], ['Kết quả', 180]]
       : [['Tên bước', 400], ['Người xử lý', 200], ['Trạng thái', 130, 'c'], ['Hạn / ngày xử lý', 150], ['Kết quả', 180]], F.steps, stRow);
-    const hist = k.table([['Thời gian', 160], ['Người thực hiện', 200], ['Bước', 300], ['Hành động', 200], ['Nội dung', 360]], c.hist.slice().reverse(),
+    const hist = window.SxChung.table([['Thời gian', 160], ['Người thực hiện', 200], ['Bước', 300], ['Hành động', 200], ['Nội dung', 360]], c.hist.slice().reverse(),
       (h) => `<td class="num">${esc(dmy(h.at))}</td><td>${h.who ? k.clamp(pName(h.who)) : 'Hệ thống'}</td><td>${h.step != null ? k.clamp(`${h.step}. ${stepOf(c.flow, h.step)[1]}`) : k.dash}</td>
         <td>${k.clamp(h.act)}</td><td>${h.sign ? k.clamp(`Ký số MySign: ${h.sign.doc}${h.note ? ' · ' + h.note : ''}`) : h.note ? k.clamp(h.note) : k.dash}</td>`);
     return { top, steps, hist };
@@ -313,7 +313,7 @@
           ${k.kv('Đơn vị đã phối hợp', (v.paPhoiHop || []).length ? esc(v.paPhoiHop.map((x) => phName[x] || x).join(', ')) : null)}
           ${k.kv('Báo cáo phương án sản xuất', v.paFile ? esc(v.paFile) : null, 'span2')}${k.kv('Hồ sơ quy trình công nghệ, đo kiểm', v.paQtcn ? esc(v.paQtcn) : null)}
           ${k.kv('Ý kiến chỉ đạo của Ban Giám đốc Khối', v.cdNoiDung ? esc(v.cdNoiDung) : null, 'span3')}</div>
-        <h4 class="ginfo-sub">Điều kiện ràng buộc cần xin ý kiến</h4>${k.table([['Nội dung ràng buộc', 320], ['Ảnh hưởng tới mốc kế hoạch', 300], ['Đề xuất xin ý kiến', 300]], v.paRangBuoc || [],
+        <h4 class="ginfo-sub">Điều kiện ràng buộc cần xin ý kiến</h4>${window.SxChung.table([['Nội dung ràng buộc', 320], ['Ảnh hưởng tới mốc kế hoạch', 300], ['Đề xuất xin ý kiến', 300]], v.paRangBuoc || [],
           (m) => `<td>${k.clamp(m.noiDung || '')}</td><td>${m.anhHuong ? k.clamp(m.anhHuong) : k.dash}</td><td>${k.clamp(m.deXuat || '')}</td>`)}`
         : '<p class="faint">Báo cáo phương án sản xuất chưa được lập.</p>';
     const ko = v.koBienBan ? `<div class="ginfo c3">${k.kv('Ngày kick-off', esc(v.koNgay || ''))}${k.kv('Chủ trì', esc(pName(v.koChuTri)))}${k.kv('Sub PM', v.koSubPm ? esc(pName(v.koSubPm)) : null)}
@@ -323,9 +323,9 @@
         ${k.kv('Yêu cầu', esc(v.khYeuCau || ''), 'span3')}${k.kv('Phương án tổ chức thực hiện', esc(v.khPhuongAn || ''), 'span3')}
         ${k.kv('Tổ chức thực hiện của các đơn vị', v.khToChuc ? esc(v.khToChuc) : null, 'span3')}${k.kv('Rủi ro, đề xuất', v.khRuiRo ? esc(v.khRuiRo) : null, 'span3')}
         ${k.kv('Phụ lục', files(['khPl1', 'khPl2', 'khPl3', 'khPl4', 'khPl5', 'khPl6']) || null, 'span3')}</div>
-      <h4 class="ginfo-sub">Các mốc chính</h4>${k.table([['Mốc chính', 420], ['Thời gian hoàn thành', 180]], v.khMoc || [],
+      <h4 class="ginfo-sub">Các mốc chính</h4>${window.SxChung.table([['Mốc chính', 420], ['Thời gian hoàn thành', 180]], v.khMoc || [],
         (m) => `<td>${k.clamp(m.ten || '')}</td><td class="num">${esc(m.han || '')}</td>`)}
-      <h4 class="ginfo-sub">Nhân sự chính thực hiện</h4>${k.table([['Họ và tên', 240], ['Đơn vị', 300], ['Vai trò', 200]], v.khNhanSu || [],
+      <h4 class="ginfo-sub">Nhân sự chính thực hiện</h4>${window.SxChung.table([['Họ và tên', 240], ['Đơn vị', 300], ['Vai trò', 200]], v.khNhanSu || [],
         (m) => `<td>${k.clamp(m.hoTen || '')}</td><td>${k.clamp(m.donVi || '')}</td><td>${k.clamp(m.vaiTro || '')}</td>`)}`
       : '<p class="faint">Kế hoạch sản xuất chưa được lập.</p>';
     const hist = pr.hist;

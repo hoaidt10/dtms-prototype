@@ -497,7 +497,7 @@
     const tDocs = () => `<section class="vcard pad24" data-sx-docs><div class="vcard-h"><h3>Danh mục tài liệu</h3><div class="row">
         ${canDoc(p) ? `<button type="button" class="vbtn secondary" data-sx-doccat="${esc(p.code)}">${icon('add')} Thêm danh mục tài liệu</button>` : ''}</div></div>
       ${docGroups(p, k)}</section>`;
-    const tHist = () => k.card('Lịch sử', k.table([['Thời gian', 160], ['Người thực hiện', 220], ['Hành động', 240], ['Nội dung', 420]], p.hist.slice().sort((a, b) => (a[0] < b[0] ? 1 : -1)),
+    const tHist = () => k.card('Lịch sử', window.SxChung.table([['Thời gian', 160], ['Người thực hiện', 220], ['Hành động', 240], ['Nội dung', 420]], p.hist.slice().sort((a, b) => (a[0] < b[0] ? 1 : -1)),
       (h) => `<td class="num">${esc(dmy(h[0]))}</td><td>${k.clamp(pName(h[1]))}</td><td>${k.clamp(h[2])}</td><td>${h[3] ? k.clamp(h[3]) : k.dash}</td>`));
     /* T74 #97: tab Phê duyệt kế hoạch = danh sách các lần phê duyệt (sx-ke-hoach.js), chi tiết lần đang chọn bên dưới. */
     const tKh = () => (window.SxKh ? window.SxKh.tabApproval(p) : window.SxFlow.planTab(p));
@@ -562,19 +562,17 @@
     const ib = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" title="${label}" aria-label="${label}" ${attrs}>${icon(ic)}</button>`;
     cats.forEach(([key, name]) => {
       const l = docs.filter((x) => x.d[1] === key).reverse();
-      rows.push({ cat: true, key, name, n: l.length });
-      l.forEach((x) => rows.push(x));
+      rows.push({ cat: true, key, name, n: l.length, l });
     });
-    return k.table([['Thao tác', 130, 'c'], ['Danh mục / tài liệu', 420], ['Phiên bản', 100], ['Người tải lên', 200], ['Ngày tải lên', 130], ['File đính kèm', 300]], rows, (r) => {
-      if (r.cat) {
-        return `<td class="c"><div class="acts">${can ? ib('add', 'Thêm tài liệu vào danh mục', `data-sx-docadd="${esc(p.code)}|${esc(r.key)}"`) : ''}${can ? ib('edit', 'Sửa danh mục', `data-sx-doccat-edit="${esc(p.code)}|${esc(r.key)}"`) + (r.n ? '' : ib('del', 'Xoá danh mục', `data-sx-doccat-del="${esc(p.code)}|${esc(r.key)}"`)) : ''}</div></td>
-          <td><b>${esc(r.name)}</b> <span class="faint">(${r.n})</span></td><td colspan="4">${r.n ? '' : '<span class="faint">Chưa có tài liệu</span>'}</td>`;
-      }
+    const docRow = (r, no) => {
       const d = r.d, f = fileOf(d);
-      return `<td class="c"><div class="acts">${can ? window.SxChung.upIcon('Tải file lên cho tài liệu này', `data-sx-docup="${esc(p.code)}|${r.i}"`) : ''}${can && r.i >= base ? ib('edit', 'Sửa tài liệu', `data-sx-doc-edit="${esc(p.code)}|${r.i}"`) + ib('del', 'Xoá tài liệu', `data-sx-doc-del="${esc(p.code)}|${r.i}"`) : ''}</div></td>
+      return `<tr><td class="ord faint">${no}</td><td class="c"><div class="acts">${can ? window.SxChung.upIcon('Tải file lên cho tài liệu này', `data-sx-docup="${esc(p.code)}|${r.i}"`) : ''}${can && r.i >= base ? ib('edit', 'Sửa tài liệu', `data-sx-doc-edit="${esc(p.code)}|${r.i}"`) + ib('del', 'Xoá tài liệu', `data-sx-doc-del="${esc(p.code)}|${r.i}"`) : ''}</div></td>
         <td style="padding-left:28px">${k.clamp(d[0])}${d[5] === 'SIGN' ? ' ' + badge('Đã ký số', 'success') : ''}</td><td>${d[2] ? esc(d[2]) : k.dash}</td><td>${d[3] ? k.clamp(pName(d[3])) : k.dash}</td><td class="num">${d[4] ? esc(dmy(d[4])) : k.dash}</td>
-        <td>${f ? `<a class="link" title="Tải xuống">${icon('download')} ${esc(f)}</a>` : '<span class="faint">Chưa có tệp</span>'}</td>`;
-    });
+        <td>${f ? `<a class="link" title="Tải xuống">${icon('download')} ${esc(f)}</a>` : '<span class="faint">Chưa có tệp</span>'}</td></tr>`;
+    };
+    /* Góp ý 30/11: phân trang theo danh mục (10 danh mục / trang, tài liệu đi liền danh mục, không tách nhóm sang trang sau); STT tài liệu = STT danh mục.thứ tự. */
+    return window.SxChung.table([['Thao tác', 130, 'c'], ['Danh mục / tài liệu', 420], ['Phiên bản', 100], ['Người tải lên', 200], ['Ngày tải lên', 130], ['File đính kèm', 300]], rows, (r, gi) => `<td class="c"><div class="acts">${can ? ib('add', 'Thêm tài liệu vào danh mục', `data-sx-docadd="${esc(p.code)}|${esc(r.key)}"`) : ''}${can ? ib('edit', 'Sửa danh mục', `data-sx-doccat-edit="${esc(p.code)}|${esc(r.key)}"`) + (r.n ? '' : ib('del', 'Xoá danh mục', `data-sx-doccat-del="${esc(p.code)}|${esc(r.key)}"`)) : ''}</div></td>
+          <td><b>${esc(r.name)}</b> <span class="faint">(${r.n})</span></td><td colspan="4">${r.n ? '' : '<span class="faint">Chưa có tài liệu</span>'}</td></tr>${r.l.map((x, j) => docRow(x, `${gi + 1}.${j + 1}`)).join('')}<tr hidden>`, null, 'sx-docs:' + p.code);
   }
 
   /* Chọn mẫu tài liệu: biểu mẫu đang hoạt động, có tệp mẫu, của danh mục Biểu mẫu tài liệu sản xuất (T71 S11 — trước đây cố định BM-QLHDSX-01 / 04). */
@@ -642,7 +640,9 @@
     if (c.dataset.sxDoccat) {
       const code = c.dataset.sxDoccat, name = await askName('Thêm danh mục tài liệu', 'Tên danh mục tài liệu', 'Nhập tên danh mục, vd Hồ sơ thử nghiệm thực tế');
       const l = (U.docCats = U.docCats || {})[code] = docCats(code);
-      l.push({ key: `DM-${Math.max(0, ...l.map((x) => Number(String(x.key).slice(3)) || 0)) + 1}`, name }); // mã không trùng sau khi xoá addHist(code, 'Thêm danh mục tài liệu', name); persist();
+      l.push({ key: `DM-${Math.max(0, ...l.map((x) => Number(String(x.key).slice(3)) || 0)) + 1}`, name }); // mã không trùng sau khi xoá
+      addHist(code, 'Thêm danh mục tài liệu', name); persist();
+      const L = K().LST['sx-docs:' + code]; if (L) L.page = 9999; // danh mục mới ở cuối → mở trang cuối (tự kẹp về trang có thật)
       toast('<b>Thành công</b><br>Thêm danh mục tài liệu thành công!'); rerender(); return;
     }
     const [code, key] = c.dataset.sxDocadd.split('|'), name = await askName('Thêm tài liệu', 'Tên tài liệu', 'Nhập tên tài liệu');

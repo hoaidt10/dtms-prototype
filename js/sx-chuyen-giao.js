@@ -203,7 +203,7 @@
       const td = (c && c.vars.td) || {}, v = (c && c.vars) || {};
       const row = (key, label) => { const x = td[key]; return [label, x]; };
       const rows = [row('3a', 'Quản lý sản xuất'), row('3b', 'Đảm bảo chất lượng')];
-      return `<div data-cg-td>${k.card('Kết quả thẩm định', k.table([['Đơn vị thẩm định', 200], ['Người thẩm định', 200], ['Kết quả', 160, 'c'], ['Ý kiến', 360], ['Hồ sơ cần bổ sung', 240], ['Thời gian', 150]], rows,
+      return `<div data-cg-td>${k.card('Kết quả thẩm định', window.SxChung.table([['Đơn vị thẩm định', 200], ['Người thẩm định', 200], ['Kết quả', 160, 'c'], ['Ý kiến', 360], ['Hồ sơ cần bổ sung', 240], ['Thời gian', 150]], rows,
         ([l, x]) => `<td>${esc(l)}</td><td>${x ? k.clamp(pName(x.who)) : k.dash}</td><td class="c">${x ? badge(x.kq, x.bs.length ? 'warning' : 'success') : badge('Chưa thẩm định', 'default')}</td>
           <td>${x && x.yk ? k.clamp(x.yk) : k.dash}</td><td>${x && x.bs.length ? k.clamp(x.bs.join(', ')) : k.dash}</td><td class="num">${x ? esc(dmy(x.at)) : k.dash}</td>`))}
         ${k.card('Biên bản thống nhất thành phần đủ điều kiện sản xuất', v.bbSo ? `<div class="ginfo c3">${k.kv('Số biên bản', esc(v.bbSo))}${k.kv('Ngày lập', esc(v.bbNgay || ''))}${k.kv('Tệp', esc(v.bbFile || ''))}
@@ -261,7 +261,7 @@
     const headH = `<div class="vcard-h"><h3>Bàn giao tài liệu cho đơn vị sản xuất</h3><div class="row"><span class="cap">BM.QLHDSX.03</span>${btn}</div></div>`;
     if (!c) return `<section class="vcard pad24" data-sx-nm>${headH}<p class="faint">${p.baseline ? 'Chưa bàn giao tài liệu sản xuất cho đơn vị sản xuất.' : 'Bàn giao tài liệu sau khi chốt kế hoạch gốc.'}</p></section>`;
     const pr = F().progress(c, k.kv('Lần bàn giao', esc(String(c.vars.ckLan || 1))));
-    const list = (c.vars.ckTaiLieu || []).length ? `<h4 class="ginfo-sub">Checklist tài liệu bàn giao</h4>${k.table([['Tài liệu', 480], ['Revision', 140], ['Bàn giao', 100, 'c']], c.vars.ckTaiLieu,
+    const list = (c.vars.ckTaiLieu || []).length ? `<h4 class="ginfo-sub">Checklist tài liệu bàn giao</h4>${window.SxChung.table([['Tài liệu', 480], ['Revision', 140], ['Bàn giao', 100, 'c']], c.vars.ckTaiLieu,
       (d) => `<td>${NC(d.ten, d.ma)}</td><td>${esc(d.rev || '')}</td><td class="c">${d.giao === 'N' ? 'Không' : 'Có'}</td>`)}` : '';
     return `<section class="vcard pad24" data-sx-nm>${headH}${pr.top}${pr.steps}${list}</section>`;
   }
@@ -307,7 +307,7 @@
   function projectM4(p) {
     const k = K(), x = gate(p), edit = canM4(p);
     const ib = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" aria-label="${label}" title="${label}" ${attrs}>${icon(ic)}</button>`;
-    const body = m4Of(p).map(([gk, gn, items]) => `<h4 class="ginfo-sub">${esc(gn)}</h4>${k.table((edit ? [['Thao tác', 130, 'c']] : []).concat([['Tiêu chí', 330], ['Kết quả', 110, 'c'], ['Ghi chú', 240], ['Người xác nhận', 160], ['Thời gian', 140]]), items,
+    const body = m4Of(p).map(([gk, gn, items]) => `<h4 class="ginfo-sub">${esc(gn)}</h4>${window.SxChung.table((edit ? [['Thao tác', 130, 'c']] : []).concat([['Tiêu chí', 330], ['Kết quả', 110, 'c'], ['Ghi chú', 240], ['Người xác nhận', 160], ['Thời gian', 140]]), items,
       (i) => `${edit ? window.SxChung.acts(i.auto ? '' : ib('pen', 'Cập nhật tiến độ', `data-m4="${esc(p.code)}|${esc(i.ik)}"`) + ib('edit', 'Sửa điều kiện', `data-m4-edit="${esc(p.code)}|${esc(i.ik)}"`) + ib('del', 'Xoá điều kiện', `data-m4-del="${esc(p.code)}|${esc(i.ik)}"`)) : ''}<td>${k.clamp(i.iname)}</td><td class="c">${i.ok ? badge('Đạt', 'success') : badge('Chưa đạt', 'error')}</td><td>${i.note ? k.clamp(i.note) : k.dash}</td>
         <td>${i.auto ? 'Hệ thống' : i.who ? k.clamp(pName(i.who)) : k.dash}</td><td class="num">${i.at ? esc(dmy(i.at)) : k.dash}</td>`)}`).join('');
     const sum = x.ok === x.all ? `<div class="hd-alert info">${icon('check')}<span>Đủ điều kiện sản xuất: ${x.all} / ${x.all} tiêu chí đạt.</span></div>`

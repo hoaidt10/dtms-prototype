@@ -158,7 +158,7 @@
     const can = canCreate() && p.status !== 'PLANNING' && p.status !== 'DONE';
     /* Góp ý 26/11 mục 4: bỏ card Nhật ký quản lý dự án ở tab Bất thường & thay đổi (mã ECO / ECN đã có trong bảng; lịch sử thay đổi xem ở Dữ liệu VMMS). */
     return `<section class="vcard pad24" data-sx-td><div class="vcard-h"><h3>Thay đổi kỹ thuật</h3><span class="cap">Đồng bộ từ phân hệ KHCN</span></div>
-      ${k.table([['Yêu cầu thay đổi kỹ thuật (ECR)', 420], ['Cấp phê duyệt', 90, 'c'], ['ECO', 130], ['ECN', 130], ['Trạng thái', 170, 'c']], l,
+      ${window.SxChung.table([['Yêu cầu thay đổi kỹ thuật (ECR)', 420], ['Cấp phê duyệt', 90, 'c'], ['ECO', 130], ['ECN', 130], ['Trạng thái', 170, 'c']], l,
     (x) => `<td>${NC(x.title, x.code, { go: href(x), tip: 'Xem chi tiết yêu cầu thay đổi kỹ thuật' })}</td><td class="c">${x.level ? esc(x.level) : k.dash}</td><td>${x.eco ? esc(x.eco) : k.dash}</td><td>${x.ecn ? esc(x.ecn) : k.dash}</td><td class="c">${badge(...x.st)}</td>`)}</section>`;
   }
   /* Nút mở ECR trên phiếu bất thường Loại 2 chưa đóng, chưa có ECR. */

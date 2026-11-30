@@ -323,7 +323,7 @@
         ['Hạn đặt hàng', 120, '', (r) => `<span class="${r.st[0] === 'Trễ hạn đặt hàng' ? 't-err' : ''}">${esc(dmy(r.order))}</span>`, (r) => dmy(r.order)], ['Tình trạng', 160, 'c', (r) => badge(...r.st), (r) => r.st[0]]],
       extra: () => {
         const list = vtlk();
-        const body = list.length ? K().table([['Vật tư', 300], ['Leadtime (tuần)', 120, 'r'], ['Export License', 120, 'c'], ['Dự án sử dụng', 200], ['Nhu cầu', 110, 'r'], ['Tồn kho', 100, 'r'], ['Vật tư tương đương có thể đổi chéo', 340]], list,
+        const body = list.length ? window.SxChung.table([['Vật tư', 300], ['Leadtime (tuần)', 120, 'r'], ['Export License', 120, 'c'], ['Dự án sử dụng', 200], ['Nhu cầu', 110, 'r'], ['Tồn kho', 100, 'r'], ['Vật tư tương đương có thể đổi chéo', 340]], list,
           (r) => `<td>${NC(r.name, r.code)}</td><td class="r num">${r.lt}</td><td class="c">${r.el ? badge('Cần', 'warning') : K().dash}</td><td>${r.projects.map(projCell).join(', ')}</td>
             <td class="r num">${num(r.need)}</td><td class="r num">${num(r.stock)}</td><td>${r.alt.length ? r.alt.map(([c, n, note]) => `<div><b>${esc(c)}</b> — ${esc(n)}${note ? `<span class="bc-sub">${esc(note)}</span>` : ''}</div>`).join('') : '<span class="cap">Chưa có mã tương đương</span>'}</td>`)
           : '<div class="empty-t">Không có vật tư leadtime dài hoặc cần Export License theo bộ lọc</div>';
@@ -445,10 +445,10 @@
     const tiles = ms4.map((m, i) => `<button type="button" class="ov-tile rp-tile ${st.drill && st.drill.label === m[0] ? 'on' : ''}" data-sxr-drill="${id}|m|${i}"><span class="ov-tx"><span class="t">${esc(m[0])}</span>${m[2] ? `<span class="d">${esc(m[2])}</span>` : ''}</span><span class="ov-n"><span class="n num ${m[4] ? 't-err' : ''}">${m[1]}</span></span></button>`).join('');
     const charts = cfg.charts(rows, id);
     const cols = cfg.cols;
-    const tbl = det.length ? k.table(cols.map((c) => [c[0], c[1], c[2]]), det, (r) => cols.map((c) => `<td class="${c[2] || ''}">${c[3](r)}</td>`).join(''))
+    const tbl = det.length ? window.SxChung.table(cols.map((c) => [c[0], c[1], c[2]]), det, (r) => cols.map((c) => `<td class="${c[2] || ''}">${c[3](r)}</td>`).join(''))
       : '<div class="empty-t">Không có dữ liệu phù hợp</div>';
     const evTbl = cfg.period ? `<section class="vcard" data-sxr-events><div class="vcard-h"><h3>Sự kiện trong kỳ — ${esc(pLabel)}</h3><span class="cap">${ev.length} sự kiện</span></div>
-      ${ev.length ? k.table([['Ngày', 110], ['Dự án', 140], ['Loại', 160], ['Nội dung', 520]], ev, (e) => `<td>${esc(dmy(e.date))}</td><td>${projCell(e.project)}</td><td>${esc(e.kind)}</td><td>${NC(e.text, e.code, { go: e.href, tip: 'Xem chi tiết' })}</td>`) : '<div class="empty-t">Không có sự kiện trong kỳ</div>'}</section>` : '';
+      ${ev.length ? window.SxChung.table([['Ngày', 110], ['Dự án', 140], ['Loại', 160], ['Nội dung', 520]], ev, (e) => `<td>${esc(dmy(e.date))}</td><td>${projCell(e.project)}</td><td>${esc(e.kind)}</td><td>${NC(e.text, e.code, { go: e.href, tip: 'Xem chi tiết' })}</td>`) : '<div class="empty-t">Không có sự kiện trong kỳ</div>'}</section>` : '';
     return `<div class="pg" data-sxr="${id}">${S.head({ title: cfg.title, info, right: `<span class="rp-at">Cập nhật lúc ${esc(F.at)}</span><button type="button" class="vbtn secondary" data-sxr-refresh>${icon('reload')} Làm mới dữ liệu</button>` })}
       ${filterBar(!!cfg.period)}
       ${cfg.period ? `<h2 class="rp-h2">Báo cáo tiến độ sản xuất — ${esc(PERIOD[F.period])} · ${esc(pLabel)}</h2>` : `<h2 class="rp-h2">${esc(cfg.title)}</h2>`}
@@ -616,7 +616,7 @@
     const banner = `<div class="sx-grp"><span class="g">${esc(GRP[g][0])}</span><span class="d">${esc(me ? `${me.name} — ${me.role}` : '')} · ${esc(GRP[g][1])} · <b>${esc(scopeTxt)}</b></span></div>`;
     const risk = riskList(ps);
     const lateBlk = `<section class="vcard" data-sx-du-an-cham><div class="vcard-h"><h3>Danh sách dự án trọng yếu, bị chậm</h3><span class="cap">${risk.filter((x) => x.slow).length} dự án bị chậm · ${risk.filter((x) => x.p.tier === 'TRONG_YEU').length} dự án trọng yếu · chậm ở đâu, chậm bao lâu theo hạng mục quá hạn chưa xong đầu tiên · <span class="sx-pg2-lg"><i style="background:${C[1]}"></i>Thực hiện <i style="background:${C[0]}"></i>Kế hoạch đến ngày</span></span></div>
-      ${risk.length ? K().table([['Dự án', 200], ['Mức độ', 90, 'c'], ['Giai đoạn hiện tại', 140], ['Tiến độ', 110, 'c'], ['Chậm ở đâu', 180], ['Chậm bao lâu', 100, 'c'], ['Tiến độ thực tế (thực hiện / kế hoạch đến ngày)', 230]], risk,
+      ${risk.length ? window.SxChung.table([['Dự án', 200], ['Mức độ', 90, 'c'], ['Giai đoạn hiện tại', 140], ['Tiến độ', 110, 'c'], ['Chậm ở đâu', 180], ['Chậm bao lâu', 100, 'c'], ['Tiến độ thực tế (thực hiện / kế hoạch đến ngày)', 230]], risk,
         (x) => `<td><a class="link" data-go="${x.href}" title="Xem chi tiết dự án">${esc(x.title)}</a><div class="cap">${esc(x.code)}</div></td><td class="c">${tierB(x.p)}</td><td>${esc(x.stage)}</td><td class="c">${pace(x)}</td>
           <td>${x.slow ? `<b>${esc(x.unit)}</b><div class="cap">${esc(x.item)}</div>` : K().dash}</td><td class="c">${x.slow ? badge(`${x.days} ngày`, x.days > 14 ? 'error' : 'warning') : K().dash}</td><td>${progCell(x)}</td>`)
         : '<div class="empty-t">Không có dự án trọng yếu hoặc bị chậm theo bộ lọc</div>'}

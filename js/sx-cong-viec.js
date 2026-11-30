@@ -512,7 +512,7 @@
       { h: 'Hạn hoàn thành', w: 130, cell: (n) => `<span class="num${!n.r.done && n.r.due < D.sxToday ? ' t-err' : ''}">${esc(dmy(n.r.due))}</span>` },
       { h: 'Hoàn thành', w: 110, align: 'r', cell: (n) => `<span class="num">${n.r.pct}%</span>` },
       { h: 'Trạng thái', w: 150, align: 'c', cell: (n) => badge(...stOf(n.r)) }] })}</section>`;
-    const tLog = () => k.card('Lịch sử cập nhật', k.table([['Thời gian', 160], ['Người cập nhật', 220], ['Hoàn thành', 110, 'r'], ['Ghi chú', 460]], x.log.slice().sort((a, b) => (a[0] < b[0] ? 1 : -1)),
+    const tLog = () => k.card('Lịch sử cập nhật', window.SxChung.table([['Thời gian', 160], ['Người cập nhật', 220], ['Hoàn thành', 110, 'r'], ['Ghi chú', 460]], x.log.slice().sort((a, b) => (a[0] < b[0] ? 1 : -1)),
       (h) => `<td class="num">${esc(dmy(h[0]))}</td><td>${k.clamp(pName(h[1]))}</td><td class="r num">${h[2]}%</td><td>${h[3] ? k.clamp(h[3]) : k.dash}</td>`));
     return `<div class="pg" data-sxcv-detail="${esc(x.code)}">
       ${head({ title: vt, back, lg: true, info, right })}${alert}

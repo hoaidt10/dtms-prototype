@@ -122,5 +122,22 @@
   const ib = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" aria-label="${esc(label)}" title="${esc(label)}" ${attrs || ''}>${SVG2[ic] || icon(ic)}</button>`;
   const upIcon = (label, attrs) => `<label class="vbtn icon ghost" aria-label="${esc(label)}" title="${esc(label)}">${icon('upload')}<input type="file" hidden ${attrs || ''}></label>`;
   const acts = (html) => `<td class="c"><div class="acts">${html || ''}</div></td>`;
-  window.SxChung = { importDlg, mySign, signedBadge, nameCode, projCell, tipOf, ib, upIcon, acts };
+  /* Góp ý 30/11: mọi bảng của phân hệ có phân trang như màn danh sách (bộ phân trang chung UI.pager, trạng thái trang ở kit.LST,
+     sự kiện bấm do thau.js xử lý). Khoá trạng thái = route + tiêu đề cột (+ thứ tự xuất hiện trong cùng lần vẽ) — truyền id khi cần cố định.
+     STT đánh tiếp theo trang. Không dùng cho bảng trong hộp thoại / bảng nhập liệu của form (đổi trang vẽ lại màn). */
+  const seen = new Map(); let seenQ = false;
+  function table(cols, rows, cell, foot, id) {
+    const k = window.Thau.kit;
+    if (!id) {
+      const base = 'sxt:' + location.hash.split('?')[0] + '|' + cols.map((c) => c[0]).join('|'), n = (seen.get(base) || 0) + 1;
+      seen.set(base, n); id = n > 1 ? base + '#' + n : base;
+      if (!seenQ) { seenQ = true; Promise.resolve().then(() => { seen.clear(); seenQ = false; }); }
+    }
+    const L = k.LST[id] || (k.LST[id] = { page: 1, size: 10, psOpen: false });
+    const pages = Math.max(1, Math.ceil(rows.length / L.size)); if (L.page > pages) L.page = pages;
+    const off = (L.page - 1) * L.size;
+    return k.table(cols, rows.slice(off, off + L.size), (r, i) => cell(r, off + i), foot).replace(/<td class="ord">(\d+)<\/td>/g, (m, n) => `<td class="ord">${Number(n) + off}</td>`)
+      + window.UI.pager({ id, total: rows.length, page: L.page, size: L.size, open: L.psOpen });
+  }
+  window.SxChung = { importDlg, mySign, signedBadge, nameCode, projCell, tipOf, ib, upIcon, acts, table };
 })();

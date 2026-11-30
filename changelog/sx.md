@@ -3,6 +3,13 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-30 · Phân trang đồng bộ cho mọi bảng
+- `SxChung.table` (`js/sx-chung.js`): bảng của kit + bộ phân trang chung (`UI.pager`, 10 / 20 / 50 bản ghi/trang, Tổng số bản ghi) giống màn danh sách; STT đánh tiếp theo trang; trạng thái trang theo route + cột.
+- Thay 57 bảng trong màn chi tiết / tab dự án / eForm của 14 file `js/sx-*.js` (Bất thường, Thay đổi, Nghiệm thu, Nhu cầu vật tư, DMVT, Đề xuất mua sắm, PASXKD, Kế hoạch, Nhân sự, Điều kiện sản xuất, VMMS, Báo cáo, luồng…).
+- Tab Tài liệu: phân trang theo danh mục (tài liệu đi liền danh mục, STT 1.1, 1.2…); thêm danh mục mới mở trang cuối. Sửa lỗi cũ: Thêm danh mục tài liệu không lưu (lệnh lưu nằm trong chú thích).
+- Không phân trang: bảng trong hộp thoại, bảng nhập liệu của form (Đề xuất mua sắm, sửa DMVT) và bảng cây (Kế hoạch, Công việc con) — đổi trang phải vẽ lại màn.
+- Test: các spec sx / t71 / t74 không ca đỏ thêm.
+
 ## 2026-11-30 · Tab Kế hoạch: Xoá hạng mục
 - Cột Thao tác của cây Kế hoạch (`js/sx-du-an.js`) thêm **Xoá** cho hạng mục người dùng thêm (Thêm kế hoạch) — `SxKh.delMode` (`js/sx-ke-hoach.js`):
   - lần bổ sung còn **Nháp / Bị trả lại** → xoá ngay (có xác nhận; lần bổ sung rỗng bị bỏ);
