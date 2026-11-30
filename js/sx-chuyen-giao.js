@@ -171,10 +171,9 @@
     const k = K(), rows = docs(g);
     const st = (d) => (d.need ? badge('Cần bổ sung', 'warning') : d.file ? badge('Đã tải lên', 'success') : d.buoc === 4 ? badge('Lập ở bước 4', 'default') : d.req ? badge('Chưa tải lên', 'error') : badge('Không bắt buộc', 'default'));
     /* T74 #97: thêm Phiên bản, Nguồn; ở tab dự án (link) mã hồ sơ mở chi tiết gói chuyển giao (SX-06). */
-    return paged(k, `sx-cg-doc:${g.code}:${link ? 'p' : 'd'}`, [['Hồ sơ', 380], ['Nhóm', 180], ['Bắt buộc', 90, 'c'], ['Tệp', 220], ['Phiên bản', 90], ['Nguồn', 210], ['Trạng thái', 130, 'c']].concat(editable ? [['', 130, 'c']] : []), rows,
-      (d) => `<td>${NC(d.name, d.code, link ? { go: link, tip: 'Xem chi tiết tài liệu ở Hồ sơ chuyển giao' } : {})}</td><td>${k.clamp(NHOM[d.nhom] || d.nhom)}</td><td class="c">${d.req || d.buoc === 4 ? 'Có' : 'Không'}</td><td>${d.file ? k.clamp(d.file) : k.dash}</td>
-        <td>${d.ver ? esc(d.ver) : k.dash}</td><td>${d.src ? k.clamp(d.src) : k.dash}</td><td class="c">${st(d)}</td>
-        ${editable ? `<td class="c">${d.buoc !== 4 ? `<label class="vbtn sm secondary">${icon('upload')} ${d.file ? 'Tải lại' : 'Tải file lên'}<input type="file" hidden data-cg-up="${esc(g.code)}|${esc(d.code)}"></label>` : ''}</td>` : ''}`);
+    return paged(k, `sx-cg-doc:${g.code}:${link ? 'p' : 'd'}`, (editable ? [['Thao tác', 100, 'c']] : []).concat([['Hồ sơ', 380], ['Nhóm', 180], ['Bắt buộc', 90, 'c'], ['Tệp', 220], ['Phiên bản', 90], ['Nguồn', 210], ['Trạng thái', 130, 'c']]), rows,
+      (d) => `${editable ? window.SxChung.acts(d.buoc !== 4 ? window.SxChung.upIcon(d.file ? 'Tải lại tệp' : 'Tải file lên', `data-cg-up="${esc(g.code)}|${esc(d.code)}"`) : '') : ''}<td>${NC(d.name, d.code, link ? { go: link, tip: 'Xem chi tiết tài liệu ở Hồ sơ chuyển giao' } : {})}</td><td>${k.clamp(NHOM[d.nhom] || d.nhom)}</td><td class="c">${d.req || d.buoc === 4 ? 'Có' : 'Không'}</td><td>${d.file ? k.clamp(d.file) : k.dash}</td>
+        <td>${d.ver ? esc(d.ver) : k.dash}</td><td>${d.src ? k.clamp(d.src) : k.dash}</td><td class="c">${st(d)}</td>`);
   }
   function detail(code, opt) {
     // Theo: task-create (mode detail) + app-tabs (@khcn-core/ui); danh sách hồ sơ theo card Danh sách tài liệu (profile-detail)
@@ -308,10 +307,9 @@
   function projectM4(p) {
     const k = K(), x = gate(p), edit = canM4(p);
     const ib = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" aria-label="${label}" title="${label}" ${attrs}>${icon(ic)}</button>`;
-    const body = m4Of(p).map(([gk, gn, items]) => `<h4 class="ginfo-sub">${esc(gn)}</h4>${k.table([['Tiêu chí', 330], ['Kết quả', 110, 'c'], ['Ghi chú', 240], ['Người xác nhận', 160], ['Thời gian', 140]].concat(edit ? [['', 200, 'c']] : []), items,
-      (i) => `<td>${k.clamp(i.iname)}</td><td class="c">${i.ok ? badge('Đạt', 'success') : badge('Chưa đạt', 'error')}</td><td>${i.note ? k.clamp(i.note) : k.dash}</td>
-        <td>${i.auto ? 'Hệ thống' : i.who ? k.clamp(pName(i.who)) : k.dash}</td><td class="num">${i.at ? esc(dmy(i.at)) : k.dash}</td>
-        ${edit ? `<td class="c"><span class="row" style="gap:4px;justify-content:center">${i.auto ? '' : `<button type="button" class="vbtn sm secondary" data-m4="${esc(p.code)}|${esc(i.ik)}" title="Cập nhật kết quả kiểm tra điều kiện">Cập nhật tiến độ</button>${ib('edit', 'Sửa điều kiện', `data-m4-edit="${esc(p.code)}|${esc(i.ik)}"`)}${ib('del', 'Xoá điều kiện', `data-m4-del="${esc(p.code)}|${esc(i.ik)}"`)}`}</span></td>` : ''}`)}`).join('');
+    const body = m4Of(p).map(([gk, gn, items]) => `<h4 class="ginfo-sub">${esc(gn)}</h4>${k.table((edit ? [['Thao tác', 130, 'c']] : []).concat([['Tiêu chí', 330], ['Kết quả', 110, 'c'], ['Ghi chú', 240], ['Người xác nhận', 160], ['Thời gian', 140]]), items,
+      (i) => `${edit ? window.SxChung.acts(i.auto ? '' : ib('pen', 'Cập nhật tiến độ', `data-m4="${esc(p.code)}|${esc(i.ik)}"`) + ib('edit', 'Sửa điều kiện', `data-m4-edit="${esc(p.code)}|${esc(i.ik)}"`) + ib('del', 'Xoá điều kiện', `data-m4-del="${esc(p.code)}|${esc(i.ik)}"`)) : ''}<td>${k.clamp(i.iname)}</td><td class="c">${i.ok ? badge('Đạt', 'success') : badge('Chưa đạt', 'error')}</td><td>${i.note ? k.clamp(i.note) : k.dash}</td>
+        <td>${i.auto ? 'Hệ thống' : i.who ? k.clamp(pName(i.who)) : k.dash}</td><td class="num">${i.at ? esc(dmy(i.at)) : k.dash}</td>`)}`).join('');
     const sum = x.ok === x.all ? `<div class="hd-alert info">${icon('check')}<span>Đủ điều kiện sản xuất: ${x.all} / ${x.all} tiêu chí đạt.</span></div>`
       : `<div class="hd-alert warning">${icon('info')}<span>Chưa đủ điều kiện sản xuất: ${x.ok} / ${x.all} tiêu chí đạt. Còn: ${esc(x.miss.map((i) => i.iname).join('; '))}.</span></div>`;
     return `<section class="vcard pad24" data-sx-m4><div class="vcard-h"><h3>Điều kiện sản xuất</h3><div class="row"><span class="cap">Checklist theo BM.QLHDSX.02 (nhân lực, máy móc, vật tư, phương pháp)</span>${edit ? `<button type="button" class="vbtn secondary" data-m4-add="${esc(p.code)}">${icon('add')} Thêm điều kiện</button>` : ''}</div></div><div class="hd-alerts">${sum}</div>${body}</section>`;

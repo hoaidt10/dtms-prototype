@@ -105,11 +105,10 @@
     const iconBtn = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" aria-label="${label}" title="${label}" ${attrs}>${icon(ic)}</button>`;
     return `<section class="vcard pad24" data-sx-ns><div class="vcard-h"><h3>Nhân sự</h3><div class="row"><span class="cap">Người phụ trách trong kế hoạch (BM.QLHDSX.01 — Nhân sự chính thực hiện)</span>
         ${can ? `<button type="button" class="vbtn secondary" data-sxns-add="${esc(p.code)}">${icon('add')} Thêm nhân sự</button>` : ''}</div></div>
-      ${k.table([['Họ và tên', 220], ['Đơn vị', 260], ['Vai trò', 220], ['Hạng mục phụ trách', 360]].concat(can ? [['Thao tác', 110, 'c']] : []), l, (m) => {
+      ${k.table((can ? [['Thao tác', 110, 'c']] : []).concat([['Họ và tên', 220], ['Đơn vị', 260], ['Vai trò', 220], ['Hạng mục phụ trách', 360]]), l, (m) => {
     const it = itemsOf(p, m.name);
-    return `<td>${k.clamp(m.name)}</td><td>${m.unit ? k.clamp(m.unit) : k.dash}</td><td>${m.role ? k.clamp(m.role) : k.dash}</td>
-          <td>${it.length ? k.clamp(it.map((r) => r.name).join('; ')) : k.dash}</td>
-          ${can ? `<td class="c"><div class="acts">${iconBtn('edit', 'Sửa', `data-sxns-edit="${esc(p.code)}|${esc(m.id)}"`)}<span class="sep"></span>${iconBtn('del', 'Xoá', `data-sxns-del="${esc(p.code)}|${esc(m.id)}"`)}</div></td>` : ''}`;
+    return `${can ? `<td class="c"><div class="acts">${iconBtn('edit', 'Sửa', `data-sxns-edit="${esc(p.code)}|${esc(m.id)}"`)}<span class="sep"></span>${iconBtn('del', 'Xoá', `data-sxns-del="${esc(p.code)}|${esc(m.id)}"`)}</div></td>` : ''}<td>${k.clamp(m.name)}</td><td>${m.unit ? k.clamp(m.unit) : k.dash}</td><td>${m.role ? k.clamp(m.role) : k.dash}</td>
+          <td>${it.length ? k.clamp(it.map((r) => r.name).join('; ')) : k.dash}</td>`;
   })}</section>`;
   }
   async function staffDlg(code, id) {
@@ -263,17 +262,18 @@
       const out = r.b || r.adj ? [`<button type="button" class="vbtn icon ghost" aria-label="Xem chi tiết" title="Xem chi tiết" data-sxkh-sel="${esc(p.code)}|${esc(r.id)}">${EYE}</button>`] : [];
       /* Kế hoạch gốc chờ duyệt: Phê duyệt mở việc phê duyệt của hồ sơ luồng. */
       const tk = r.kase && r.kase.tokens[0];
-      if (tk && canApprove()) out.push(`<button type="button" class="vbtn sm primary" data-go="sx/viec/${encodeURIComponent(r.kase.code)}/${tk.id}">Phê duyệt</button>`);
-      if (r.adj && r.adj.st === 'PENDING' && canApprove()) out.push(`<button type="button" class="vbtn sm secondary" data-sxkh-aback="${esc(p.code)}|${esc(r.adj.id)}">Trả lại</button>`, `<button type="button" class="vbtn sm primary" data-sxkh-aok="${esc(p.code)}|${esc(r.adj.id)}">Phê duyệt</button>`);
+      const IB = window.SxChung.ib; // góp ý 30/11: nút thao tác = icon
+      if (tk && canApprove()) out.push(IB('check', 'Phê duyệt', `data-go="sx/viec/${encodeURIComponent(r.kase.code)}/${tk.id}"`));
+      if (r.adj && r.adj.st === 'PENDING' && canApprove()) out.push(IB('back', 'Trả lại', `data-sxkh-aback="${esc(p.code)}|${esc(r.adj.id)}"`), IB('check', 'Phê duyệt', `data-sxkh-aok="${esc(p.code)}|${esc(r.adj.id)}"`));
       const b = r.b;
-      if (b && (b.st === 'DRAFT' || b.st === 'RETURNED') && canPlan(p) && r.it.length) out.push(`<button type="button" class="vbtn sm primary" data-sxkh-send="${esc(p.code)}|${esc(b.id)}">Trình phê duyệt</button>`);
-      if (b && b.st === 'PENDING' && canApprove()) out.push(`<button type="button" class="vbtn sm secondary" data-sxkh-back="${esc(p.code)}|${esc(b.id)}">Trả lại</button>`, `<button type="button" class="vbtn sm primary" data-sxkh-ok="${esc(p.code)}|${esc(b.id)}">Phê duyệt</button>`);
-      return `<span class="row" style="gap:8px;justify-content:center;align-items:center">${out.join('')}</span>`;
+      if (b && (b.st === 'DRAFT' || b.st === 'RETURNED') && canPlan(p) && r.it.length) out.push(IB('rocket', 'Trình phê duyệt', `data-sxkh-send="${esc(p.code)}|${esc(b.id)}"`));
+      if (b && b.st === 'PENDING' && canApprove()) out.push(IB('back', 'Trả lại', `data-sxkh-back="${esc(p.code)}|${esc(b.id)}"`), IB('check', 'Phê duyệt', `data-sxkh-ok="${esc(p.code)}|${esc(b.id)}"`));
+      return `<div class="acts">${out.join('')}</div>`;
     };
     const noCell = (r) => (r.focus != null ? `<a class="link" data-sxkh-focus="${esc(p.code)}|${esc(r.focus)}" title="Mở dòng này ở tab Kế hoạch">${esc(r.no)}</a>` : `<a class="link" data-sxkh-sel="${esc(p.code)}|${esc(r.id)}">${esc(r.no)}</a>`);
-    const list = k.card('Danh sách phê duyệt kế hoạch', !rows.length ? '<div class="empty-t">Chưa có lần phê duyệt kế hoạch nào</div>' : k.table([['Lần phê duyệt', 150], ['Nội dung', 250], ['Thay đổi kế hoạch', 190], ['Người trình', 140], ['Ngày trình', 120], ['Trạng thái', 110, 'c'], ['Người duyệt', 140], ['Thao tác', 180, 'c']], rows,
-      (r) => `<td>${noCell(r)}</td><td>${k.clamp(r.what)}</td><td>${(r.chg || []).length ? r.chg.map(esc).join('<br>') : k.dash}</td><td>${r.by ? k.clamp(pName(r.by)) : k.dash}</td>
-        <td class="num">${r.at ? esc(dmy(r.at)) : k.dash}</td><td class="c">${badge(...r.st)}</td><td>${r.ap ? k.clamp(pName(r.ap)) : k.dash}</td><td class="c">${acts(r)}</td>`), 'Lần chưa phê duyệt đứng đầu; bấm Lần phê duyệt để mở dòng tương ứng ở tab Kế hoạch');
+    const list = k.card('Danh sách phê duyệt kế hoạch', !rows.length ? '<div class="empty-t">Chưa có lần phê duyệt kế hoạch nào</div>' : k.table([['Thao tác', 140, 'c'], ['Lần phê duyệt', 150], ['Nội dung', 250], ['Thay đổi kế hoạch', 190], ['Người trình', 140], ['Ngày trình', 120], ['Trạng thái', 110, 'c'], ['Người duyệt', 140]], rows,
+      (r) => `<td class="c">${acts(r)}</td><td>${noCell(r)}</td><td>${k.clamp(r.what)}</td><td>${(r.chg || []).length ? r.chg.map(esc).join('<br>') : k.dash}</td><td>${r.by ? k.clamp(pName(r.by)) : k.dash}</td>
+        <td class="num">${r.at ? esc(dmy(r.at)) : k.dash}</td><td class="c">${badge(...r.st)}</td><td>${r.ap ? k.clamp(pName(r.ap)) : k.dash}</td>`), 'Lần chưa phê duyệt đứng đầu; bấm Lần phê duyệt để mở dòng tương ứng ở tab Kế hoạch');
     let det = '';
     if (cur && cur.b) {
       det = k.card(`Chi tiết: ${cur.no}`, `${cur.b.note ? `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>Lý do trả lại: ${esc(cur.b.note)}</span></div></div>` : ''}

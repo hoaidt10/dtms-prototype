@@ -106,5 +106,9 @@
   }
   /* Dự án: tên dự án kèm mã (không link — điều hướng dự án ở màn Dự án sản xuất). */
   const projCell = (code) => { const p = code && window.SxDuAn && window.SxDuAn.byCode(code); return p ? nameCode(p.name, p.code) : code ? esc(code) : window.Thau.kit.dash; };
-  window.SxChung = { importDlg, mySign, signedBadge, nameCode, projCell, tipOf };
+  /* Góp ý 30/11: nút thao tác trong bảng thống nhất là icon (tooltip + aria-label = tên thao tác), cột Thao tác ngay sau cột STT. */
+  const ib = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" aria-label="${esc(label)}" title="${esc(label)}" ${attrs || ''}>${icon(ic)}</button>`;
+  const upIcon = (label, attrs) => `<label class="vbtn icon ghost" aria-label="${esc(label)}" title="${esc(label)}">${icon('upload')}<input type="file" hidden ${attrs || ''}></label>`;
+  const acts = (html) => `<td class="c"><div class="acts">${html || ''}</div></td>`;
+  window.SxChung = { importDlg, mySign, signedBadge, nameCode, projCell, tipOf, ib, upIcon, acts };
 })();

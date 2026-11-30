@@ -206,7 +206,7 @@ test('#97: Nhân sự (thêm, không xoá người đang phụ trách); Hồ sơ
   // Góp ý 27/11: tiêu chí mặc định cũng xoá được (có xác nhận); nút Cập nhật đổi thành Cập nhật tiến độ.
   const base = page.locator('[data-sx-m4] tbody tr', { hasText: 'Nhân sự phục vụ sản xuất' });
   await expect(base.locator('[data-m4-del]')).toHaveCount(1);
-  await expect(base.locator('[data-m4]')).toHaveText('Cập nhật tiến độ');
+  await expect(base.locator('[data-m4]')).toHaveAttribute('title', 'Cập nhật tiến độ'); // góp ý 30/11: nút icon
   await own.locator('[data-m4-del]').click();
   await page.locator('#cf-ok').click();
   await expect(own).toHaveCount(0);

@@ -95,7 +95,7 @@
   /* Ô tên đề xuất: một tên, một mã (mã ĐXMS) — chỉ có sau khi được duyệt và gửi sang ĐTMS thành công. */
   const nameCell = (x) => (x.code ? NC(x.title, x.code, { go: href(x), tip: 'Xem chi tiết đề xuất mua sắm' })
     : `<a class="link" data-go="${href(x)}" title="Xem chi tiết đề xuất mua sắm">${K().clamp(x.title)}</a><div class="faint">Chưa có mã ĐXMS</div>`);
-  const sendCell = (x) => { const d = dtmsSt(x); return `${badge(...sendSt(x))}${d ? `<div class="faint" style="margin-top:4px;white-space:nowrap" title="Trạng thái ĐXMS trên ĐTMS">Trên ĐTMS: ${esc(d[0])}</div>` : ''}${canResend(x) ? `<div style="margin-top:4px"><button type="button" class="vbtn secondary sm" data-sxm-resend="${esc(x.ref)}" title="Gọi lại API tạo ĐXMS trên ĐTMS">Gửi lại</button></div>` : ''}`; };
+  const sendCell = (x) => { const d = dtmsSt(x); return `${badge(...sendSt(x))}${d ? `<div class="faint" style="margin-top:4px;white-space:nowrap" title="Trạng thái ĐXMS trên ĐTMS">Trên ĐTMS: ${esc(d[0])}</div>` : ''}`; };
   const apprCell = (x) => badge(...apprSt(x));
   function list() {
     // Theo: task-management (danh sách ĐXMS) — đề xuất mua sắm của sản xuất là ĐXMS trên ĐTMS (một mã, một tên)
@@ -125,7 +125,7 @@
         ${sel('ap', 'Trạng thái phê duyệt', { multi: true, searchable: false, options: Object.values(APPR).map((s) => ({ value: s[0], label: s[0] })) })}`,
       cols: [['Thao tác', 100, 'c'], ['Đề xuất mua sắm', 420], ['Dự án', 240], ['Đợt', 70, 'c'], ['Giá trị dự toán (đồng)', 180, 'r'], ['Trạng thái phê duyệt', 150, 'c'], ['Trạng thái gửi ĐTMS', 170, 'c'], ['Ngày gửi ĐTMS', 130]],
       href,
-      cell: (x) => `<td class="c"><div class="acts">${canEditP(x) ? ib2('edit', 'Sửa', `data-go="${href(x)}/edit"`) : ''}${canDelP(x) ? ib2('del', 'Xoá', `data-sxm-del="${esc(x.ref)}"`) : ''}</div></td>
+      cell: (x) => `<td class="c"><div class="acts">${canEditP(x) ? ib2('edit', 'Sửa', `data-go="${href(x)}/edit"`) : ''}${canDelP(x) ? ib2('del', 'Xoá', `data-sxm-del="${esc(x.ref)}"`) : ''}${canResend(x) ? ib2('reload', 'Gửi lại sang ĐTMS', `data-sxm-resend="${esc(x.ref)}"`) : ''}</div></td>
         <td>${nameCell(x)}</td><td>${PJ(x.project)}</td><td class="c">${x.dot}</td><td class="r num">${num(x.total)}</td>
         <td class="c">${apprCell(x)}</td><td class="c">${sendCell(x)}</td><td class="num">${x.sent ? esc(dmy(x.sent)) : k.dash}</td>`,
     });

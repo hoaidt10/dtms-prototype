@@ -3,6 +3,12 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-30 · Đồng bộ nút thao tác trong bảng: icon, cột Thao tác ngay sau STT
+- Helper dùng chung của phân hệ (`js/sx-chung.js`): `SxChung.ib` (nút icon có tooltip + aria-label), `SxChung.upIcon` (tải tệp dạng icon), `SxChung.acts`.
+- Nút chữ trong bảng đổi thành icon: Cập nhật / Cập nhật tiến độ / Tiếp nhận (bút), Xoá, Sửa, Tải file lên / Tải lại (tải lên), Phê duyệt (dấu tích), Trả lại (mũi tên quay lại), Trình phê duyệt / Gửi phê duyệt (tên lửa), Lập đề xuất mua sắm (dấu cộng), Gửi lại sang ĐTMS (làm mới), Sử dụng mẫu (dấu tích).
+- Cột Thao tác chuyển lên ngay sau STT ở: Hoàn thiện đầu vào PASXKD (4 bảng), Hồ sơ của gói chuyển giao, Điều kiện sản xuất, Nhân sự, Phê duyệt kế hoạch, Tài liệu dự án, Chọn mẫu tài liệu, Nghiệm thu sản phẩm, Thông tin nghiệm thu nhập tay, Đánh giá OQC, Tiến độ tập kết vật tư, Nhu cầu vật tư (trước cột chọn). Đề xuất mua sắm: Gửi lại chuyển từ cột Trạng thái gửi ĐTMS vào cột Thao tác. Bảng cây Kế hoạch (không có STT) giữ nguyên.
+- File: `js/sx-pasxkd.js`, `js/sx-chuyen-giao.js`, `js/sx-du-an.js`, `js/sx-ke-hoach.js`, `js/sx-nghiem-thu.js`, `js/sx-nhu-cau.js`, `js/sx-mua-sam.js`. Test: 2 assertion nút Cập nhật tiến độ đổi sang kiểm tra tooltip; các spec liên quan không ca đỏ thêm.
+
 ## 2026-11-30 · Nhu cầu vật tư bỏ tự tách 60/40; Đợt mua sắm theo Danh mục vật tư cần mua
 - **Nhu cầu vật tư** (`js/sx-nhu-cau.js`): bỏ tự tách 2 đợt (60% / 40%, cách 30 ngày) — mỗi vật tư của dự án một dòng = tổng nhu cầu (định mức × số lượng dự án), cần trước ngày bắt đầu Tổ chức sản xuất. Cần chia theo mốc thì sửa số lượng / ngày cần.
 - **Danh mục vật tư cần mua** có trường **Đợt mua sắm**: lập mới tự đánh số đợt tiếp theo của dự án, sửa được ở Chỉnh sửa; hiện ở bảng danh mục, chi tiết, form duyệt (`js/eforms/sx-ms.js`). Danh mục mẫu DMVT-2026-001: đợt 1 (`js/sx-data.js`).

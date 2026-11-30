@@ -121,11 +121,11 @@
       adv: (txt, sel) => `${sel('project', 'Dự án', { options: visibleProjects().map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` })) })}${txt('mat', 'Vật tư')}
         ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: ST.map((x) => ({ value: x, label: x })) })}
         ${sel('lt', 'Leadtime', { searchable: false, options: [{ value: 'DAI', label: 'Dài (từ 16 tuần)' }, { value: 'NGAN', label: 'Dưới 16 tuần' }] })}`,
-      cols: [['', 48, 'c'], ['Thao tác', 100, 'c'], ['Trạng thái', 170, 'c'], ['Vật tư', 340], ['Dự án', 240], ['Đề xuất mua sắm', 150], ['Bên mua sắm', 150], ['ĐVT', 70], ['Số lượng cần', 110, 'r'],
+      cols: [['Thao tác', 100, 'c'], ['', 48, 'c'], ['Trạng thái', 170, 'c'], ['Vật tư', 340], ['Dự án', 240], ['Đề xuất mua sắm', 150], ['Bên mua sắm', 150], ['ĐVT', 70], ['Số lượng cần', 110, 'r'],
         ['Tồn kho TCT', 120, 'r'], ['Còn thiếu', 110, 'r'], ['Cần trước ngày', 130], ['Leadtime (tuần)', 120, 'r'], ['Hạn đặt hàng', 130]],
       href: () => 'sx/nhu-cau',
-      cell: (r) => `<td class="c">${r.free && canManage(r.project) ? `<input type="checkbox" data-sxnc-sel="${esc(r.code)}" ${SEL.has(r.code) ? 'checked' : ''} aria-label="Chọn ${esc(r.code)}">` : ''}</td>
-        <td class="c"><div class="acts">${canManage(r.project) ? iconBtn('edit', 'Sửa', `data-sxnc-edit="${esc(r.code)}"`) : ''}${canManage(r.project) && !r.prop && !r.dm ? `<span class="sep"></span>${iconBtn('del', 'Xoá', `data-sxnc-del="${esc(r.code)}"`)}` : ''}</div></td>
+      cell: (r) => `<td class="c"><div class="acts">${canManage(r.project) ? iconBtn('edit', 'Sửa', `data-sxnc-edit="${esc(r.code)}"`) : ''}${canManage(r.project) && !r.prop && !r.dm ? `<span class="sep"></span>${iconBtn('del', 'Xoá', `data-sxnc-del="${esc(r.code)}"`)}` : ''}</div></td>
+        <td class="c">${r.free && canManage(r.project) ? `<input type="checkbox" data-sxnc-sel="${esc(r.code)}" ${SEL.has(r.code) ? 'checked' : ''} aria-label="Chọn ${esc(r.code)}">` : ''}</td>
         <td class="c">${badge(...r.st)}</td><td><a class="link" data-sxnc-view="${esc(r.code)}" title="Xem chi tiết nhu cầu vật tư">${k.clamp(r.m.name)}</a><div class="faint">${esc(r.mat)}</div></td><td>${PJ(r.project)}</td><td>${r.prop ? `<a class="link" data-go="sx/mua-sam/${encodeURIComponent(r.prop.code || r.prop.ref)}" title="Xem chi tiết đề xuất mua sắm">${esc(r.prop.code || 'Chưa có mã ĐXMS')}</a>` : k.dash}</td><td>${esc(BUYER[r.buyer])}</td><td>${esc(r.m.unit)}</td>
         <td class="r num">${num(r.qty)}</td><td class="r num">${num(r.avail)}</td><td class="r num">${r.short ? num(r.short) : k.dash}</td><td class="num">${esc(dmy(r.need))}</td>
         <td class="r num">${r.m.lt}</td><td class="num${r.st[0] === 'Trễ hạn đặt hàng' ? ' due-over' : ''}">${esc(dmy(r.order))}</td>`,
@@ -307,8 +307,8 @@
     },
   });
   const dmActs = (x) => (dmEditable(x) ? ib('edit', 'Sửa', `data-sxdm-edit="${esc(x.code)}"`) : '') + (dmCanDel(x) ? ib('del', 'Xoá', `data-sxdm-del="${esc(x.code)}"`) : '')
-    + (dmEditable(x) ? `<button type="button" class="vbtn sm secondary" data-sxdm-submit="${esc(x.code)}" title="Gửi Lãnh đạo Khối phê duyệt danh mục">Gửi phê duyệt</button>` : '')
-    + (dmCanProp(x) ? `<button type="button" class="vbtn sm secondary" data-go="sx/mua-sam/create/dm/${encodeURIComponent(x.code)}" title="Lập đề xuất mua sắm từ danh mục đã phê duyệt">Lập đề xuất</button>` : '');
+    + (dmEditable(x) ? ib('rocket', 'Gửi phê duyệt', `data-sxdm-submit="${esc(x.code)}"`) : '')
+    + (dmCanProp(x) ? ib('add', 'Lập đề xuất mua sắm', `data-go="sx/mua-sam/create/dm/${encodeURIComponent(x.code)}"`) : '');
   const dmPropCell = (x, k) => { const pr = dmProp(x); return pr ? `<a class="link" data-go="sx/mua-sam/${encodeURIComponent(pr.code || pr.ref)}" title="Xem chi tiết đề xuất mua sắm">${k.clamp(pr.title)}</a><div class="faint">${esc(pr.code || 'Chưa có mã ĐXMS')}</div>` : k.dash; };
   function dmCard() {
     const k = K(), ids = new Set(visibleProjects().map((p) => p.code));
@@ -427,10 +427,9 @@
     const stS = (r) => { const q = r.sup.qty - r.sup.ret; return q >= r.qty ? ['Đã tập kết đủ', 'success'] : q > 0 ? ['Đang tập kết', 'info'] : r.need < D.sxToday ? ['Chậm tập kết', 'error'] : ['Chưa về', 'default']; };
     const done = l.filter((r) => r.sup.qty - r.sup.ret >= r.qty).length;
     return `<section class="vcard pad24" data-sxnc-sup><div class="vcard-h"><h3>Tiến độ tập kết vật tư</h3><span class="cap">${done} / ${l.length} vật tư đã tập kết đủ</span></div>
-      ${k.table([['Vật tư', 380], ['Bên mua sắm', 150], ['Nhu cầu', 110, 'r'], ['Đã về', 110, 'r'], ['Trả hàng', 100, 'r'], ['Ngày cần', 120], ['Ngày về gần nhất', 140], ['Biên bản bàn giao / trả hàng', 240], ['Trạng thái', 150, 'c']].concat(can ? [['', 110, 'c']] : []), l,
-    (r) => `<td>${NC(r.m.name, r.mat)}</td><td>${esc(BUYER[r.buyer])}</td><td class="r num">${num(r.qty)}</td><td class="r num">${num(r.sup.qty)}</td><td class="r num">${r.sup.ret ? num(r.sup.ret) : k.dash}</td>
-      <td class="num">${esc(dmy(r.need))}</td><td class="num">${r.sup.date ? esc(dmy(r.sup.date)) : k.dash}</td><td>${r.sup.file ? k.clamp(r.sup.file) : k.dash}</td><td class="c">${badge(...stS(r))}</td>
-      ${can ? `<td class="c"><button type="button" class="vbtn sm secondary" data-sxnc-sup-up="${esc(r.code)}">Cập nhật</button></td>` : ''}`)}</section>`;
+      ${k.table((can ? [['Thao tác', 100, 'c']] : []).concat([['Vật tư', 380], ['Bên mua sắm', 150], ['Nhu cầu', 110, 'r'], ['Đã về', 110, 'r'], ['Trả hàng', 100, 'r'], ['Ngày cần', 120], ['Ngày về gần nhất', 140], ['Biên bản bàn giao / trả hàng', 240], ['Trạng thái', 150, 'c']]), l,
+    (r) => `${can ? window.SxChung.acts(ib('pen', 'Cập nhật tập kết vật tư', `data-sxnc-sup-up="${esc(r.code)}"`)) : ''}<td>${NC(r.m.name, r.mat)}</td><td>${esc(BUYER[r.buyer])}</td><td class="r num">${num(r.qty)}</td><td class="r num">${num(r.sup.qty)}</td><td class="r num">${r.sup.ret ? num(r.sup.ret) : k.dash}</td>
+      <td class="num">${esc(dmy(r.need))}</td><td class="num">${r.sup.date ? esc(dmy(r.sup.date)) : k.dash}</td><td>${r.sup.file ? k.clamp(r.sup.file) : k.dash}</td><td class="c">${badge(...stS(r))}</td>`)}</section>`;
   }
   async function supDlg(code) {
     const r = all().find((x) => x.code === code);

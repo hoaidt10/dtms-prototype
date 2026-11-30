@@ -298,10 +298,9 @@
     return `<section class="vcard pad24" data-sxnt-oqc><div class="vcard-h"><h3>Đánh giá chất lượng xuất xưởng (OQC)</h3><div class="row">${st}
         ${can ? `<button type="button" class="vbtn secondary" data-sxnt-oqc-add="${esc(p.code)}">${icon('add')} Thêm nội dung đánh giá</button>
         <button type="button" class="vbtn primary" data-sxnt-oqc-done="${esc(p.code)}" ${l.length && !bad.length ? '' : 'disabled'}>Xác nhận hoàn thành OQC</button>` : ''}</div></div>${gate}
-      ${k.table([['Hạng mục / lô', 200], ['Nội dung đánh giá', 380], ['Tiêu chí / yêu cầu', 280], ['Kết quả ghi nhận', 220], ['Kết luận', 120, 'c'], ['Người đánh giá', 170], ['Ngày', 110], ['Tệp', 200]].concat(can ? [['', 100, 'c']] : []), l,
-    (x) => `<td>${k.clamp(itName(x.item))}</td><td>${NC(x.content, x.code)}</td><td>${x.criteria ? k.clamp(x.criteria) : k.dash}</td><td>${x.actual ? k.clamp(x.actual) : k.dash}</td>
-      <td class="c">${x.kq === 'DAT' ? badge('Đạt', 'success') : badge('Không đạt', 'error')}</td><td>${k.clamp(pName(x.who))}</td><td class="num">${esc(dmy(x.at))}</td><td>${x.file ? `<a class="link">${esc(x.file)}</a>` : k.dash}</td>
-      ${can ? `<td class="c"><div class="acts"><button type="button" class="vbtn icon ghost" aria-label="Sửa" title="Sửa" data-sxnt-oqc-edit="${esc(p.code)}|${esc(x.code)}">${icon('edit')}</button><button type="button" class="vbtn icon ghost" aria-label="Xoá" title="Xoá" data-sxnt-oqc-del="${esc(x.code)}">${icon('del')}</button></div></td>` : ''}`)}</section>`;
+      ${k.table((can ? [['Thao tác', 100, 'c']] : []).concat([['Hạng mục / lô', 200], ['Nội dung đánh giá', 380], ['Tiêu chí / yêu cầu', 280], ['Kết quả ghi nhận', 220], ['Kết luận', 120, 'c'], ['Người đánh giá', 170], ['Ngày', 110], ['Tệp', 200]]), l,
+    (x) => `${can ? `<td class="c"><div class="acts"><button type="button" class="vbtn icon ghost" aria-label="Sửa" title="Sửa" data-sxnt-oqc-edit="${esc(p.code)}|${esc(x.code)}">${icon('edit')}</button><button type="button" class="vbtn icon ghost" aria-label="Xoá" title="Xoá" data-sxnt-oqc-del="${esc(x.code)}">${icon('del')}</button></div></td>` : ''}<td>${k.clamp(itName(x.item))}</td><td>${NC(x.content, x.code)}</td><td>${x.criteria ? k.clamp(x.criteria) : k.dash}</td><td>${x.actual ? k.clamp(x.actual) : k.dash}</td>
+      <td class="c">${x.kq === 'DAT' ? badge('Đạt', 'success') : badge('Không đạt', 'error')}</td><td>${k.clamp(pName(x.who))}</td><td class="num">${esc(dmy(x.at))}</td><td>${x.file ? `<a class="link">${esc(x.file)}</a>` : k.dash}</td>`)}</section>`;
   }
   async function oqcDlg(code, editCode) {
     const p = P().byCode(code), { txt, tf, sel, rad, file, req, opts } = window.EForms.b, L = (c) => ({ layout: { columns: c } });
@@ -329,10 +328,9 @@
     const k = K(), l = ntManual(p), can = canNtm(p), avg = l.length ? Math.round(l.reduce((a, x) => a + (x.pct || 0), 0) / l.length) : null;
     return `<h4 class="ginfo-sub" style="margin-top:20px">Thông tin nghiệm thu nhập tay${avg == null ? '' : ` <span class="faint">(${l.length} nội dung · tiến độ trung bình ${avg}%)</span>`}</h4>
       <div class="row" style="justify-content:flex-end;margin-bottom:8px">${can ? `<button type="button" class="vbtn secondary" data-sxnt-ntm-add="${esc(p.code)}">${icon('add')} Thêm thông tin nghiệm thu</button>` : ''}</div>
-      ${k.table([['Nội dung nghiệm thu', 380], ['Cấp nghiệm thu', 190], ['Ngày dự kiến / thực hiện', 150], ['Tiến độ', 100, 'r'], ['Tình trạng', 150, 'c'], ['Biên bản', 200], ['Ghi chú', 240]].concat(can ? [['Thao tác', 100, 'c']] : []), l,
-    (x) => `<td>${NC(x.content, x.code)}</td><td>${esc(NT_LEVEL[x.level] || '')}</td><td class="num">${x.date ? esc(dmy(x.date)) : k.dash}</td><td class="r num">${x.pct || 0}%</td><td class="c">${badge(...(NT_ST[x.st] || NT_ST.CHUA))}</td>
-      <td>${x.file ? `<a class="link">${esc(x.file)}</a>` : k.dash}</td><td>${x.note ? k.clamp(x.note) : k.dash}</td>
-      ${can ? `<td class="c"><div class="acts"><button type="button" class="vbtn icon ghost" aria-label="Sửa" title="Sửa" data-sxnt-ntm-edit="${esc(x.code)}">${icon('edit')}</button><span class="sep"></span><button type="button" class="vbtn icon ghost" aria-label="Xoá" title="Xoá" data-sxnt-ntm-del="${esc(x.code)}">${icon('del')}</button></div></td>` : ''}`)}`;
+      ${k.table((can ? [['Thao tác', 100, 'c']] : []).concat([['Nội dung nghiệm thu', 380], ['Cấp nghiệm thu', 190], ['Ngày dự kiến / thực hiện', 150], ['Tiến độ', 100, 'r'], ['Tình trạng', 150, 'c'], ['Biên bản', 200], ['Ghi chú', 240]]), l,
+    (x) => `${can ? `<td class="c"><div class="acts"><button type="button" class="vbtn icon ghost" aria-label="Sửa" title="Sửa" data-sxnt-ntm-edit="${esc(x.code)}">${icon('edit')}</button><span class="sep"></span><button type="button" class="vbtn icon ghost" aria-label="Xoá" title="Xoá" data-sxnt-ntm-del="${esc(x.code)}">${icon('del')}</button></div></td>` : ''}<td>${NC(x.content, x.code)}</td><td>${esc(NT_LEVEL[x.level] || '')}</td><td class="num">${x.date ? esc(dmy(x.date)) : k.dash}</td><td class="r num">${x.pct || 0}%</td><td class="c">${badge(...(NT_ST[x.st] || NT_ST.CHUA))}</td>
+      <td>${x.file ? `<a class="link">${esc(x.file)}</a>` : k.dash}</td><td>${x.note ? k.clamp(x.note) : k.dash}</td>`)}`;
   }
   async function ntmDlg(code, edit) {
     const p = P().byCode(edit ? (U.ntm.find((y) => y.code === edit) || {}).project : code), cur = edit ? U.ntm.find((y) => y.code === edit) : null, { txt, tf, dt, num: n, sel, ta, file, req, opts } = window.EForms.b, L = (c) => ({ layout: { columns: c } });
@@ -394,7 +392,7 @@
     const btns = `<button type="button" class="vbtn secondary" data-sxnt-exp="${esc(p.code)}" title="Xuất Excel danh sách nghiệm thu sản phẩm">${icon('excel')} Xuất Excel</button>` + (canRequest(p) ? `<button type="button" class="vbtn secondary" data-sxnt-new="${esc(p.code)}">${icon('add')} Đề nghị nghiệm thu</button>` : '')
       + (canNtm(p) ? `<button type="button" class="vbtn secondary" data-sxnt-ntm-add="${esc(p.code)}">${icon('add')} Thêm thông tin nghiệm thu</button>` : '');
     return `<div data-sx-nt><section class="vcard pad24"><div class="vcard-h"><h3>Nghiệm thu sản phẩm</h3><div class="row">${btns}</div></div>
-      ${k.table([['Nội dung nghiệm thu', 360], ['Cấp nghiệm thu', 200], ['Số lượng / kết quả', 200], ['Ngày', 150], ['Hồ sơ', 260], ['Tình trạng', 170, 'c'], ['Thao tác', 130, 'c']], rows, cells)}</section></div>`;
+      ${k.table([['Thao tác', 130, 'c'], ['Nội dung nghiệm thu', 360], ['Cấp nghiệm thu', 200], ['Số lượng / kết quả', 200], ['Ngày', 150], ['Hồ sơ', 260], ['Tình trạng', 170, 'c']], rows, (r) => { const h = cells(r), i = h.lastIndexOf('<td class="c"><div class="acts">'); return h.slice(i) + h.slice(0, i); })}</section></div>`;
   }
   /* Góp ý 27/11: Xuất Excel bảng Nghiệm thu sản phẩm của dự án — đúng các dòng, cột đang hiện (bỏ Thao tác), như Xuất Excel của danh sách (Thau.kit: prototype tải .csv UTF-8, thật: API xuất .xlsx). */
   function exportNt(code) {

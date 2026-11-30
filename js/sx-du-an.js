@@ -562,15 +562,15 @@
       rows.push({ cat: true, key, name, n: l.length });
       l.forEach((x) => rows.push(x));
     });
-    return k.table([['Danh mục / tài liệu', 420], ['Phiên bản', 100], ['Người tải lên', 200], ['Ngày tải lên', 130], ['File đính kèm', 300], ['Thao tác', 150, 'c']], rows, (r) => {
+    return k.table([['Thao tác', 130, 'c'], ['Danh mục / tài liệu', 420], ['Phiên bản', 100], ['Người tải lên', 200], ['Ngày tải lên', 130], ['File đính kèm', 300]], rows, (r) => {
       if (r.cat) {
-        return `<td><b>${esc(r.name)}</b> <span class="faint">(${r.n})</span></td><td colspan="4">${r.n ? '' : '<span class="faint">Chưa có tài liệu</span>'}</td>
-          <td class="c"><div class="acts">${can ? ib('add', 'Thêm tài liệu vào danh mục', `data-sx-docadd="${esc(p.code)}|${esc(r.key)}"`) : ''}${can ? ib('edit', 'Sửa danh mục', `data-sx-doccat-edit="${esc(p.code)}|${esc(r.key)}"`) + (r.n ? '' : ib('del', 'Xoá danh mục', `data-sx-doccat-del="${esc(p.code)}|${esc(r.key)}"`)) : ''}</div></td>`;
+        return `<td class="c"><div class="acts">${can ? ib('add', 'Thêm tài liệu vào danh mục', `data-sx-docadd="${esc(p.code)}|${esc(r.key)}"`) : ''}${can ? ib('edit', 'Sửa danh mục', `data-sx-doccat-edit="${esc(p.code)}|${esc(r.key)}"`) + (r.n ? '' : ib('del', 'Xoá danh mục', `data-sx-doccat-del="${esc(p.code)}|${esc(r.key)}"`)) : ''}</div></td>
+          <td><b>${esc(r.name)}</b> <span class="faint">(${r.n})</span></td><td colspan="4">${r.n ? '' : '<span class="faint">Chưa có tài liệu</span>'}</td>`;
       }
       const d = r.d, f = fileOf(d);
-      return `<td style="padding-left:28px">${k.clamp(d[0])}${d[5] === 'SIGN' ? ' ' + badge('Đã ký số', 'success') : ''}</td><td>${d[2] ? esc(d[2]) : k.dash}</td><td>${d[3] ? k.clamp(pName(d[3])) : k.dash}</td><td class="num">${d[4] ? esc(dmy(d[4])) : k.dash}</td>
-        <td>${f ? `<a class="link" title="Tải xuống">${icon('download')} ${esc(f)}</a>` : '<span class="faint">Chưa có tệp</span>'}</td>
-        <td class="c"><div class="acts">${can ? `<label class="vbtn sm secondary" title="Tải file lên cho tài liệu này">${icon('upload')} Tải file lên<input type="file" hidden data-sx-docup="${esc(p.code)}|${r.i}"></label>` : ''}${can && r.i >= base ? ib('edit', 'Sửa tài liệu', `data-sx-doc-edit="${esc(p.code)}|${r.i}"`) + ib('del', 'Xoá tài liệu', `data-sx-doc-del="${esc(p.code)}|${r.i}"`) : ''}</div></td>`;
+      return `<td class="c"><div class="acts">${can ? window.SxChung.upIcon('Tải file lên cho tài liệu này', `data-sx-docup="${esc(p.code)}|${r.i}"`) : ''}${can && r.i >= base ? ib('edit', 'Sửa tài liệu', `data-sx-doc-edit="${esc(p.code)}|${r.i}"`) + ib('del', 'Xoá tài liệu', `data-sx-doc-del="${esc(p.code)}|${r.i}"`) : ''}</div></td>
+        <td style="padding-left:28px">${k.clamp(d[0])}${d[5] === 'SIGN' ? ' ' + badge('Đã ký số', 'success') : ''}</td><td>${d[2] ? esc(d[2]) : k.dash}</td><td>${d[3] ? k.clamp(pName(d[3])) : k.dash}</td><td class="num">${d[4] ? esc(dmy(d[4])) : k.dash}</td>
+        <td>${f ? `<a class="link" title="Tải xuống">${icon('download')} ${esc(f)}</a>` : '<span class="faint">Chưa có tệp</span>'}</td>`;
     });
   }
 
@@ -578,8 +578,8 @@
   const TPL = () => window.Catalog.rows('sx-bieu-mau').filter((r) => r.active !== false && r.file).map((r) => [r.code, r.kind, r.name]);
   function tplDlg(code) {
     const m = vModal({ title: 'Chọn mẫu tài liệu', size: 'md',
-      body: K().table([['Biểu mẫu', 420], ['Loại tài liệu', 260], ['', 120, 'c']], TPL(),
-        (t) => `<td>${NC(t[2], t[0])}</td><td>${esc(D.sxDocKind[t[1]] || '')}</td><td class="c"><button type="button" class="vbtn sm secondary" data-sx-tpl-use="${esc(t[0])}">Sử dụng</button></td>`),
+      body: K().table([['Thao tác', 100, 'c'], ['Biểu mẫu', 420], ['Loại tài liệu', 260]], TPL(),
+        (t) => `${window.SxChung.acts(window.SxChung.ib('check', 'Sử dụng mẫu này', `data-sx-tpl-use="${esc(t[0])}"`))}<td>${NC(t[2], t[0])}</td><td>${esc(D.sxDocKind[t[1]] || '')}</td>`),
       actions: '<button type="button" class="vbtn secondary" data-close>Đóng</button>' });
     m.el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-sx-tpl-use]');

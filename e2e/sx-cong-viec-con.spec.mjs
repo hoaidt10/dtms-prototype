@@ -390,7 +390,7 @@ test('Góp ý 27/11: Điều kiện sản xuất — MD1, MD2 (Tài liệu, phư
   await as(page, 'qt', '#/sx/du-an/DA-SX-2026-004');
   await page.locator('[data-ttab="m4"]').click();
   for (const ik of ['MD1', 'MD2']) {
-    await expect(page.locator(`[data-m4="DA-SX-2026-004|${ik}"]`)).toHaveText('Cập nhật tiến độ');
+    await expect(page.locator(`[data-m4="DA-SX-2026-004|${ik}"]`)).toHaveAttribute('title', 'Cập nhật tiến độ'); // góp ý 30/11: nút icon
     await expect(page.locator(`[data-m4-edit="DA-SX-2026-004|${ik}"], [data-m4-del="DA-SX-2026-004|${ik}"]`)).toHaveCount(2);
   }
   const row = page.locator('[data-sx-m4] tbody tr', { has: page.locator('[data-m4="DA-SX-2026-004|MD2"]') });
