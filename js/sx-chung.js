@@ -119,6 +119,7 @@
     send: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5 21 3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>',
     approve: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/><path d="m8 12.3 2.7 2.7L16 9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   };
+  SVG2.propose = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 3v5h5M12 11v6M9 14h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'; // Lập đề xuất (tài liệu +), góp ý 30/11
   const ib = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" aria-label="${esc(label)}" title="${esc(label)}" ${attrs || ''}>${SVG2[ic] || icon(ic)}</button>`;
   const upIcon = (label, attrs) => `<label class="vbtn icon ghost" aria-label="${esc(label)}" title="${esc(label)}">${icon('upload')}<input type="file" hidden ${attrs || ''}></label>`;
   const acts = (html) => `<td class="c"><div class="acts">${html || ''}</div></td>`;

@@ -3,6 +3,11 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-30 · Danh mục đã duyệt: Lập đề xuất mua sắm dễ thấy
+- Chi tiết danh mục vật tư cần mua đã phê duyệt, chưa có đề xuất: banner "Danh mục đã được phê duyệt…" kèm nút **Lập đề xuất mua sắm**; ô Đề xuất mua sắm hiện link Lập đề xuất mua sắm (người không quản lý dự án thấy "Chưa lập đề xuất").
+- Bảng Danh mục vật tư cần mua: icon riêng Lập đề xuất (tài liệu có dấu +, `SxChung.ib('propose')`) thay dấu + chung; cột Đề xuất mua sắm có link Lập đề xuất. Bảng Nhu cầu vật tư: dòng thuộc danh mục đã duyệt có cùng link.
+- Test: t71-sx-s10 kiểm banner và các nút Lập đề xuất sau khi duyệt.
+
 ## 2026-11-30 · Đồng bộ dữ liệu Nhu cầu vật tư ↔ Danh mục vật tư cần mua ↔ Đề xuất mua sắm
 - Dữ liệu mẫu (`js/sx-data.js`): mọi đề xuất mua sắm lập từ một danh mục đã duyệt — thêm DMVT-2026-002 (VT-25 đợt 1 → ĐXMS-2026-0058), DMVT-2026-003 (WM-6 → ĐXMS-2026-0066), DMVT-2026-004 (VT-25 đợt 2, đầu nối MIL → đề xuất gửi lỗi); DMVT-2026-001 số lượng = phần còn thiếu (10 / 12); đầu nối MIL không còn nằm ở cả hai đề xuất.
 - Vật tư WM-6 trong đề xuất gia công trọn gói: Bên mua sắm = VHT mua trực tiếp (trước hiện "Đối tác mua" nhưng lại có đề xuất).

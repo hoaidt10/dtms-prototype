@@ -128,7 +128,7 @@
       href: () => 'sx/nhu-cau',
       cell: (r) => `<td class="c"><div class="acts">${canManage(r.project) ? iconBtn('edit', 'Sửa', `data-sxnc-edit="${esc(r.code)}"`) : ''}${canManage(r.project) && !r.prop && !r.dm ? `<span class="sep"></span>${iconBtn('del', 'Xoá', `data-sxnc-del="${esc(r.code)}"`)}` : ''}</div></td>
         <td class="c">${r.free && canManage(r.project) ? `<input type="checkbox" data-sxnc-sel="${esc(r.code)}" ${SEL.has(r.code) ? 'checked' : ''} aria-label="Chọn ${esc(r.code)}">` : ''}</td>
-        <td class="c">${badge(...r.st)}</td><td><a class="link" data-sxnc-view="${esc(r.code)}" title="Xem chi tiết nhu cầu vật tư">${k.clamp(r.m.name)}</a><div class="faint">${esc(r.mat)}</div></td><td>${PJ(r.project)}</td><td>${propCell(r.prop, k)}</td><td>${esc(BUYER[r.buyer])}</td><td>${esc(r.m.unit)}</td>
+        <td class="c">${badge(...r.st)}</td><td><a class="link" data-sxnc-view="${esc(r.code)}" title="Xem chi tiết nhu cầu vật tư">${k.clamp(r.m.name)}</a><div class="faint">${esc(r.mat)}</div></td><td>${PJ(r.project)}</td><td>${r.prop || !r.dm ? propCell(r.prop, k) : dmPropCell(r.dm, k)}</td><td>${esc(BUYER[r.buyer])}</td><td>${esc(r.m.unit)}</td>
         <td class="r num">${num(r.qty)}</td><td class="r num">${num(r.avail)}</td><td class="r num">${r.short ? num(r.short) : k.dash}</td><td class="num">${esc(dmy(r.need))}</td>
         <td class="r num">${r.m.lt}</td><td class="num${r.st[0] === 'Trễ hạn đặt hàng' ? ' due-over' : ''}">${esc(dmy(r.order))}</td>`,
     });
@@ -310,10 +310,12 @@
   });
   const dmActs = (x) => (dmEditable(x) ? ib('edit', 'Sửa', `data-sxdm-edit="${esc(x.code)}"`) : '') + (dmCanDel(x) ? ib('del', 'Xoá', `data-sxdm-del="${esc(x.code)}"`) : '')
     + (dmEditable(x) ? window.SxChung.ib('send', 'Gửi phê duyệt', `data-sxdm-submit="${esc(x.code)}"`) : '')
-    + (dmCanProp(x) ? ib('add', 'Lập đề xuất mua sắm', `data-go="sx/mua-sam/create/dm/${encodeURIComponent(x.code)}"`) : '');
+    + (dmCanProp(x) ? window.SxChung.ib('propose', 'Lập đề xuất mua sắm', `data-go="sx/mua-sam/create/dm/${encodeURIComponent(x.code)}"`) : '');
   /* Ô Đề xuất mua sắm: tên đề xuất (link) + dòng phụ mã ĐXMS — dùng chung cho bảng Nhu cầu vật tư và Danh mục vật tư cần mua (góp ý 30/11). */
   const propCell = (pr, k) => (pr ? `<a class="link" data-go="sx/mua-sam/${encodeURIComponent(pr.code || pr.ref)}" title="Xem chi tiết đề xuất mua sắm">${k.clamp(pr.title)}</a><div class="faint">${esc(pr.code || 'Chưa có mã ĐXMS')}</div>` : k.dash);
-  const dmPropCell = (x, k) => propCell(dmProp(x), k);
+  const propGo = (x) => `<a class="link" data-go="sx/mua-sam/create/dm/${encodeURIComponent(x.code)}" title="Lập đề xuất mua sắm từ danh mục đã phê duyệt">${icon('add')} Lập đề xuất mua sắm</a>`;
+  /* Góp ý 30/11: danh mục đã phê duyệt chưa có đề xuất → ô Đề xuất mua sắm hiện ngay link Lập đề xuất mua sắm (người quản lý dự án), người khác thấy "Chưa lập đề xuất". */
+  const dmPropCell = (x, k) => (dmProp(x) ? propCell(dmProp(x), k) : x.approved ? (dmCanProp(x) ? propGo(x) : '<span class="faint">Chưa lập đề xuất</span>') : k.dash);
   function dmCard() {
     const k = K(), ids = new Set(visibleProjects().map((p) => p.code));
     const l = dmAll().filter((x) => ids.has(x.project)).sort((a, b) => (a.created < b.created ? 1 : a.created > b.created ? -1 : a.code < b.code ? 1 : -1));
@@ -337,13 +339,14 @@
     const right = o.task ? '' : (dmCanDel(x) ? `<button type="button" class="vbtn secondary" data-sxdm-del="${esc(x.code)}">${icon('del')} Xoá</button>` : '')
       + (dmEditable(x) ? `<button type="button" class="vbtn secondary" data-sxdm-edit="${esc(x.code)}">${icon('edit')} Chỉnh sửa</button><button type="button" class="vbtn primary" data-sxdm-submit="${esc(x.code)}">Gửi phê duyệt</button>` : '')
       + (dmCanProp(x) ? `<button type="button" class="vbtn primary" data-go="sx/mua-sam/create/dm/${encodeURIComponent(x.code)}">${icon('add')} Lập đề xuất mua sắm</button>` : '');
-    const alert = x.rejected && !x.approved && !dmPending(x) ? `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>Danh mục bị từ chối: ${esc(x.rejected)}</span></div></div>` : '';
+    const alert = x.rejected && !x.approved && !dmPending(x) ? `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>Danh mục bị từ chối: ${esc(x.rejected)}</span></div></div>`
+      : x.approved && !prop ? `<div class="hd-alerts" data-sxdm-ready><div class="hd-alert info" style="align-items:center">${icon('info')}<span style="flex:1">Danh mục đã được phê duyệt ngày ${esc(dmy(x.approved))}${dmCanProp(x) ? ' — lập đề xuất mua sắm từ danh mục này để gửi phê duyệt và tạo trên ĐTMS.' : ', chưa lập đề xuất mua sắm (người quản lý dự án lập).'}</span>${dmCanProp(x) && !o.task ? `<button type="button" class="vbtn primary sm" data-go="sx/mua-sam/create/dm/${encodeURIComponent(x.code)}">${icon('add')} Lập đề xuất mua sắm</button>` : ''}</div></div>` : '';
     return `<div class="pg" data-sxdm-detail="${esc(x.code)}">
       ${head({ title, back, lg: true, info, right })}${o.bar || ''}${alert}
       ${k.card('Thông tin chung', `<div class="ginfo c3">${k.kv('Mã danh mục', esc(x.code))}${k.kv('Tên danh mục', esc(x.title), 'span2')}
         ${k.kv('Trạng thái', badge(...dmSt(x)))}${k.kv('Dự án sản xuất', `<a class="link" data-go="sx/du-an/${encodeURIComponent(x.project)}">${esc(x.project)}</a>`)}${k.kv('Đợt mua sắm', String(x.dot || 1))}${k.kv('Số vật tư', String(x.lines.length))}
         ${k.kv('Giá trị dự toán', `${num(dmTotal(x))} đồng`)}${k.kv('Người lập', esc(pName(x.creator)))}${k.kv('Ngày lập', esc(dmy(x.created)))}
-        ${k.kv('Người duyệt', x.approver ? esc(pName(x.approver)) : null)}${k.kv('Ngày duyệt', x.approved ? esc(dmy(x.approved)) : null)}${k.kv('Đề xuất mua sắm', prop ? dmPropCell(x, k) : null)}
+        ${k.kv('Người duyệt', x.approver ? esc(pName(x.approver)) : null)}${k.kv('Ngày duyệt', x.approved ? esc(dmy(x.approved)) : null)}${k.kv('Đề xuất mua sắm', x.approved || prop ? dmPropCell(x, k) : null)}
         ${k.kv('Ghi chú', x.note ? esc(x.note) : null, 'span3')}</div>`)}
       ${k.card('Vật tư cần mua', window.SxChung.table([['Vật tư', 340], ['ĐVT', 70], ['Số lượng cần mua', 140, 'r'], ['Đơn giá dự toán (đồng)', 170, 'r'], ['Thành tiền (đồng)', 170, 'r'], ['Leadtime (tuần)', 120, 'r'], ['Export License', 120, 'c']], ls,
         (r) => `<td>${NC(r.name, r.code)}</td><td>${esc(r.unit)}</td><td class="r num">${num(r.qty)}</td><td class="r num">${num(r.price)}</td><td class="r num">${num(r.qty * (r.price || 0))}</td><td class="r num">${r.lt}</td><td class="c">${r.el ? 'Có' : 'Không'}</td>`)
