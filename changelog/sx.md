@@ -3,6 +3,13 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-30 · Tab Kế hoạch: Xoá hạng mục
+- Cột Thao tác của cây Kế hoạch (`js/sx-du-an.js`) thêm **Xoá** cho hạng mục người dùng thêm (Thêm kế hoạch) — `SxKh.delMode` (`js/sx-ke-hoach.js`):
+  - lần bổ sung còn **Nháp / Bị trả lại** → xoá ngay (có xác nhận; lần bổ sung rỗng bị bỏ);
+  - đã được **phê duyệt**, chưa hoàn thành, chưa giao công việc → **Gửi duyệt xoá** (bắt buộc lý do) = một lần điều chỉnh "Xoá hạng mục" ở tab Phê duyệt kế hoạch; được duyệt thì hạng mục mất khỏi cây. Đang chờ duyệt xoá thì không sửa / xoá thêm.
+- 15 bước theo QT.VHT.TTSX.4A.1.1 và mục con chuẩn (bước 4, 9) không xoá — các màn mua sắm, bán thành phẩm, nghiệm thu gắn vào các bước này.
+- Test: sx-cong-viec-con thêm 1 ca; các spec có Kế hoạch không ca đỏ thêm.
+
 ## 2026-11-30 · Nhu cầu vật tư: cột Đề xuất mua sắm đồng bộ với Danh mục vật tư cần mua
 - Cột **Đề xuất mua sắm** của bảng Nhu cầu vật tư hiện như bảng Danh mục vật tư cần mua: tên đề xuất (link xem chi tiết) + dòng phụ mã ĐXMS (hoặc "Chưa có mã ĐXMS"); dùng chung hàm `propCell` (`js/sx-nhu-cau.js`). Cột rộng 260.
 

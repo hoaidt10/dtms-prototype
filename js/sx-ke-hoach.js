@@ -80,7 +80,8 @@
   /* Hạng mục thêm vào nhóm / bước có mã parent; pending = lần bổ sung chưa được duyệt. */
   function extra(p, parent) {
     ensureSeed();
-    return (U.adds[p.code] || []).filter((a) => a.parent === parent).map((a) => {
+    const gone = new Set((U.adj[p.code] || []).filter((x) => x.del && x.st === 'APPROVED').map((x) => x.key)); // góp ý 30/11: đã duyệt xoá
+    return (U.adds[p.code] || []).filter((a) => a.parent === parent && !gone.has(a.key)).map((a) => {
       const b = batchOf(p.code, a.batch) || {};
       return Object.assign({}, a, { pending: b.st !== 'APPROVED' });
     });
@@ -152,6 +153,7 @@
     const p = P().byCode(code), row = p && findRow(P().planOf(p), key);
     if (!row || P().stOf(row)[0] === 'Hoàn thành' || !canEdit(p, key)) return;
     /* Dòng đang có lần điều chỉnh chờ duyệt: mở với giá trị đề xuất của lần đó, Gửi duyệt = cập nhật lần đó (không tạo lần mới). */
+    if (pendingAdj(p, key) && pendingAdj(p, key).del) { toast('Hạng mục đang chờ duyệt xoá, không sửa được.', 'warn'); return; }
     const pend = pendingAdj(p, key), cur = pend ? { who: pend.who, s: pend.s, e: pend.e } : { who: row.who, s: row.s, e: row.e }, base = pend ? pend.old : { who: row.who, s: row.s, e: row.e };
     const names = staff(p).map((m) => m.name); [cur.who, base.who].forEach((n) => { if (n && !names.includes(n)) names.unshift(n); });
     const m = window.UI.vModal({ title: 'Sửa kế hoạch', size: 'md', body: `<div class="stack" data-sxkh-edit-form>
@@ -187,7 +189,7 @@
     if (a.e !== a.old.e) o.push(['Kết thúc kế hoạch', dmy(iso(a.old.e)), dmy(iso(a.e))]);
     return o;
   }
-  const adjDiff = (a) => adjFields(a).map(([f, x, y]) => `${f}: ${x} → ${y}`);
+  const adjDiff = (a) => (a.del ? ['Xoá hạng mục'] : adjFields(a).map(([f, x, y]) => `${f}: ${x} → ${y}`));
   function viewDlg(code, key) {
     const p = P().byCode(code), row = p && findRow(P().planOf(p), key); if (!row) return;
     const k = K(), st = P().stOf(row), hist = adjOf(code).filter((a) => a.key === key);
@@ -202,6 +204,48 @@
     const a = adjOf(code).find((x) => x.id === id); if (!a) return;
     Object.assign(a, { st }, extraData || {}); persist();
     P().log(code, act, `${a.name} (điều chỉnh lần ${a.no})`);
+  }
+
+  /* ---------- Xoá hạng mục kế hoạch (góp ý 30/11) ----------
+     Chỉ hạng mục người dùng thêm (Thêm kế hoạch); 15 bước theo QT.VHT.TTSX.4A.1.1 và mục con chuẩn không xoá (các màn mua sắm, bán thành phẩm, nghiệm thu gắn vào).
+     'now' = lần bổ sung còn Nháp / Bị trả lại → xoá ngay. 'ask' = đã được duyệt, chưa hoàn thành, chưa giao công việc → gửi duyệt xoá (một lần điều chỉnh del, duyệt ở tab Phê duyệt kế hoạch);
+     null = không xoá (đang chờ duyệt bổ sung / điều chỉnh, đã hoàn thành, đã có công việc). */
+  const addOf = (code, key) => (U.adds[code] || []).find((a) => a.key === key) || null;
+  function delMode(p, key) {
+    if (!p || !canPlan(p)) return null;
+    const a = addOf(p.code, key); if (!a) return null;
+    const b = batchOf(p.code, a.batch) || {};
+    if (b.st === 'DRAFT' || b.st === 'RETURNED') return 'now';
+    if (b.st !== 'APPROVED' || pendingAdj(p, key)) return null;
+    const row = findRow(P().planOf(p), key);
+    if (!row || P().stOf(row)[0] === 'Hoàn thành') return null;
+    if (window.SxCv && window.SxCv.planProgress(p.code, key)) return null;
+    return 'ask';
+  }
+  async function delItem(code, key) {
+    const p = P().byCode(code), mode = delMode(p, key), a = addOf(code, key);
+    if (!mode || !a) return;
+    if (mode === 'now') {
+      if (!(await window.Catalog.confirm({ sev: 'danger', title: 'Bạn chắc chắn muốn xoá không?', desc: `Xoá hạng mục kế hoạch: ${a.name}?`, hl: a.name, cancel: 'Hủy', ok: 'Xoá' }))) return;
+      U.adds[code] = U.adds[code].filter((x) => x.key !== key);
+      if (!U.adds[code].some((x) => x.batch === a.batch)) U.batches[code] = (U.batches[code] || []).filter((b) => b.id !== a.batch || b.st === 'APPROVED');
+      persist(); P().log(code, 'Xoá hạng mục kế hoạch', a.name);
+      toast('<b>Thành công</b><br>Xoá thành công!'); rerender(); return;
+    }
+    const row = findRow(P().planOf(p), key);
+    const m = window.UI.vModal({ title: 'Xoá hạng mục kế hoạch', size: 'md', body: `<div class="stack" data-sxkh-del-form>
+        <p class="cap">${esc(a.name)} · hạng mục đã được phê duyệt — yêu cầu xoá được gửi duyệt ở tab Phê duyệt kế hoạch, được duyệt mới xoá khỏi Kế hoạch.</p>
+        ${fld('Lý do xoá', '<textarea class="vctl ta" id="ad-why" rows="4" placeholder="Nhập lý do xoá hạng mục"></textarea>', { req: 1 })}</div>`,
+    actions: '<button type="button" class="vbtn secondary" data-close>Hủy</button><button type="button" class="vbtn primary" id="ad-send">Gửi duyệt xoá</button>' });
+    m.el.querySelector('#ad-send').onclick = () => {
+      const why = m.el.querySelector('#ad-why').value.trim(), f = m.el.querySelector('#ad-why').closest('.vfield');
+      if (!why) { f.classList.add('invalid'); const e = f.querySelector('.msg'); e.textContent = 'Bạn cần nhập Lý do xoá.'; e.hidden = false; return; }
+      const l = U.adj[code] || (U.adj[code] = []), old = { who: row.who, s: row.s, e: row.e };
+      l.push({ id: 'ad' + (U.seq += 1), no: l.length + 1, key, name: a.name, old, who: old.who, s: old.s, e: old.e, del: true, reason: why, st: 'PENDING', by: pid(), at: nowStamp() });
+      persist(); m.close();
+      P().log(code, 'Gửi duyệt xoá hạng mục kế hoạch', `${a.name} — ${why}`);
+      toast('<b>Thành công</b><br>Gửi duyệt xoá thành công!'); rerender();
+    };
   }
 
   /* ---------- Thêm kế hoạch ---------- */
@@ -246,7 +290,7 @@
       rows.push({ id: 'b:' + b.id, no: `Bổ sung kế hoạch lần ${b.no}`, what: it.length ? `Thêm hạng mục ${it.map((a) => a.name).join('; ')}` : 'Chưa có hạng mục', chg: ['Thêm mới hạng mục'], focus: it.length ? it[0].key : null,
         by: b.by, at: b.sentAt || b.created, st: BT_ST[b.st], ap: b.ap || null, open: b.st !== 'APPROVED', b, it });
     });
-    adjOf(p.code).forEach((a) => rows.push({ id: 'a:' + a.id, no: `Điều chỉnh kế hoạch lần ${a.no}`, what: `Cập nhật hạng mục ${a.name}`, chg: adjFields(a).map((f) => `Sửa ${f[0]}`), focus: a.key,
+    adjOf(p.code).forEach((a) => rows.push({ id: 'a:' + a.id, no: `Điều chỉnh kế hoạch lần ${a.no}`, what: `${a.del ? 'Xoá' : 'Cập nhật'} hạng mục ${a.name}`, chg: a.del ? ['Xoá hạng mục'] : adjFields(a).map((f) => `Sửa ${f[0]}`), focus: a.del && a.st === 'APPROVED' ? null : a.key,
       by: a.by, at: a.at, st: BT_ST[a.st], ap: a.ap || null, open: a.st !== 'APPROVED', adj: a }));
     /* Người duyệt luôn có: lần đã duyệt / trả lại = người đã xử lý; lần chờ duyệt = cấp phê duyệt kế hoạch (Ban Giám đốc Khối). */
     const apv = (D.personas.find((x) => D.roleOf(x.id) === 'R-SX-LD') || {}).id;
@@ -307,6 +351,7 @@
     if ((v = g('data-sxns-del'))) { staffDel(v[0], v[1]); return; }
     if ((v = g('data-sxkh-add'))) { addDlg(v[0]); return; }
     if ((v = g('data-sxkh-edit'))) { editDlg(v[0], v[1]); return; }
+    if ((v = g('data-sxkh-del'))) { delItem(v[0], v[1]); return; }
     if ((v = g('data-sxkh-focus'))) { P().focusPlan(v[0], v[1]); return; }
     if ((v = g('data-sxkh-view'))) { viewDlg(v[0], v[1]); return; }
     if ((v = g('data-sxkh-aok'))) { setAdj(v[0], v[1], 'APPROVED', { ap: pid(), apAt: nowStamp() }, 'Phê duyệt điều chỉnh kế hoạch'); toast('<b>Thành công</b><br>Phê duyệt thành công!'); rerender(); return; }
@@ -327,5 +372,5 @@
     }
   });
 
-  window.SxKh = { override, pendingAdj, canEdit, reset, extra, staff, tabStaff, tabApproval, planBtn, approvalRows };
+  window.SxKh = { override, pendingAdj, canEdit, delMode, reset, extra, staff, tabStaff, tabApproval, planBtn, approvalRows };
 })();

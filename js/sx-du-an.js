@@ -467,7 +467,10 @@
           : `<button type="button" ${at} data-sxda-tab="${n[1]}" data-sxda-code="${esc(p.code)}">${EYE}</button>`;
       const can = stOf(r)[0] !== 'Hoàn thành' && window.SxKh && window.SxKh.canEdit(p, r.okey); // mọi dòng chưa Hoàn thành (kể cả nhóm, hạng mục thêm mới)
       const edit = can ? `<span class="sep"></span><button type="button" class="vbtn icon ghost" aria-label="Sửa" title="Sửa" data-sxkh-edit="${esc(p.code)}|${esc(r.okey)}">${icon('edit')}</button>` : '';
-      return `<div class="acts">${view}${edit}</div>`;
+      /* Góp ý 30/11: Xoá hạng mục người dùng thêm (SxKh.delMode: Nháp / Bị trả lại xoá ngay, đã duyệt thì gửi duyệt xoá). */
+      const dm = window.SxKh && window.SxKh.delMode ? window.SxKh.delMode(p, r.okey) : null;
+      const del = dm ? `<button type="button" class="vbtn icon ghost" aria-label="Xoá" title="${dm === 'now' ? 'Xoá' : 'Xoá (gửi duyệt)'}" data-sxkh-del="${esc(p.code)}|${esc(r.okey)}">${icon('del')}</button>` : '';
+      return `<div class="acts">${view}${edit}${del}</div>`;
     };
     const tPlan = () => {
       const cols = [

@@ -525,3 +525,41 @@ test('Rà soát Nhu cầu vật tư 30/11: một dòng / vật tư; danh mục g
   await expect(page.locator('#sxm-title')).toHaveValue('Mua sắm vật tư sản xuất QĐ-12 đợt 1 theo DMVT-2026-001');
   expect(page.errors).toEqual([]);
 });
+
+test('Góp ý 30/11: tab Kế hoạch có Xoá — hạng mục thêm chưa duyệt xoá ngay; đã duyệt thì gửi duyệt xoá; 15 bước theo QT không xoá', async ({ page }) => {
+  await fresh(page, '#/sx/du-an');
+  await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-002/ke-hoach');
+  const plan = page.locator('[data-sx-plan]');
+  const tr = (t) => plan.locator('tr', { hasText: t });
+  // Bước theo QT: không có Xoá.
+  await expect(tr('Thử nghiệm thực tế').first().locator('[data-sxkh-del]')).toHaveCount(0);
+  // Thêm hạng mục (Nháp) → Xoá ngay.
+  await page.locator('[data-sxkh-add]').click();
+  await page.locator('.vmodal [data-ef="khTen"]').fill('Hạng mục thử để xoá');
+  await page.locator('.vmodal [data-vsel="ef-khCha"]').click(); await page.locator('.vsel-panel [data-opt="G3"]').click();
+  await page.locator('.vmodal [data-vsel="ef-khNguoi"]').click(); await page.locator('.vsel-panel [data-opt]').first().click();
+  await page.locator('.vmodal [data-ef="khKt"]').fill('31/12/2026');
+  await page.locator('.vmodal #ok').click();
+  await expect(tr('Hạng mục thử để xoá')).toHaveCount(1);
+  await tr('Hạng mục thử để xoá').locator('[data-sxkh-del]').click();
+  await page.locator('#cf-ok').click();
+  await expect(tr('Hạng mục thử để xoá')).toHaveCount(0);
+  // Hạng mục thêm đã được duyệt → gửi duyệt xoá → duyệt thì mất khỏi cây.
+  const x = tr('Kiểm tra đầu vào vật tư nhập khẩu');
+  await expect(x.locator('[data-sxkh-del]')).toHaveAttribute('title', 'Xoá (gửi duyệt)');
+  await x.locator('[data-sxkh-del]').click();
+  await page.locator('.vmodal #ad-send').click();
+  await expect(page.locator('.vmodal')).toContainText('Bạn cần nhập Lý do xoá.');
+  await page.locator('.vmodal #ad-why').fill('Gộp vào bước Bảo đảm vật tư');
+  await page.locator('.vmodal #ad-send').click();
+  await expect(x).toHaveCount(1); // chờ duyệt
+  await expect(x.locator('[data-sxkh-del]')).toHaveCount(0);
+  await as(page, 'sxld', '#/sx/du-an/DA-SX-2026-002');
+  await page.locator('[data-ttab="kh"]').click();
+  const row = page.locator('main .vtable tbody tr', { hasText: 'Xoá hạng mục Kiểm tra đầu vào vật tư nhập khẩu' });
+  await expect(row).toContainText('Chờ duyệt');
+  await row.locator('[data-sxkh-aok]').click();
+  await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-002/ke-hoach');
+  await expect(tr('Kiểm tra đầu vào vật tư nhập khẩu')).toHaveCount(0);
+  expect(page.errors).toEqual([]);
+});
