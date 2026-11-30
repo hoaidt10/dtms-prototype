@@ -3,6 +3,9 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-30 · Bỏ link Lập đề xuất ở cột Đề xuất mua sắm (danh mục)
+- Bảng Danh mục vật tư cần mua và màn chi tiết danh mục: ô Đề xuất mua sắm chỉ hiện đề xuất đã lập (chưa có → "-" / ẩn); Lập đề xuất qua icon Thao tác, banner, nút đầu màn. Bảng Nhu cầu vật tư giữ link.
+
 ## 2026-11-30 · Danh mục đã duyệt: Lập đề xuất mua sắm dễ thấy
 - Chi tiết danh mục vật tư cần mua đã phê duyệt, chưa có đề xuất: banner "Danh mục đã được phê duyệt…" kèm nút **Lập đề xuất mua sắm**; ô Đề xuất mua sắm hiện link Lập đề xuất mua sắm (người không quản lý dự án thấy "Chưa lập đề xuất").
 - Bảng Danh mục vật tư cần mua: icon riêng Lập đề xuất (tài liệu có dấu +, `SxChung.ib('propose')`) thay dấu + chung; cột Đề xuất mua sắm có link Lập đề xuất. Bảng Nhu cầu vật tư: dòng thuộc danh mục đã duyệt có cùng link.
