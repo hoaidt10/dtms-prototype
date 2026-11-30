@@ -107,7 +107,12 @@
   /* Dự án: tên dự án kèm mã (không link — điều hướng dự án ở màn Dự án sản xuất). */
   const projCell = (code) => { const p = code && window.SxDuAn && window.SxDuAn.byCode(code); return p ? nameCode(p.name, p.code) : code ? esc(code) : window.Thau.kit.dash; };
   /* Góp ý 30/11: nút thao tác trong bảng thống nhất là icon (tooltip + aria-label = tên thao tác), cột Thao tác ngay sau cột STT. */
-  const ib = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" aria-label="${esc(label)}" title="${esc(label)}" ${attrs || ''}>${icon(ic)}</button>`;
+  /* Icon riêng của bảng (20px, nét currentColor 1.5 như Sửa / Xoá): send = Gửi / Trình phê duyệt (icon rocket của UI vẽ nét trắng cho nền đỏ — chìm trên nền trắng), approve = Phê duyệt / Sử dụng (check của UI chỉ 12px). */
+  const SVG2 = {
+    send: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5 21 3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+    approve: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/><path d="m8 12.3 2.7 2.7L16 9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+  const ib = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" aria-label="${esc(label)}" title="${esc(label)}" ${attrs || ''}>${SVG2[ic] || icon(ic)}</button>`;
   const upIcon = (label, attrs) => `<label class="vbtn icon ghost" aria-label="${esc(label)}" title="${esc(label)}">${icon('upload')}<input type="file" hidden ${attrs || ''}></label>`;
   const acts = (html) => `<td class="c"><div class="acts">${html || ''}</div></td>`;
   window.SxChung = { importDlg, mySign, signedBadge, nameCode, projCell, tipOf, ib, upIcon, acts };

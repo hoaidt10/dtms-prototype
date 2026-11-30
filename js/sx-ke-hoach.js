@@ -263,11 +263,11 @@
       /* Kế hoạch gốc chờ duyệt: Phê duyệt mở việc phê duyệt của hồ sơ luồng. */
       const tk = r.kase && r.kase.tokens[0];
       const IB = window.SxChung.ib; // góp ý 30/11: nút thao tác = icon
-      if (tk && canApprove()) out.push(IB('check', 'Phê duyệt', `data-go="sx/viec/${encodeURIComponent(r.kase.code)}/${tk.id}"`));
-      if (r.adj && r.adj.st === 'PENDING' && canApprove()) out.push(IB('back', 'Trả lại', `data-sxkh-aback="${esc(p.code)}|${esc(r.adj.id)}"`), IB('check', 'Phê duyệt', `data-sxkh-aok="${esc(p.code)}|${esc(r.adj.id)}"`));
+      if (tk && canApprove()) out.push(IB('approve', 'Phê duyệt', `data-go="sx/viec/${encodeURIComponent(r.kase.code)}/${tk.id}"`));
+      if (r.adj && r.adj.st === 'PENDING' && canApprove()) out.push(IB('back', 'Trả lại', `data-sxkh-aback="${esc(p.code)}|${esc(r.adj.id)}"`), IB('approve', 'Phê duyệt', `data-sxkh-aok="${esc(p.code)}|${esc(r.adj.id)}"`));
       const b = r.b;
-      if (b && (b.st === 'DRAFT' || b.st === 'RETURNED') && canPlan(p) && r.it.length) out.push(IB('rocket', 'Trình phê duyệt', `data-sxkh-send="${esc(p.code)}|${esc(b.id)}"`));
-      if (b && b.st === 'PENDING' && canApprove()) out.push(IB('back', 'Trả lại', `data-sxkh-back="${esc(p.code)}|${esc(b.id)}"`), IB('check', 'Phê duyệt', `data-sxkh-ok="${esc(p.code)}|${esc(b.id)}"`));
+      if (b && (b.st === 'DRAFT' || b.st === 'RETURNED') && canPlan(p) && r.it.length) out.push(IB('send', 'Trình phê duyệt', `data-sxkh-send="${esc(p.code)}|${esc(b.id)}"`));
+      if (b && b.st === 'PENDING' && canApprove()) out.push(IB('back', 'Trả lại', `data-sxkh-back="${esc(p.code)}|${esc(b.id)}"`), IB('approve', 'Phê duyệt', `data-sxkh-ok="${esc(p.code)}|${esc(b.id)}"`));
       return `<div class="acts">${out.join('')}</div>`;
     };
     const noCell = (r) => (r.focus != null ? `<a class="link" data-sxkh-focus="${esc(p.code)}|${esc(r.focus)}" title="Mở dòng này ở tab Kế hoạch">${esc(r.no)}</a>` : `<a class="link" data-sxkh-sel="${esc(p.code)}|${esc(r.id)}">${esc(r.no)}</a>`);

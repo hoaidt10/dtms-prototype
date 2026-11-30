@@ -579,7 +579,7 @@
   function tplDlg(code) {
     const m = vModal({ title: 'Chọn mẫu tài liệu', size: 'md',
       body: K().table([['Thao tác', 100, 'c'], ['Biểu mẫu', 420], ['Loại tài liệu', 260]], TPL(),
-        (t) => `${window.SxChung.acts(window.SxChung.ib('check', 'Sử dụng mẫu này', `data-sx-tpl-use="${esc(t[0])}"`))}<td>${NC(t[2], t[0])}</td><td>${esc(D.sxDocKind[t[1]] || '')}</td>`),
+        (t) => `${window.SxChung.acts(window.SxChung.ib('approve', 'Sử dụng mẫu này', `data-sx-tpl-use="${esc(t[0])}"`))}<td>${NC(t[2], t[0])}</td><td>${esc(D.sxDocKind[t[1]] || '')}</td>`),
       actions: '<button type="button" class="vbtn secondary" data-close>Đóng</button>' });
     m.el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-sx-tpl-use]');

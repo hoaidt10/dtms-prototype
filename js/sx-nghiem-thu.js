@@ -376,7 +376,7 @@
         return `<td><a class="link" data-sxnt-oqc-view="${esc(p.code)}" title="Xem nội dung đánh giá OQC"><b>Đánh giá chất lượng xuất xưởng (OQC)</b></a></td><td>Nội bộ (Đảm bảo chất lượng)</td><td>${l.length ? `${l.length - bad}/${l.length} nội dung đạt` : k.dash}</td>
           <td class="num">${done ? esc(dmy(done.at)) : k.dash}</td><td>${k.dash}</td><td class="c">${badge(...st)}</td>
           <td class="c"><div class="acts">${ib('search', 'Xem nội dung đánh giá OQC', `data-sxnt-oqc-view="${esc(p.code)}"`)}${can ? ib('add', 'Thêm nội dung đánh giá', `data-sxnt-oqc-add="${esc(p.code)}"`) : ''}
-            ${can && l.length && !bad ? ib('check', 'Xác nhận hoàn thành OQC', `data-sxnt-oqc-done="${esc(p.code)}"`) : ''}${can && bad ? ib('info', 'Tạo phiếu bất thường', `data-sxnt-oqc-bt="${esc(p.code)}"`) : ''}</div></td>`;
+            ${can && l.length && !bad ? window.SxChung.ib('approve', 'Xác nhận hoàn thành OQC', `data-sxnt-oqc-done="${esc(p.code)}"`) : ''}${can && bad ? ib('info', 'Tạo phiếu bất thường', `data-sxnt-oqc-bt="${esc(p.code)}"`) : ''}</div></td>`;
       }
       if (r.t === 'LOT') {
         const x = r.x, step = stepOf(x);

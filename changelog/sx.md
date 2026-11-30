@@ -3,6 +3,10 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-30 · Icon Gửi / Phê duyệt trong bảng rõ hơn
+- Icon Gửi phê duyệt (Danh mục vật tư cần mua) và Trình phê duyệt (Phê duyệt kế hoạch) dùng icon tên lửa của UI vẽ nét trắng (cho nền đỏ) nên chìm trên nền trắng; icon dấu tích chỉ 12px. Thêm icon riêng của bảng trong `SxChung.ib` (`js/sx-chung.js`): **send** (máy bay giấy) và **approve** (dấu tích trong vòng tròn), 20px, nét currentColor như Sửa / Xoá.
+- Dùng ở: Gửi phê duyệt danh mục (`js/sx-nhu-cau.js`), Trình phê duyệt / Phê duyệt kế hoạch (`js/sx-ke-hoach.js`), Sử dụng mẫu tài liệu (`js/sx-du-an.js`), Xác nhận hoàn thành OQC (`js/sx-nghiem-thu.js`).
+
 ## 2026-11-30 · Đồng bộ nút thao tác trong bảng: icon, cột Thao tác ngay sau STT
 - Helper dùng chung của phân hệ (`js/sx-chung.js`): `SxChung.ib` (nút icon có tooltip + aria-label), `SxChung.upIcon` (tải tệp dạng icon), `SxChung.acts`.
 - Nút chữ trong bảng đổi thành icon: Cập nhật / Cập nhật tiến độ / Tiếp nhận (bút), Xoá, Sửa, Tải file lên / Tải lại (tải lên), Phê duyệt (dấu tích), Trả lại (mũi tên quay lại), Trình phê duyệt / Gửi phê duyệt (tên lửa), Lập đề xuất mua sắm (dấu cộng), Gửi lại sang ĐTMS (làm mới), Sử dụng mẫu (dấu tích).

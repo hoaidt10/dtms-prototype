@@ -307,7 +307,7 @@
     },
   });
   const dmActs = (x) => (dmEditable(x) ? ib('edit', 'Sửa', `data-sxdm-edit="${esc(x.code)}"`) : '') + (dmCanDel(x) ? ib('del', 'Xoá', `data-sxdm-del="${esc(x.code)}"`) : '')
-    + (dmEditable(x) ? ib('rocket', 'Gửi phê duyệt', `data-sxdm-submit="${esc(x.code)}"`) : '')
+    + (dmEditable(x) ? window.SxChung.ib('send', 'Gửi phê duyệt', `data-sxdm-submit="${esc(x.code)}"`) : '')
     + (dmCanProp(x) ? ib('add', 'Lập đề xuất mua sắm', `data-go="sx/mua-sam/create/dm/${encodeURIComponent(x.code)}"`) : '');
   const dmPropCell = (x, k) => { const pr = dmProp(x); return pr ? `<a class="link" data-go="sx/mua-sam/${encodeURIComponent(pr.code || pr.ref)}" title="Xem chi tiết đề xuất mua sắm">${k.clamp(pr.title)}</a><div class="faint">${esc(pr.code || 'Chưa có mã ĐXMS')}</div>` : k.dash; };
   function dmCard() {
