@@ -39,7 +39,9 @@
       mbomOf(p).forEach((m) => {
         /* Góp ý 30/11: bỏ tự tách 2 đợt (60% / 40%, cách 30 ngày) — một dòng / vật tư = tổng nhu cầu, cần trước ngày bắt đầu Tổ chức sản xuất.
            Cần chia theo mốc thì người dùng Thêm mới dòng / sửa số lượng, ngày cần; đợt mua sắm đặt ở Danh mục vật tư cần mua. */
-        out.push({ code: codeFor(p.code, out), qty: m.per * p.qty, need, note: '', project: p.code, mat: m.code, src: 'MBOM', creator: p.pm, created: p.baseline });
+        /* Vật tư đã nằm trong danh mục mẫu (D.sxMatLists) → VHT mua (vd WM-6: VHT thuê gia công trọn gói gồm cả vật tư) — bên mua sắm khớp với đề xuất. */
+        const inDm = (D.sxMatLists || []).some((x) => x.project === p.code && x.lines.some((l) => l[0] === m.code));
+        out.push(Object.assign({ code: codeFor(p.code, out), qty: m.per * p.qty, need, note: '', project: p.code, mat: m.code, src: 'MBOM', creator: p.pm, created: p.baseline }, inDm ? { buyer: 'VHT' } : {}));
       });
     });
     return out;
@@ -212,8 +214,8 @@
   const dmCase = (x) => { const l = FL().cases(x.code, 'SX-DMVT'); return l[l.length - 1] || null; };
   const dmPending = (x) => { const c = dmCase(x); return !!c && c.status === 'running'; };
   const dmProp = (x) => (window.SxMs ? window.SxMs.all().find((y) => y.dm === x.code) : null) || null;
-  const DM_ST = { DRAFT: ['Nháp', 'default'], WAIT: ['Chờ phê duyệt', 'warning'], NO: ['Bị từ chối', 'error'], OK: ['Đã phê duyệt', 'success'], USED: ['Đã lập đề xuất', 'info'] };
-  const dmKey = (x) => (x.approved ? (dmProp(x) ? 'USED' : 'OK') : dmPending(x) ? 'WAIT' : x.rejected ? 'NO' : 'DRAFT');
+  const DM_ST = { DRAFT: ['Nháp', 'default'], WAIT: ['Chờ phê duyệt', 'warning'], NO: ['Bị từ chối', 'error'], OK: ['Đã phê duyệt', 'success'], PROP: ['Đang đề xuất', 'info'], SENT: ['Đã đề xuất', 'success'] };
+  const dmKey = (x) => (x.approved ? (dmProp(x) ? (dmProp(x).sent ? 'SENT' : 'PROP') : 'OK') : dmPending(x) ? 'WAIT' : x.rejected ? 'NO' : 'DRAFT');
   const dmSt = (x) => DM_ST[dmKey(x)];
   /* Sửa / Gửi phê duyệt: Nháp, Bị từ chối (người quản lý dự án). Xoá: Nháp chưa gửi phê duyệt lần nào. Đã phê duyệt: chỉ xem, lập đề xuất. */
   const dmEditable = (x) => !x.approved && !dmPending(x) && canManage(x.project);
@@ -226,7 +228,7 @@
   const dmHref = (x) => 'sx/nhu-cau/dm/' + encodeURIComponent(x.code);
   /* Danh mục đã phê duyệt, chưa lập đề xuất — nguồn của màn Lập đề xuất mua sắm. */
   const dmApproved = (project) => dmAll().filter((x) => x.approved && !dmProp(x) && (!project || x.project === project) && canManage(x.project));
-  const ROW_DM = { DRAFT: ['Đang lập danh mục', 'info'], WAIT: ['Danh mục chờ duyệt', 'warning'], NO: ['Danh mục bị từ chối', 'error'], OK: ['Danh mục đã duyệt', 'success'], USED: ['Danh mục đã duyệt', 'success'] };
+  const ROW_DM = { DRAFT: ['Đang lập danh mục', 'info'], WAIT: ['Danh mục chờ duyệt', 'warning'], NO: ['Danh mục bị từ chối', 'error'], OK: ['Danh mục đã duyệt', 'success'], PROP: ['Đang đề xuất', 'info'], SENT: ['Đã đề xuất', 'success'] };
   const ib = (ic, label, attrs) => `<button type="button" class="vbtn icon ghost" aria-label="${label}" title="${label}" ${attrs}>${icon(ic)}</button>`;
 
   /* Số lượng cần mua theo vật tư = tổng phần còn thiếu của các dòng nhu cầu trong danh mục. */

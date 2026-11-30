@@ -3,6 +3,12 @@
 > Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
+## 2026-11-30 · Đồng bộ dữ liệu Nhu cầu vật tư ↔ Danh mục vật tư cần mua ↔ Đề xuất mua sắm
+- Dữ liệu mẫu (`js/sx-data.js`): mọi đề xuất mua sắm lập từ một danh mục đã duyệt — thêm DMVT-2026-002 (VT-25 đợt 1 → ĐXMS-2026-0058), DMVT-2026-003 (WM-6 → ĐXMS-2026-0066), DMVT-2026-004 (VT-25 đợt 2, đầu nối MIL → đề xuất gửi lỗi); DMVT-2026-001 số lượng = phần còn thiếu (10 / 12); đầu nối MIL không còn nằm ở cả hai đề xuất.
+- Vật tư WM-6 trong đề xuất gia công trọn gói: Bên mua sắm = VHT mua trực tiếp (trước hiện "Đối tác mua" nhưng lại có đề xuất).
+- Trạng thái danh mục đã lập đề xuất tách **Đang đề xuất** (chưa tạo trên ĐTMS) / **Đã đề xuất** (đã tạo trên ĐTMS) — trùng nhãn với dòng nhu cầu (`js/sx-nhu-cau.js`).
+- Test: t71-sx-s4 cập nhật số lượng, nhãn trạng thái.
+
 ## 2026-11-30 · Phân trang đồng bộ cho mọi bảng
 - `SxChung.table` (`js/sx-chung.js`): bảng của kit + bộ phân trang chung (`UI.pager`, 10 / 20 / 50 bản ghi/trang, Tổng số bản ghi) giống màn danh sách; STT đánh tiếp theo trang; trạng thái trang theo route + cột.
 - Thay 57 bảng trong màn chi tiết / tab dự án / eForm của 14 file `js/sx-*.js` (Bất thường, Thay đổi, Nghiệm thu, Nhu cầu vật tư, DMVT, Đề xuất mua sắm, PASXKD, Kế hoạch, Nhân sự, Điều kiện sản xuất, VMMS, Báo cáo, luồng…).

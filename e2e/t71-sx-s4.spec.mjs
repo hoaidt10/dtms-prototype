@@ -68,7 +68,7 @@ test('Cảnh C: lập đề xuất từ danh mục vật tư cần mua đã duy�
   await expect(page.locator('.pg-title')).toContainText('Lập đề xuất mua sắm');
   await expect(page.locator('#sxm-title')).toHaveValue('Mua sắm vật tư sản xuất QĐ-12 đợt 1 theo DMVT-2026-001');
   await expect(page.locator('[data-sxm-lines] tbody tr')).toHaveCount(2);
-  await expect(page.locator('[data-sxm-qty="IR-DET-640"]')).toHaveValue('4');
+  await expect(page.locator('[data-sxm-qty="IR-DET-640"]')).toHaveValue('10');
   await expect(page.locator('[data-sxm-qty="IR-DET-640"]')).toBeDisabled();
   await expect(page.locator('[data-sxm-on="IR-DET-640"]')).toBeDisabled();
   // Lưu nháp → Xoá nháp → danh mục lại sẵn sàng lập đề xuất.
@@ -120,9 +120,9 @@ test('Cảnh C: lập đề xuất từ danh mục vật tư cần mua đã duy�
   await expect(r).toContainText(dx);
   await expect(r).toContainText('Đã phê duyệt');
   await expect(r).toContainText('Trên ĐTMS: Chưa khởi tạo');
-  // Danh mục đã dùng: Đã lập đề xuất, không lập thêm.
+  // Danh mục đã dùng: Đã đề xuất (đề xuất đã tạo trên ĐTMS), không lập thêm.
   await as(page, 'sxpm', '#/sx/nhu-cau/dm/DMVT-2026-001');
-  await expect(page.locator('.ginfo').first()).toContainText('Đã lập đề xuất');
+  await expect(page.locator('.ginfo').first()).toContainText('Đã đề xuất');
   await expect(page.locator('[data-go="sx/mua-sam/create/dm/DMVT-2026-001"]')).toHaveCount(0);
   // Bên ĐTMS: nguồn Phân hệ Quản lý sản xuất.
   await as(page, 'admin', '#/luong/' + encodeURIComponent(dx));

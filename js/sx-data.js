@@ -520,26 +520,34 @@
   /* Đề xuất mua sắm đã gửi trước đây (dữ liệu chuyển đổi). sync = ảnh trạng thái ĐTMS nhận qua API-02 / 03 / 04 (ĐXMS gốc không nằm trong bộ dữ liệu mẫu ĐTMS — GIẢ LẬP).
      Góp ý 27/11: một mã — mã đề xuất là mã ĐXMS trên ĐTMS (bỏ mã ĐXSX riêng). api: 'ERR' = đã duyệt nhưng gọi API-01 lỗi, chưa có mã ĐXMS (ref = khoá nội bộ). Đề xuất chỉ được tạo trên ĐTMS sau khi Lãnh đạo Khối duyệt (SX-MS). */
   /* Góp ý 30/11: Danh mục vật tư cần mua mẫu — đã được Lãnh đạo Khối phê duyệt, chưa lập đề xuất mua sắm (sx-nhu-cau.js). lines [mã vật tư, số lượng cần mua]. */
+  /* Góp ý 30/11 (đồng bộ dữ liệu mẫu): mọi đề xuất mua sắm đều lập từ một danh mục đã duyệt; số lượng danh mục = phần còn thiếu của dòng nhu cầu
+     (Nhu cầu − Tồn kho TCT). Mỗi dòng nhu cầu VHT mua còn thiếu thuộc tối đa một danh mục. */
   D.sxMatLists = [
-    { code: 'DMVT-2026-001', project: 'DA-SX-2026-002', title: 'Danh mục vật tư cần mua QĐ-12 — đầu thu hồng ngoại, ống kính', dot: 1, lines: [['IR-DET-640', 4], ['LENS-ZOOM-30X', 6]],
+    { code: 'DMVT-2026-001', project: 'DA-SX-2026-002', title: 'Danh mục vật tư cần mua QĐ-12 — đầu thu hồng ngoại, ống kính', dot: 1, lines: [['IR-DET-640', 10], ['LENS-ZOOM-30X', 12]],
       creator: 'sxpm', created: '2026-11-10', approved: '2026-11-12', approver: 'sxld', note: '' },
+    { code: 'DMVT-2026-002', project: 'DA-SX-2026-001', title: 'Danh mục vật tư cần mua VT-25 — vật tư leadtime dài đợt 1', dot: 1, lines: [['FPGA-XC7K325', 34], ['RF-PA-25W', 80]],
+      creator: 'sxpm', created: '2026-03-12', approved: '2026-03-16', approver: 'sxld', note: '' },
+    { code: 'DMVT-2026-003', project: 'DA-SX-2026-003', title: 'Danh mục vật tư cần mua WM-6 — gia công trọn gói', dot: 1, lines: [['SOC-MT7981', 105000], ['DDR4-512M', 98000], ['PCB-WM6', 120000], ['ADAPTER-12V', 120000], ['CASE-WM6', 120000]],
+      creator: 'sxk2', created: '2026-03-28', approved: '2026-04-01', approver: 'sxld', note: 'VHT thuê gia công trọn gói gồm cả vật tư.' },
+    { code: 'DMVT-2026-004', project: 'DA-SX-2026-001', title: 'Danh mục vật tư cần mua VT-25 — đầu nối MIL-DTL-38999 đợt 2', dot: 2, lines: [['CON-MIL-38999', 120]],
+      creator: 'sxpm', created: '2026-11-09', approved: '2026-11-11', approver: 'sxld', note: '' },
   ];
   D.sxProposals = [
-    { code: 'ĐXMS-2026-0058', project: 'DA-SX-2026-001', dot: 1, title: 'Mua sắm vật tư leadtime dài VT-25 đợt 1', creator: 'sxpm', created: '2026-03-18', sent: '2026-03-20', priority: 'Thường', period: '04/2026 – 12/2026',
-      lines: [['FPGA-XC7K325', 34], ['RF-PA-25W', 80], ['CON-MIL-38999', 120]],
+    { code: 'ĐXMS-2026-0058', project: 'DA-SX-2026-001', dm: 'DMVT-2026-002', dot: 1, title: 'Mua sắm vật tư leadtime dài VT-25 đợt 1', creator: 'sxpm', created: '2026-03-18', sent: '2026-03-20', priority: 'Thường', period: '04/2026 – 12/2026',
+      lines: [['FPGA-XC7K325', 34], ['RF-PA-25W', 80]],
       sync: { dxms: ['ĐXMS-2026-0058', 'Đã phê duyệt', 'success', '2026-04-10'], kh: ['KHLCNT-2026-0004', 'Hoàn thành KHLCNT', 'success', '2026-05-06'],
         pkgs: [['GT-2026-0008', 'Tổng thầu chế tạo, tích hợp, đo kiểm VT-25 đợt 1 (VMC)', 'Đã có kết quả LCNT', 'success']],
         hd: [['HĐ-2026-0019', 'Hợp đồng tổng thầu VT-25 đợt 1 với VMC', 'Đang thực hiện', 'success', 'Công ty Mua sắm Sản xuất Viettel', 14650000000, '2026-05-28']],
         kho: [['PNK-2026-0311', 'Nhập kho vật tư leadtime dài đợt 1', '2026-08-14', 'Đã nhập kho']] } },
-    { code: 'ĐXMS-2026-0066', project: 'DA-SX-2026-003', dot: 1, title: 'Thuê gia công trọn gói 120.000 bộ phát WM-6', creator: 'sxk2', created: '2026-04-03', sent: '2026-04-05', priority: 'Thường', period: '05/2026 – 12/2026',
+    { code: 'ĐXMS-2026-0066', project: 'DA-SX-2026-003', dm: 'DMVT-2026-003', dot: 1, title: 'Thuê gia công trọn gói 120.000 bộ phát WM-6', creator: 'sxk2', created: '2026-04-03', sent: '2026-04-05', priority: 'Thường', period: '05/2026 – 12/2026',
       lines: [['SOC-MT7981', 105000], ['DDR4-512M', 98000], ['PCB-WM6', 120000], ['ADAPTER-12V', 120000], ['CASE-WM6', 120000]],
       sync: { dxms: ['ĐXMS-2026-0066', 'Đã phê duyệt', 'success', '2026-04-14'], kh: ['KHLCNT-2026-0006', 'Hoàn thành KHLCNT', 'success', '2026-04-22'],
         pkgs: [['GT-2026-0012', 'Gia công trọn gói bộ phát WM-6', 'Đã có kết quả LCNT', 'success']],
         hd: [['HĐ-2026-0024', 'Hợp đồng gia công WM-6 với Nhà máy lắp ráp Hải Phòng', 'Đang thực hiện', 'success', 'Nhà máy lắp ráp thiết bị viễn thông Hải Phòng', 51600000000, '2026-04-28']],
         kho: [['PNK-2026-0402', 'Nhập kho lô 1 (20.000 thiết bị)', '2026-06-20', 'Đã nhập kho'], ['PNK-2026-0455', 'Nhập kho lô 2 (20.000 thiết bị)', '2026-07-25', 'Đã nhập kho'],
           ['PNK-2026-0508', 'Nhập kho lô 3 (20.000 thiết bị)', '2026-08-29', 'Đã nhập kho'], ['PNK-2026-0561', 'Nhập kho lô 4 (20.000 thiết bị)', '2026-10-03', 'Đã nhập kho']] } },
-    { ref: 'DX0001', code: '', api: 'ERR', approved: '2026-11-14', approver: 'sxld', apiErr: 'Không kết nối được ĐTMS (hết thời gian chờ). Bấm Gửi lại để gửi lại.', project: 'DA-SX-2026-001', dot: 1, title: 'Mua sắm bổ sung đầu nối MIL-DTL-38999 VT-25',
-      creator: 'sxpm', created: '2026-11-12', priority: 'Thường', period: '12/2026 – 03/2027', lines: [['CON-MIL-38999', 24]] },
+    { ref: 'DX0001', code: '', api: 'ERR', approved: '2026-11-14', approver: 'sxld', apiErr: 'Không kết nối được ĐTMS (hết thời gian chờ). Bấm Gửi lại để gửi lại.', project: 'DA-SX-2026-001', dm: 'DMVT-2026-004', dot: 2, title: 'Mua sắm bổ sung đầu nối MIL-DTL-38999 VT-25 đợt 2',
+      creator: 'sxpm', created: '2026-11-12', priority: 'Thường', period: '12/2026 – 03/2027', lines: [['CON-MIL-38999', 120]] },
   ];
 
   /* ---------- T71 S5 — Bán thành phẩm & tiến độ (SX-11) ----------
