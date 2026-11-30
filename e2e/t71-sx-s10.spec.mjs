@@ -121,9 +121,9 @@ test('Nhu cầu vật tư → Lập danh mục vật tư cần mua (Nháp, sửa
   await page.locator('.vmodal #ok').click();
   await as(page, 'qt', '#/sx/nhu-cau/dm/' + dm);
   await expect(page.locator('.ginfo').first()).toContainText('Đã phê duyệt');
-  // Góp ý 30/11: đã duyệt chưa lập đề xuất → banner + nút đầu màn Lập đề xuất mua sắm (ô Đề xuất mua sắm không có link).
-  await expect(page.locator('[data-sxdm-ready]')).toContainText('Lập đề xuất mua sắm');
-  await expect(page.locator(`[data-go="sx/mua-sam/create/dm/${dm}"]`)).toHaveCount(2);
+  // Góp ý 30/11: đã duyệt chưa lập đề xuất → chỉ nút Lập đề xuất mua sắm đầu màn (không banner, không link ở ô Đề xuất mua sắm).
+  await expect(page.locator(`[data-go="sx/mua-sam/create/dm/${dm}"]`)).toHaveCount(1);
+  await expect(page.locator('[data-sxdm-ready]')).toHaveCount(0);
   // Đã duyệt → Lập đề xuất mua sắm từ danh mục.
   await page.locator(`[data-go="sx/mua-sam/create/dm/${dm}"]`).first().click();
   await expect(page.locator('.pg-title')).toContainText('Lập đề xuất mua sắm');

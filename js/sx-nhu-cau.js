@@ -128,7 +128,7 @@
       href: () => 'sx/nhu-cau',
       cell: (r) => `<td class="c"><div class="acts">${canManage(r.project) ? iconBtn('edit', 'Sửa', `data-sxnc-edit="${esc(r.code)}"`) : ''}${canManage(r.project) && !r.prop && !r.dm ? `<span class="sep"></span>${iconBtn('del', 'Xoá', `data-sxnc-del="${esc(r.code)}"`)}` : ''}</div></td>
         <td class="c">${r.free && canManage(r.project) ? `<input type="checkbox" data-sxnc-sel="${esc(r.code)}" ${SEL.has(r.code) ? 'checked' : ''} aria-label="Chọn ${esc(r.code)}">` : ''}</td>
-        <td class="c">${badge(...r.st)}</td><td><a class="link" data-sxnc-view="${esc(r.code)}" title="Xem chi tiết nhu cầu vật tư">${k.clamp(r.m.name)}</a><div class="faint">${esc(r.mat)}</div></td><td>${PJ(r.project)}</td><td>${r.prop || !r.dm ? propCell(r.prop, k) : dmPropCell(r.dm, k, true)}</td><td>${esc(BUYER[r.buyer])}</td><td>${esc(r.m.unit)}</td>
+        <td class="c">${badge(...r.st)}</td><td><a class="link" data-sxnc-view="${esc(r.code)}" title="Xem chi tiết nhu cầu vật tư">${k.clamp(r.m.name)}</a><div class="faint">${esc(r.mat)}</div></td><td>${PJ(r.project)}</td><td>${r.prop || !r.dm ? propCell(r.prop, k) : dmPropCell(r.dm, k)}</td><td>${esc(BUYER[r.buyer])}</td><td>${esc(r.m.unit)}</td>
         <td class="r num">${num(r.qty)}</td><td class="r num">${num(r.avail)}</td><td class="r num">${r.short ? num(r.short) : k.dash}</td><td class="num">${esc(dmy(r.need))}</td>
         <td class="r num">${r.m.lt}</td><td class="num${r.st[0] === 'Trễ hạn đặt hàng' ? ' due-over' : ''}">${esc(dmy(r.order))}</td>`,
     });
@@ -313,10 +313,8 @@
     + (dmCanProp(x) ? window.SxChung.ib('propose', 'Lập đề xuất mua sắm', `data-go="sx/mua-sam/create/dm/${encodeURIComponent(x.code)}"`) : '');
   /* Ô Đề xuất mua sắm: tên đề xuất (link) + dòng phụ mã ĐXMS — dùng chung cho bảng Nhu cầu vật tư và Danh mục vật tư cần mua (góp ý 30/11). */
   const propCell = (pr, k) => (pr ? `<a class="link" data-go="sx/mua-sam/${encodeURIComponent(pr.code || pr.ref)}" title="Xem chi tiết đề xuất mua sắm">${k.clamp(pr.title)}</a><div class="faint">${esc(pr.code || 'Chưa có mã ĐXMS')}</div>` : k.dash);
-  const propGo = (x) => `<a class="link" data-go="sx/mua-sam/create/dm/${encodeURIComponent(x.code)}" title="Lập đề xuất mua sắm từ danh mục đã phê duyệt">${icon('add')} Lập đề xuất mua sắm</a>`;
-  /* Góp ý 30/11: ô Đề xuất mua sắm của bảng / chi tiết Danh mục vật tư cần mua chỉ hiện đề xuất đã lập (Lập đề xuất ở icon Thao tác, banner, nút đầu màn).
-     go = bảng Nhu cầu vật tư: dòng thuộc danh mục đã duyệt chưa có đề xuất → link Lập đề xuất mua sắm (người quản lý dự án). */
-  const dmPropCell = (x, k, go) => (dmProp(x) ? propCell(dmProp(x), k) : go && x.approved && dmCanProp(x) ? propGo(x) : k.dash);
+  /* Góp ý 30/11: ô Đề xuất mua sắm (bảng Nhu cầu vật tư, bảng / chi tiết Danh mục) chỉ hiện đề xuất đã lập — Lập đề xuất ở icon Thao tác của danh mục và nút đầu màn chi tiết. */
+  const dmPropCell = (x, k) => propCell(dmProp(x), k);
   function dmCard() {
     const k = K(), ids = new Set(visibleProjects().map((p) => p.code));
     const l = dmAll().filter((x) => ids.has(x.project)).sort((a, b) => (a.created < b.created ? 1 : a.created > b.created ? -1 : a.code < b.code ? 1 : -1));
@@ -340,8 +338,7 @@
     const right = o.task ? '' : (dmCanDel(x) ? `<button type="button" class="vbtn secondary" data-sxdm-del="${esc(x.code)}">${icon('del')} Xoá</button>` : '')
       + (dmEditable(x) ? `<button type="button" class="vbtn secondary" data-sxdm-edit="${esc(x.code)}">${icon('edit')} Chỉnh sửa</button><button type="button" class="vbtn primary" data-sxdm-submit="${esc(x.code)}">Gửi phê duyệt</button>` : '')
       + (dmCanProp(x) ? `<button type="button" class="vbtn primary" data-go="sx/mua-sam/create/dm/${encodeURIComponent(x.code)}">${icon('add')} Lập đề xuất mua sắm</button>` : '');
-    const alert = x.rejected && !x.approved && !dmPending(x) ? `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>Danh mục bị từ chối: ${esc(x.rejected)}</span></div></div>`
-      : x.approved && !prop ? `<div class="hd-alerts" data-sxdm-ready><div class="hd-alert info" style="align-items:center">${icon('info')}<span style="flex:1">Danh mục đã được phê duyệt ngày ${esc(dmy(x.approved))}${dmCanProp(x) ? ' — lập đề xuất mua sắm từ danh mục này để gửi phê duyệt và tạo trên ĐTMS.' : ', chưa lập đề xuất mua sắm (người quản lý dự án lập).'}</span>${dmCanProp(x) && !o.task ? `<button type="button" class="vbtn primary sm" data-go="sx/mua-sam/create/dm/${encodeURIComponent(x.code)}">${icon('add')} Lập đề xuất mua sắm</button>` : ''}</div></div>` : '';
+    const alert = x.rejected && !x.approved && !dmPending(x) ? `<div class="hd-alerts"><div class="hd-alert error">${icon('info')}<span>Danh mục bị từ chối: ${esc(x.rejected)}</span></div></div>` : '';
     return `<div class="pg" data-sxdm-detail="${esc(x.code)}">
       ${head({ title, back, lg: true, info, right })}${o.bar || ''}${alert}
       ${k.card('Thông tin chung', `<div class="ginfo c3">${k.kv('Mã danh mục', esc(x.code))}${k.kv('Tên danh mục', esc(x.title), 'span2')}
