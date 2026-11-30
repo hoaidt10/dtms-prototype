@@ -554,21 +554,23 @@ body{overscroll-behavior-y:none}
           </div>
           <div style="display:flex;justify-content:flex-end;gap:8px"><button onClick="{{ hsReset }}" style="background:#fff;border:1px solid #E2DADA;border-radius:22px;padding:9px 18px;font-family:inherit;font-size:13px;font-weight:600;color:#1F1A1A;cursor:pointer">Làm mới</button><button style="background:#E3222F;border:none;border-radius:22px;padding:9px 18px;font-family:inherit;font-size:13px;font-weight:600;color:#fff;cursor:pointer">Tìm kiếm</button></div>
         </div></sc-if>
-        <div style="border:1px solid #F0E9E9;border-radius:12px;overflow-x:auto;font-size:13px"><div style="min-width:1000px">
-          <div style="display:grid;grid-template-columns:56px 130px 140px 190px minmax(260px,1fr) 120px 96px;background:#FAF6F6;color:#5E5454;font-weight:600;align-items:center"><div style="padding:12px 14px">STT</div><div style="padding:12px 10px">Trạng thái</div><div style="padding:12px 10px">Mã hồ sơ</div><div style="padding:12px 10px">Mã nhiệm vụ</div><div style="padding:12px 10px">Tên hồ sơ</div><div style="padding:12px 10px">Loại hồ sơ</div><div style="padding:12px 14px;text-align:center">Thao tác</div></div>
+        <div style="border:1px solid #F0E9E9;border-radius:12px;overflow-x:auto;font-size:13px"><div style="min-width:1240px">
+          <div style="display:grid;grid-template-columns:56px 96px 130px minmax(300px,1fr) 210px 110px 100px 160px 110px;background:#FAF6F6;color:#5E5454;font-weight:600;align-items:center"><div style="padding:12px 14px">STT</div><div style="padding:12px 10px;text-align:center">Thao tác</div><div style="padding:12px 10px;text-align:center">Trạng thái</div><div style="padding:12px 10px">Hồ sơ</div><div style="padding:12px 10px">Nhiệm vụ</div><div style="padding:12px 10px">Loại hồ sơ</div><div style="padding:12px 10px;text-align:center">Tài liệu</div><div style="padding:12px 10px">Người lập</div><div style="padding:12px 10px">Ngày tạo</div></div>
           <sc-for list="{{ hsRows }}" as="r" hint-placeholder-count="8">
-            <div style="display:grid;grid-template-columns:56px 130px 140px 190px minmax(260px,1fr) 120px 96px;align-items:center;border-top:1px solid #F3EDED" style-hover="background:#FFF8F8">
+            <div style="display:grid;grid-template-columns:56px 96px 130px minmax(300px,1fr) 210px 110px 100px 160px 110px;align-items:center;border-top:1px solid #F3EDED" style-hover="background:#FFF8F8">
               <div style="padding:12px 14px;color:#7A6F6F">{{ r.no }}</div>
-              <div style="padding:12px 10px"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:12px;background:{{ r.stBg }};color:{{ r.stFg }};white-space:nowrap"><span style="width:6px;height:6px;border-radius:50%;background:{{ r.stDot }}"></span>{{ r.st }}</span></div>
-              <div style="padding:12px 10px"><a style="color:#C81B26;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px">{{ r.hs }}</a></div>
-              <div style="padding:12px 10px;min-width:0"><a style="color:#C81B26;font-weight:600;cursor:pointer;font-size:12px;word-break:break-all">{{ r.nv }}</a></div>
-              <div style="padding:12px 10px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="{{ r.name }}">{{ r.name }}</div>
-              <div style="padding:12px 10px;color:#5E5454">{{ r.type }}</div>
-              <div style="padding:8px 14px;display:grid;grid-template-columns:32px 32px;gap:4px;justify-content:center">
+              <div style="padding:8px 10px;display:grid;grid-template-columns:32px 32px;gap:4px;justify-content:center">
                 <span title="Sửa" style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#5E5454;cursor:pointer" style-hover="background:#F3EDED;color:#1F1A1A">{{ I_edit }}</span>
                 <sc-if value="{{ r.canDel }}"><span title="Xóa" style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#D91F2B;cursor:pointer" style-hover="background:#FDECEC">{{ I_trash }}</span></sc-if>
                 <sc-if value="{{ r.noDel }}"><span style="width:32px;height:32px"></span></sc-if>
               </div>
+              <div style="padding:12px 10px;text-align:center"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:12px;background:{{ r.stBg }};color:{{ r.stFg }};white-space:nowrap"><span style="width:6px;height:6px;border-radius:50%;background:{{ r.stDot }}"></span>{{ r.st }}</span></div>
+              <div style="padding:12px 10px;min-width:0"><a onClick="{{ r.open }}" title="Xem chi tiết hồ sơ" style="display:block;color:#C81B26;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</a><div style="color:#9A8F8F;font-size:12px;margin-top:2px">{{ r.hs }}</div></div>
+              <div style="padding:12px 10px;min-width:0;font-size:12px;word-break:break-all;color:#1F1A1A">{{ r.nv }}</div>
+              <div style="padding:12px 10px;color:#5E5454">{{ r.type }}</div>
+              <div style="padding:12px 10px;text-align:center;font-variant-numeric:tabular-nums">{{ r.docs }}</div>
+              <div style="padding:12px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.pm }}</div>
+              <div style="padding:12px 10px;font-variant-numeric:tabular-nums">{{ r.created }}</div>
             </div>
           </sc-for>
           <sc-if value="{{ hsEmpty }}"><div style="padding:28px;text-align:center;color:#8A7F7F;border-top:1px solid #F3EDED">Không có hồ sơ phù hợp.</div></sc-if>
@@ -585,6 +587,68 @@ body{overscroll-behavior-y:none}
           </div>
         </div>
       </div>
+    </div>
+  </main></sc-if>
+  <sc-if value="{{ showHsD }}"><main data-screen-label="05b Xem chi tiết hồ sơ KHCN" style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <section style="background:#5C0A0E url(assets/hero-bg.png) center/cover no-repeat;color:#fff;padding:28px 32px 110px">
+      <div style="display:flex;align-items:center;gap:14px">
+        <span onClick="{{ hsBack }}" title="Quay lại danh sách hồ sơ" style="width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,0.4);background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;color:#fff">{{ I.left }}</span>
+        <div style="min-width:0"><div style="font-size:15px;opacity:0.85">Quản lý Hồ sơ · {{ hsD.hs }}</div><h1 style="margin:4px 0 0;font-size:36px;font-weight:600;letter-spacing:-0.5px;line-height:1.1">Xem chi tiết hồ sơ</h1></div>
+      </div>
+    </section>
+    <div style="padding:0 32px 40px;margin-top:-80px;display:flex;flex-direction:column;gap:18px">
+      <div style="background:#fff;border-radius:12px;border:1px solid #EDE7E7;padding:0 16px;display:flex;gap:4px;overflow-x:auto">
+        <sc-for list="{{ hsTabs }}" as="t" hint-placeholder-count="4"><div onClick="{{ t.go }}" style="padding:16px 14px 14px;font-size:14px;font-weight:{{ t.fw }};color:{{ t.fg }};border-bottom:2px solid {{ t.bd }};cursor:pointer;white-space:nowrap">{{ t.l }}</div></sc-for>
+      </div>
+      <sc-if value="{{ hsTabInfo }}">
+        <div style="background:#fff;border-radius:12px;padding:22px;border:1px solid #EDE7E7;display:flex;flex-direction:column;gap:16px">
+          <h3 style="margin:0;font-size:18px;font-weight:600">Thông tin chung</h3>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 24px">
+            <sc-for list="{{ hsD.kv }}" as="k" hint-placeholder-count="12"><div style="min-width:0;grid-column:{{ k.span }}"><div style="font-size:13px;color:#8A7F7F;margin-bottom:6px">{{ k.k }}</div><div style="font-size:14px;font-weight:600;color:#1F1A1A;word-break:break-word">{{ k.v }}</div></div></sc-for>
+          </div>
+        </div>
+        <div data-hs-late="1" style="background:#fff;border-radius:12px;padding:22px;border:1px solid #EDE7E7;display:flex;flex-direction:column;gap:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <div><h3 style="margin:0;font-size:18px;font-weight:600">Đầu việc chậm</h3><div style="font-size:13px;color:#8A7F7F;margin-top:4px">Đầu việc của hồ sơ đã quá hạn hoàn thành theo kế hoạch, tính đến {{ hsToday }}</div></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><span style="font-size:13px;font-weight:600;padding:6px 12px;border-radius:16px;background:#FDECEC;color:#C81B26">{{ hsD.lateN }} đầu việc chậm</span><span style="font-size:13px;font-weight:600;padding:6px 12px;border-radius:16px;background:#FFF4E5;color:#B25E09">Chậm nhiều nhất: {{ hsD.lateMax }}</span></div>
+          </div>
+          <sc-if value="{{ hsD.hasLate }}"><div style="border:1px solid #F0E9E9;border-radius:12px;overflow-x:auto;font-size:13px"><div style="min-width:980px">
+            <div style="display:grid;grid-template-columns:56px minmax(240px,1fr) 170px 160px 120px 110px 120px;background:#FAF6F6;color:#5E5454;font-weight:600"><div style="padding:11px 14px">STT</div><div style="padding:11px 10px">Đầu việc</div><div style="padding:11px 10px">Bước quy trình</div><div style="padding:11px 10px">Người phụ trách</div><div style="padding:11px 10px">Hạn hoàn thành</div><div style="padding:11px 10px;text-align:center">Số ngày chậm</div><div style="padding:11px 10px;text-align:center">Mức độ</div></div>
+            <sc-for list="{{ hsD.late }}" as="w" hint-placeholder-count="3"><div style="display:grid;grid-template-columns:56px minmax(240px,1fr) 170px 160px 120px 110px 120px;border-top:1px solid #F3EDED;align-items:center">
+              <div style="padding:11px 14px;color:#7A6F6F">{{ w.no }}</div><div style="padding:11px 10px;font-weight:500">{{ w.name }}</div><div style="padding:11px 10px;color:#5E5454">{{ w.step }}</div><div style="padding:11px 10px">{{ w.who }}</div><div style="padding:11px 10px;font-variant-numeric:tabular-nums">{{ w.due }}</div>
+              <div style="padding:11px 10px;text-align:center;font-weight:700;color:#C81B26;font-variant-numeric:tabular-nums">{{ w.d }} ngày</div>
+              <div style="padding:11px 10px;text-align:center"><span style="font-size:12px;font-weight:600;padding:3px 10px;border-radius:12px;background:{{ w.bg }};color:{{ w.fg }};white-space:nowrap">{{ w.st }}</span></div></div></sc-for>
+          </div></div></sc-if>
+          <sc-if value="{{ hsD.noLate }}"><div style="padding:22px;text-align:center;color:#8A7F7F;border:1px dashed #E2DADA;border-radius:12px">Không có đầu việc chậm.</div></sc-if>
+        </div>
+      </sc-if>
+      <sc-if value="{{ hsTabDocs }}"><div style="background:#fff;border-radius:12px;padding:22px;border:1px solid #EDE7E7;display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:18px;font-weight:600">Danh sách tài liệu</h3><span style="font-size:13px;color:#8A7F7F">{{ hsD.docs }} tài liệu bắt buộc</span></div>
+        <div style="border:1px solid #F0E9E9;border-radius:12px;overflow-x:auto;font-size:13px"><div style="min-width:1000px">
+          <div style="display:grid;grid-template-columns:56px minmax(280px,1fr) 160px 90px 230px 90px 130px;background:#FAF6F6;color:#5E5454;font-weight:600"><div style="padding:11px 14px">STT</div><div style="padding:11px 10px">Tài liệu</div><div style="padding:11px 10px">Nhóm</div><div style="padding:11px 10px;text-align:center">Bắt buộc</div><div style="padding:11px 10px">Tệp</div><div style="padding:11px 10px">Phiên bản</div><div style="padding:11px 10px;text-align:center">Trạng thái</div></div>
+          <sc-for list="{{ hsD.docRows }}" as="d" hint-placeholder-count="6"><div style="display:grid;grid-template-columns:56px minmax(280px,1fr) 160px 90px 230px 90px 130px;border-top:1px solid #F3EDED;align-items:center">
+            <div style="padding:11px 14px;color:#7A6F6F">{{ d.no }}</div><div style="padding:11px 10px"><div style="font-weight:500">{{ d.name }}</div><div style="color:#9A8F8F;font-size:12px">{{ d.code }}</div></div><div style="padding:11px 10px;color:#5E5454">{{ d.grp }}</div><div style="padding:11px 10px;text-align:center">{{ d.req }}</div>
+            <div style="padding:11px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:{{ d.fileFg }}">{{ d.file }}</div><div style="padding:11px 10px">{{ d.ver }}</div>
+            <div style="padding:11px 10px;text-align:center"><span style="font-size:12px;font-weight:600;padding:3px 10px;border-radius:12px;background:{{ d.bg }};color:{{ d.fg }};white-space:nowrap">{{ d.st }}</span></div></div></sc-for>
+        </div></div>
+      </div></sc-if>
+      <sc-if value="{{ hsTabTd }}"><div style="background:#fff;border-radius:12px;padding:22px;border:1px solid #EDE7E7;display:flex;flex-direction:column;gap:16px">
+        <h3 style="margin:0;font-size:18px;font-weight:600">Kết quả thẩm định</h3>
+        <div style="border:1px solid #F0E9E9;border-radius:12px;overflow-x:auto;font-size:13px"><div style="min-width:980px">
+          <div style="display:grid;grid-template-columns:220px 180px 150px minmax(260px,1fr) 150px;background:#FAF6F6;color:#5E5454;font-weight:600"><div style="padding:11px 14px">Đơn vị thẩm định</div><div style="padding:11px 10px">Người thẩm định</div><div style="padding:11px 10px;text-align:center">Kết quả</div><div style="padding:11px 10px">Ý kiến</div><div style="padding:11px 10px">Thời gian</div></div>
+          <sc-for list="{{ hsD.td }}" as="x" hint-placeholder-count="2"><div style="display:grid;grid-template-columns:220px 180px 150px minmax(260px,1fr) 150px;border-top:1px solid #F3EDED;align-items:center">
+            <div style="padding:11px 14px">{{ x.unit }}</div><div style="padding:11px 10px">{{ x.who }}</div><div style="padding:11px 10px;text-align:center"><span style="font-size:12px;font-weight:600;padding:3px 10px;border-radius:12px;background:{{ x.bg }};color:{{ x.fg }};white-space:nowrap">{{ x.st }}</span></div><div style="padding:11px 10px;color:#5E5454">{{ x.yk }}</div><div style="padding:11px 10px">{{ x.at }}</div></div></sc-for>
+        </div></div>
+      </div></sc-if>
+      <sc-if value="{{ hsTabTt }}"><div style="background:#fff;border-radius:12px;padding:22px;border:1px solid #EDE7E7;display:flex;flex-direction:column;gap:16px">
+        <h3 style="margin:0;font-size:18px;font-weight:600">Tiến trình xử lý</h3>
+        <div style="display:flex;flex-direction:column">
+          <sc-for list="{{ hsD.steps }}" as="p" hint-placeholder-count="5"><div style="display:flex;gap:14px">
+            <div style="display:flex;flex-direction:column;align-items:center"><span style="width:28px;height:28px;border-radius:50%;background:{{ p.bg }};color:{{ p.fg }};font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">{{ p.no }}</span><span style="width:2px;flex:1;min-height:18px;background:#EDE7E7;display:{{ p.line }}"></span></div>
+            <div style="padding:3px 0 18px;min-width:0"><div style="font-weight:600;font-size:14px">{{ p.name }}</div><div style="font-size:13px;color:#8A7F7F;margin-top:3px">{{ p.who }} · {{ p.at }}</div><span style="display:inline-block;margin-top:6px;font-size:12px;font-weight:600;padding:2px 10px;border-radius:12px;background:{{ p.sbg }};color:{{ p.sfg }}">{{ p.st }}</span></div>
+          </div></sc-for>
+        </div>
+      </div></sc-if>
     </div>
   </main></sc-if>
   <sc-if value="{{ showTasks }}"><main data-screen-label="03 Quản lý nhiệm vụ KHCN" style="flex:1;min-width:0;display:flex;flex-direction:column">
@@ -1540,15 +1604,44 @@ class Component extends DCLogic {
     const D=[['Dự thảo','Nghiên cứu, chế tạo module thu phát VHF băng thông rộng','Chủ trương'],['Hoàn thành','Thiết kế mạch điều khiển nguồn công suất cao tần','Chủ trương'],['Hoàn thành','Phân tích yêu cầu kỹ thuật hệ thống radar giám sát','Chủ trương'],['Dự thảo','Xây dựng phần mềm nhúng điều khiển cảm biến IoT','Chủ trương'],['Hoàn thành','Thử nghiệm và đánh giá hiệu năng anten đa phân cực','Chủ trương'],['Hoàn thành','Tối ưu hóa thuật toán xử lý tín hiệu số DSP','Chủ trương'],['Đang xử lý','Lập báo cáo kết quả thử nghiệm mô hình mô phỏng','Xét duyệt'],['Đang xử lý','Nghiệm thu sản phẩm module truyền thông quân sự','Xét duyệt'],['Hoàn thành','Khảo sát thực địa và đo đạc phổ tần số vô tuyến','Xét duyệt'],['Đang xử lý','Biên soạn tài liệu hướng dẫn vận hành thiết bị','Xét duyệt'],['Đang xử lý','Phát triển giao diện giám sát hệ thống SCADA','Xét duyệt'],['Đang xử lý','Đào tạo chuyển giao công nghệ cho đơn vị sử dụng','Xét duyệt']];
     const SP={'Dự thảo':['#F1EDED','#5E5454','#9A8F8F'],'Hoàn thành':['#E6F5EC','#0E7A43','#119251'],'Đang xử lý':['#E9F0FE','#1446B0','#1F65EE']};
     const ks=Object.keys(NV);
-    let rows=D.map((x,i)=>({no:i+1,st:x[0],stBg:SP[x[0]][0],stFg:SP[x[0]][1],stDot:SP[x[0]][2],hs:'HS-2026-'+String(18+i).padStart(3,'0'),nv:CODE(ks[i%ks.length]),name:x[1],type:x[2],canDel:x[0]==='Dự thảo',noDel:x[0]!=='Dự thảo'}));
+    const REQ=x=>x[2]==='Chủ trương'?8:10, DONE=(x,i)=>x[0]==='Hoàn thành'?REQ(x):x[0]==='Dự thảo'?2+(i%3):REQ(x)-1-(i%3);
+    const CRT=i=>String(1+(i*3)%27).padStart(2,'0')+'/'+String(8+(i%3)).padStart(2,'0')+'/2026';
+    let rows=D.map((x,i)=>{const v=NV[ks[i%ks.length]]||{};return {no:i+1,st:x[0],stBg:SP[x[0]][0],stFg:SP[x[0]][1],stDot:SP[x[0]][2],hs:'HS-2026-'+String(18+i).padStart(3,'0'),nv:CODE(ks[i%ks.length]),name:x[1],type:x[2],canDel:x[0]==='Dự thảo',noDel:x[0]!=='Dự thảo',
+      docs:DONE(x,i)+' / '+REQ(x),pm:v.pm||'Nguyễn Văn A',created:CRT(i),open:()=>this.setState({hsd:i,hsTab:'info'})};});
     if(q) rows=rows.filter(o=>(o.hs+' '+o.nv+' '+o.name).toLowerCase().includes(q));
     const fs='Tất cả', base=rows; if(fs!=='Tất cả') rows=rows.filter(o=>o.st===fs);
     const hsChips=['Tất cả','Dự thảo','Đang xử lý','Hoàn thành'].map(l=>{const on=fs===l;return {l,n:l==='Tất cả'?base.length:base.filter(o=>o.st===l).length,...(()=>{const c=l==='Tất cả'?['#FDECEC','#C81B26','#E3222F']:SP[l];return {dot:c[2],bg:c[0],fg:c[1],bd:on?c[2]:c[0],nBg:'#fff',nFg:c[1]};})(),pick:()=>this.setState({hsf:l})};});
     const pg=st.hsp||1;
-    return {hsChips, hsRows:rows, hsEmpty:!rows.length, hsq:st.hsq||'', onHsq:e=>this.setState({hsq:e.target.value}), hsAdv:adv, hsSimple:!adv, hsAdvLabel:adv?'Ẩn tìm kiếm nâng cao':'Tìm kiếm nâng cao', hsToggle:()=>this.setState(s=>({hsAdv:!s.hsAdv})),
+    const hsDV=st.hsd!=null?this.hsDetail(D[st.hsd],st.hsd,NV[ks[st.hsd%ks.length]]||{},CODE(ks[st.hsd%ks.length]),REQ(D[st.hsd]),DONE(D[st.hsd],st.hsd),CRT(st.hsd)):{kv:[],late:[],docRows:[],td:[],steps:[]};
+    const tab=st.hsTab||'info';
+    return {hsD:hsDV, hsToday:'30/11/2026', hsBack:()=>this.setState({hsd:null}), hsTabInfo:tab==='info', hsTabDocs:tab==='docs', hsTabTd:tab==='td', hsTabTt:tab==='tt',
+      hsTabs:[['info','Thông tin chung'],['docs','Danh sách tài liệu'],['td','Thẩm định'],['tt','Tiến trình']].map(([k,l])=>({l,fg:tab===k?'#C81B26':'#5E5454',bd:tab===k?'#E3222F':'transparent',fw:tab===k?600:500,go:()=>this.setState({hsTab:k})})),
+      hsChips, hsRows:rows, hsEmpty:!rows.length, hsq:st.hsq||'', onHsq:e=>this.setState({hsq:e.target.value}), hsAdv:adv, hsSimple:!adv, hsAdvLabel:adv?'Ẩn tìm kiếm nâng cao':'Tìm kiếm nâng cao', hsToggle:()=>this.setState(s=>({hsAdv:!s.hsAdv})),
       hsReset:()=>this.setState({hsq:''}), I_edit:ic('edit',18), I_trash:ic('trash',18), I_search:ic('search',18), I_plus:ic('plus',18),
       hsFields:[['Mã hồ sơ',0],['Mã nhiệm vụ',0],['Tên hồ sơ',0],['Loại hồ sơ',1],['Cấp nhiệm vụ',1],['Quy trình',1],['Trạng thái',1]].map(([l,s])=>({l,isSel:!!s,isInp:!s})),
       hsPages:['1','2','3','4','...','99'].map(p=>({p,bg:String(pg)===p?'#FDECEC':'transparent',fg:String(pg)===p?'#C81B26':'#5E5454',bd:String(pg)===p?'#F5C7CB':'transparent',go:p==='...'?()=>{}:()=>this.setState({hsp:+p})}))};
+  }
+  hsDetail(x,i,v,nvCode,req,done,created){
+    const hs='HS-2026-'+String(18+i).padStart(3,'0'), st=x[0], B=(t,c)=>({st:t,bg:c[0],fg:c[1]});
+    const RED=['#FDECEC','#C81B26'], AMB=['#FFF4E5','#B25E09'], GRN=['#E6F5EC','#0E7A43'], GRY=['#F1EDED','#5E5454'];
+    const PEOPLE=['Lê Thị Mai','Phạm Quốc Bảo','Hoàng Minh Châu','Đặng Thu Hà','Bùi Văn Long'];
+    const kv=[['Mã hồ sơ',hs],['Tên hồ sơ',x[1],'span 2'],['Loại hồ sơ',x[2]],['Trạng thái',st],['Tài liệu bắt buộc',done+' / '+req],
+      ['Nhiệm vụ',nvCode,'span 2'],['Đơn vị chủ trì',v.unit||'Trung tâm nghiên cứu'],['Người lập',v.pm||'Nguyễn Văn A'],['Ngày tạo',created],['Hạn xử lý',v.due||'30/11/2026']].map(([k,val,span])=>({k,v:val,span:span||'auto'}));
+    /* Đầu việc chậm: việc của hồ sơ quá hạn kế hoạch, chưa xong (giả lập theo hồ sơ). */
+    const W=x[2]==='Chủ trương'
+      ?[['Hoàn thiện thuyết minh đề xuất chủ trương','Bước 1 · Lập hồ sơ'],['Bổ sung dự toán kinh phí sơ bộ','Bước 1 · Lập hồ sơ'],['Thẩm định sự cần thiết của nhiệm vụ','Bước 2 · Thẩm định'],['Ý kiến Ban KHCN về phạm vi nghiên cứu','Bước 3 · Xin ý kiến']]
+      :[['Nộp báo cáo kết quả thử nghiệm','Bước 1 · Lập hồ sơ'],['Bổ sung biên bản đo kiểm sản phẩm','Bước 1 · Lập hồ sơ'],['Họp Hội đồng xét duyệt','Bước 3 · Hội đồng'],['Hoàn thiện hồ sơ theo kết luận Hội đồng','Bước 4 · Hoàn thiện']];
+    const nLate=st==='Hoàn thành'?0:st==='Dự thảo'?1+(i%2):2+(i%3);
+    const late=W.slice(0,Math.min(nLate,W.length)).map((w,j)=>{const d=[12,7,4,2][(j+i)%4]; const due=new Date(2026,10,30-d); return {name:w[0],step:w[1],who:PEOPLE[(i+j)%PEOPLE.length],due:String(due.getDate()).padStart(2,'0')+'/11/2026',d,...B(d>=7?'Chậm nghiêm trọng':'Chậm',d>=7?RED:AMB)};}).sort((a,b)=>b.d-a.d).map((w,j)=>({...w,no:j+1}));
+    const GRP=['Hồ sơ pháp lý','Thuyết minh','Kinh phí','Kỹ thuật','Biên bản'];
+    const NAMES=x[2]==='Chủ trương'?['Tờ trình đề xuất chủ trương','Thuyết minh nhiệm vụ KHCN','Dự toán kinh phí sơ bộ','Báo cáo đánh giá sự cần thiết','Danh sách nhân sự dự kiến','Kế hoạch thực hiện tổng thể','Phiếu đăng ký nhiệm vụ','Biên bản họp đơn vị chủ trì','Tài liệu tham khảo']
+      :['Tờ trình xét duyệt','Thuyết minh chi tiết','Dự toán kinh phí chi tiết','Báo cáo kết quả thử nghiệm','Biên bản đo kiểm','Hồ sơ thiết kế kỹ thuật','Kế hoạch tiến độ chi tiết','Danh sách sản phẩm dự kiến','Ý kiến phản biện','Biên bản họp Hội đồng','Tài liệu tham khảo'];
+    const docRows=NAMES.map((n,j)=>{const opt=j===NAMES.length-1, has=opt?j%2===0:j<done, need=!opt&&!has&&j===done&&st!=='Dự thảo'; return {no:j+1,name:n,code:'TL-'+String(j+1).padStart(2,'0'),grp:GRP[j%GRP.length],req:opt?'Không':'Có',file:has?n+'.pdf':'—',fileFg:has?'#1F1A1A':'#9A8F8F',ver:has?'v1.'+(j%2):'—',...(need?B('Cần bổ sung',AMB):has?B('Đã tải lên',GRN):opt?B('Không bắt buộc',GRY):B('Chưa tải lên',RED))};});
+    const tdDone=st==='Hoàn thành', tdRun=st==='Đang xử lý';
+    const td=[['Ban Khoa học công nghệ','Trần Quốc Việt'],['Ban Tài chính','Ngô Thị Lan']].map(([unit,who],j)=>{const has=tdDone||(tdRun&&j===0);return {unit,who:has?who:'—',...(tdDone?B('Đạt',GRN):has?B(i%2?'Yêu cầu bổ sung':'Đạt',i%2?AMB:GRN):B('Chưa thẩm định',GRY)),yk:tdDone?'Hồ sơ đầy đủ, thống nhất.':has?(i%2?'Bổ sung dự toán chi tiết theo mẫu.':'Thống nhất nội dung.'):'—',at:has?'2'+j+'/11/2026 09:30':'—'};});
+    const SN=['Lập hồ sơ','Thẩm định','Xin ý kiến / Hội đồng','Hoàn thiện','Phê duyệt'], cur=st==='Hoàn thành'?5:st==='Dự thảo'?0:1+(i%3);
+    const steps=SN.map((n,j)=>({no:j+1,name:n,who:j<=cur?PEOPLE[(i+j)%PEOPLE.length]:'Chưa giao',at:j<cur?String(3+j*4).padStart(2,'0')+'/11/2026':j===cur?'Đang xử lý':'—',...(j<cur?{bg:'#119251',fg:'#fff',sbg:GRN[0],sfg:GRN[1],st:'Hoàn thành'}:j===cur?{bg:'#E3222F',fg:'#fff',sbg:RED[0],sfg:RED[1],st:late.length?'Đang xử lý · có việc chậm':'Đang xử lý'}:{bg:'#F1EDED',fg:'#8A7F7F',sbg:GRY[0],sfg:GRY[1],st:'Chưa đến'}),line:j<SN.length-1?'block':'none'}));
+    return {hs,kv,late,hasLate:late.length>0,noLate:!late.length,lateN:late.length,lateMax:late.length?late[0].d+' ngày':'—',docs:done+' / '+req,docRows,td,steps};
   }
   workVals(R,codes){
     const st=this.state, tab=st.qtab||'open', qq=st.qq||'', tq=st.tq||'';
@@ -1792,7 +1885,7 @@ class Component extends DCLogic {
       I_arrow:ic("arrowCircle",20), I_grid:ic("category",16), I_target:ic("target",20), I_list:ic("task",16), I_bell:ic("bell",20), I_people:ic("people",28),
       mods:[["Người dùng tập trung","Quản lý tài khoản, phân quyền và xác thực tập trung","people","QT"],["Danh mục dùng chung","Danh mục, mã chuẩn dùng chung giữa các phân hệ","category","DM"],["Quản trị khoa học công nghệ","Điều hành nhiệm vụ, đề tài và sản phẩm KHCN","chart","KH",1],["Quản lý nhân công","Theo dõi nhân lực, chấm công và phân bổ nguồn lực","task","NC"],["Đầu tư mua sắm","Kế hoạch đầu tư, gói thầu và hợp đồng mua sắm","money","DT"],["Văn bản & hồ sơ","Lưu trữ, tra cứu văn bản và hồ sơ điện tử","doc","VB"]].slice(0,5).map((m,i)=>{const hv=st.hm===i;return {img:'uploads/Bo_5_icon_phan_he_dong_bo/'+['02_Nguoi_dung_tap_trung','03_Danh_muc_dung_chung','01_Quan_tri_Khoa_hoc_Cong_nghe','04_Quan_ly_nhan_cong_Phan_quyen','05_Dau_tu_mua_sam_Man_hinh'][i]+'.png',icOp:st.hm===i?0:1,iconLg:ic(m[2],44),enter:()=>this.setState({hm:i}),leave:()=>this.setState(s=>s.hm===i?{hm:null}:null),hOp:hv?1:0,gTf:hv?'translateY(0) scale(1)':'translateY(24px) scale(0.85)',cBd:hv?'#7A0F14':'#EDE7E7',numSt:hv?'rgba(255,255,255,0.4)':'#EBDCDC',numFill:hv?'#fff':'transparent',numSt2:hv?'#fff':'rgba(255,255,255,0.45)',icBg2:hv?'#fff':'#FDECEC',tFg:hv?'#fff':'#1F1A1A',dFg:hv?'rgba(255,255,255,0.85)':'#5E5454',lFg:hv?'#fff':'#C81B26',name:m[0],desc:m[1],icon:ic(m[2],28),iconSm:ic(m[2],22),code:m[3],no:String(i+1).padStart(2,'0'),live:!!m[4],tag:m[4]?"Đang mở":"Truy cập",tagBg:m[4]?"#FDECEC":"#F3F0F0",tagFg:m[4]?"#C81B26":"#5E5454",open:()=>{ if(m[4]) this.enterDash(); }, pick:()=>{ if(m[4]) this.enterDash(); else this.setState({modOpen:false}); }, iconXs:ic(m[2],18), pickBg:m[4]?"#FDF3F3":"transparent", pickFw:m[4]?600:500,rowBg:"#fff",rowFg:"#1F1A1A",rowBd:"#EDE7E7",numC:"#D9C6C6",icBg:"#FDECEC",goBg:"#F7EDED",goFg:"#C81B26"};}),
       I_arrowSm:ic("arrowCircle",16), get feat(){return this.mods.find(m=>m.live);}, get rest(){return this.mods.filter(m=>!m.live);},
-      dashDisp:st.nav===0?"flex":"none", showHs:st.nav===3, ...this.hsVals(ic), ...this.nvVals(ic), showQueue:st.nav===1&&st.qd==null, showDetail:st.nav===1&&st.qd!=null, showTasks:st.nav===2,
+      dashDisp:st.nav===0?"flex":"none", showHs:st.nav===3&&st.hsd==null, showHsD:st.nav===3&&st.hsd!=null, ...this.hsVals(ic), ...this.nvVals(ic), showQueue:st.nav===1&&st.qd==null, showDetail:st.nav===1&&st.qd!=null, showTasks:st.nav===2,
       ...this.workVals(R,codes),
       goHome:()=>{ location.href='../index.html#/phan-he'; }, userDir:ex?"row":"column",
       modOpen:!!st.modOpen, toggleMod:()=>{ location.href='../index.html#/phan-he'; }, closeMod:()=>this.setState({modOpen:false}), modX:ex?"294px":"74px",
@@ -1807,7 +1900,7 @@ class Component extends DCLogic {
             bg:actLeaf?'#FDECEC':(openP&&L1)?'#F6F0F0':'transparent', hv:actLeaf?'#FDECEC':'#F8F3F3', jc:ex?'flex-start':'center',
             badge:n.b, showBadge:!!n.b&&ex, showDot:!!n.b&&!ex,
             showChevron:ex&&(!!kids||(lv>1&&actLeaf)), chev:ic('chev',16,kids?(open?180:0):-90), chC:actLeaf?'#C81B26':openP?'#1F1A1A':'#8A7F7F',
-            onClick:kids?()=>this.setState(s=>{const o={...(s.op||{khcn:1})};arr.forEach(x=>{if(x.k!==n.k&&x.c) o[x.k]=0;});o[n.k]=s.collapsed?1:!o[n.k];return {collapsed:false,op:o};}):()=>this.setState(n.s!=null?{nk:n.k,nav:n.s,qd:null,nvView:'list'}:{nk:n.k,qd:null})});
+            onClick:kids?()=>this.setState(s=>{const o={...(s.op||{khcn:1})};arr.forEach(x=>{if(x.k!==n.k&&x.c) o[x.k]=0;});o[n.k]=s.collapsed?1:!o[n.k];return {collapsed:false,op:o};}):()=>this.setState(n.s!=null?{nk:n.k,nav:n.s,qd:null,nvView:'list',hsd:null}:{nk:n.k,qd:null})});
           if(open&&ex){ const na={...anc}; na[lv+1]=!last||lv===1?true:false; na[lv]=!last; walk(n.c,lv+1,na);} });
         walk(NAVT(R),1,{}); return out;})()
     };
