@@ -2,6 +2,10 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
+## 2026-12-01 · Gộp lại 1 menu Quản lý người dùng; Tìm kiếm nâng cao như dev
+- Một menu Quản lý người dùng (SSO + Người dùng hệ thống), cột Loại tài khoản; nút Gán nhóm quyền luôn trên thanh công cụ.
+- Tìm kiếm nâng cao theo khuôn dev (Mã nhân viên, Tên đăng nhập, Họ và tên, Email, Số điện thoại, Lĩnh vực, Chức danh khoa học) + Loại tài khoản, Nhóm quyền (có "Chưa có nhóm quyền").
+
 ## 2026-12-01 · Chỉ đổi chỗ giảm thao tác: giữ 2 menu người dùng như dev
 - Giữ menu Người dùng SSO / Người dùng hệ thống và 2 cây đơn vị như dev (bỏ gộp — không giảm thao tác).
 - Danh sách người dùng: thêm cột chọn + nút Gán nhóm quyền luôn hiện trên thanh công cụ, cột Nhóm quyền. Gán trộn SSO + hệ thống qua Nhóm quyền → Thêm thành viên.
