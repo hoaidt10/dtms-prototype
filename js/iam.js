@@ -92,7 +92,7 @@
   const kids = (id) => UNITS.filter((u) => u.parent === id);
   const desc = (id) => [id].concat(kids(id).flatMap((k) => desc(k.id)));
   const unitPath = (id) => { const p = []; let u = unit(id); while (u && u.parent) { p.unshift(u.name); u = unit(u.parent); } return p.join(' · '); };
-  const rootOf = (id) => { let u = unit(id); while (u && u.parent) u = unit(u.parent); return u ? u.id : null; };
+  const rootOf = (id) => { let u = unit(id); while (u && u.parent) u = unit(u.parent); return u ? (u.id === 'VHT' ? 'VHT' : 'NB') : null; };
 
   const GROUPS = [
     { id: 'g1', code: 'NQ_QTHT', name: 'Quản trị hệ thống', desc: 'Toàn quyền quản trị mọi phân hệ', full: true, mods: {}, upd: 'system', time: '28/11/2026 15:10' },
@@ -711,15 +711,27 @@
   }
   function unitDialog(parentId, editId) {
     const ed = editId ? unit(editId) : null;
+    let par = ed ? ed.parent : (parentId || null);
+    /* Chỉ chọn đơn vị thuộc nhánh nội bộ (nhánh Viettel High Tech đồng bộ SSO, không thêm tay); khi sửa bỏ chính nó và đơn vị con. */
+    const banned = ed ? new Set(desc(ed.id)) : new Set();
+    const opts = UNITS.filter((u) => rootOf(u.id) === 'NB' && !banned.has(u.id)).map((u) => ({ value: u.id, label: u.parent ? unitPath(u.id) : u.name }));
     const m = vModal({ title: ed ? 'Chỉnh sửa đơn vị' : 'Thêm mới đơn vị', size: 'sm',
-      body: `<div style="display:flex;flex-direction:column;gap:16px">${fld('Đơn vị cha', `<input class="nd-in" value="${esc(parentId ? unit(parentId).name : (ed && ed.parent ? unit(ed.parent).name : 'Không có (đơn vị gốc)'))}" readonly>`)}
+      body: `<div style="display:flex;flex-direction:column;gap:16px"><div data-par></div>
         ${fld('Tên đơn vị', `<input class="nd-in" data-n value="${esc(ed ? ed.name : '')}" placeholder="Nhập tên đơn vị" maxlength="255">`, true)}</div>`,
       actions: '<button type="button" class="vbtn secondary" data-close>Huỷ</button><button type="button" class="vbtn primary" data-ok>Lưu</button>' });
+    const box = m.el.querySelector('[data-par]');
+    const drawPar = () => {
+      box.innerHTML = fld('Đơn vị cha', vSelect({ id: 'nd-unit-par', options: opts, value: par, placeholder: 'Chọn đơn vị cha', searchable: true, clear: true,
+        onChange: (v) => { par = v || null; drawPar(); } }))
+        + '<p class="nd-muted" style="margin:4px 0 0">Bỏ trống để tạo đơn vị gốc.</p>';
+    };
+    drawPar();
     m.el.querySelector('[data-ok]').onclick = () => {
       const n = m.el.querySelector('[data-n]').value.trim();
       if (!n) { toast('Vui lòng nhập Tên đơn vị', 'warn'); return; }
-      if (ed) ed.name = n;
-      else { const nid = 'NEW' + unitSeq++; UNITS.push(parentId ? { id: nid, name: n, parent: parentId } : { id: nid, name: n, parent: null, src: 'INTERNAL' }); if (parentId) S.t.open.add(parentId); S.t.unit = nid; }
+      if (ed) { ed.name = n; ed.parent = par; if (!par) ed.src = 'INTERNAL'; else delete ed.src; S.t.unit = ed.id; }
+      else { const nid = 'NEW' + unitSeq++; UNITS.push(par ? { id: nid, name: n, parent: par } : { id: nid, name: n, parent: null, src: 'INTERNAL' }); S.t.unit = nid; }
+      if (par) { let p = par; while (p) { S.t.open.add(p); p = (unit(p) || {}).parent; } }
       m.close(); toast(ed ? 'Cập nhật đơn vị thành công' : 'Thêm mới đơn vị thành công'); rerender();
     };
   }

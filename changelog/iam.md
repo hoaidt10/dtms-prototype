@@ -2,6 +2,9 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
+## 2026-12-01 · Thêm / sửa đơn vị: chọn Đơn vị cha, không bắt buộc
+- Hộp thoại đơn vị có ô Đơn vị cha (chọn, có tìm kiếm, xoá được); bỏ trống = đơn vị gốc. Chỉ chọn trong nhánh nội bộ; khi sửa không chọn được chính nó / đơn vị con.
+
 ## 2026-12-01 · Thêm mới nhóm quyền có khối Thành viên
 - Khối Thành viên có ở cả Thêm mới và Chỉnh sửa nhóm quyền; thêm / gỡ thành viên áp dụng khi bấm Lưu.
 
