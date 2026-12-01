@@ -2,6 +2,9 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
+## 2026-12-01 · Thêm mới nhóm quyền có khối Thành viên
+- Khối Thành viên có ở cả Thêm mới và Chỉnh sửa nhóm quyền; thêm / gỡ thành viên áp dụng khi bấm Lưu.
+
 ## 2026-12-01 · Gộp lại 1 menu Quản lý người dùng; Tìm kiếm nâng cao như dev
 - Một menu Quản lý người dùng (SSO + Người dùng hệ thống), cột Loại tài khoản; nút Gán nhóm quyền luôn trên thanh công cụ.
 - Tìm kiếm nâng cao theo khuôn dev (Mã nhân viên, Tên đăng nhập, Họ và tên, Email, Số điện thoại, Lĩnh vực, Chức danh khoa học) + Loại tài khoản, Nhóm quyền (có "Chưa có nhóm quyền").

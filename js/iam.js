@@ -598,31 +598,31 @@
     if (!S.form || S.form.kind !== 'group' || S.form.key !== id) {
       const src = isNew ? { id: null, code: '', name: '', desc: '', full: false, mods: {} } : grp(id);
       if (!src) return groupList();
-      S.form = { kind: 'group', key: id, d: JSON.parse(JSON.stringify(src)) };
+      S.form = { kind: 'group', key: id, d: Object.assign(JSON.parse(JSON.stringify(src)), { members: isNew ? [] : members(id).map((u) => u.id) }) };
     }
-    const d = S.form.d; const ms = isNew ? [] : members(id);
+    const d = S.form.d; const ms = d.members.map(byId).filter(Boolean); const cur = isNew ? [] : members(id);
     const info = { scr: 'SCR-ND-07', name: 'Thêm mới / Chỉnh sửa nhóm quyền',
       notes: ['Khối phân quyền giống "Phân quyền theo chức danh" của dev: bật phân hệ, chọn vai trò; <b>Toàn quyền</b> cấp vai trò quản trị mặc định của mọi phân hệ, kể cả phân hệ thêm sau.',
         'Nhóm quyền là tham chiếu: lưu là áp dụng ngay cho mọi thành viên.',
-        'Khối Thành viên: thêm người dùng SSO và hệ thống trong cùng một lần; lọc theo đơn vị / chức danh / loại tài khoản rồi "Chọn tất cả".'],
+        'Khối Thành viên có ở cả Thêm mới và Chỉnh sửa: thêm người dùng SSO và hệ thống trong cùng một lần; lọc theo đơn vị / chức danh / loại tài khoản rồi "Chọn tất cả". Thành viên thêm / gỡ được áp dụng khi bấm Lưu.'],
       q: ['P-IAM-02', 'P-IAM-03'], src: 'Chưa có trên dev — khuôn iam-unit-management-title-editor' };
     return `<div class="pg">
       ${formHead(isNew ? 'Thêm mới nhóm quyền' : 'Chỉnh sửa nhóm quyền', info, 'qlnd/nhom-quyen', saveBtns('qlnd/nhom-quyen', 'data-nd-gsave'))}
       <div class="nd-form"><h2>Thông tin nhóm quyền</h2>
         <div class="nd-g3">${fld('Mã nhóm quyền', inp(d.code, 'data-nd-f="code" placeholder="Nhập mã nhóm quyền"', !isNew), true)}${fld('Tên nhóm quyền', inp(d.name, 'data-nd-f="name" placeholder="Nhập tên nhóm quyền"'), true)}
           ${fld('Mô tả', inp(d.desc, 'data-nd-f="desc" placeholder="Nhập mô tả"'))}</div>
-        ${ms.length ? `<div class="nd-note">${icon('info')}<span>Thay đổi áp dụng ngay cho ${ms.length} thành viên (${split(ms)}) sau khi lưu.</span></div>` : ''}
+        ${cur.length ? `<div class="nd-note">${icon('info')}<span>Thay đổi áp dụng ngay cho ${cur.length} thành viên (${split(cur)}) sau khi lưu.</span></div>` : ''}
         ${permBlock(d, 'nd-g', 'Phân quyền theo nhóm')}
       </div>
-      ${isNew ? '' : `<div class="nd-form"><div class="nd-card-h"><h2 style="font-size:18px">Thành viên (${ms.length})</h2><button type="button" class="vbtn primary sm" data-nd-addmem="${id}">${icon('add')} Thêm thành viên</button></div>
+      <div class="nd-form"><div class="nd-card-h"><h2 style="font-size:18px">Thành viên (${ms.length})</h2><button type="button" class="vbtn primary sm" data-nd-addmem>${icon('add')} Thêm thành viên</button></div>
         <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th class="c" style="width:80px">Thao tác</th><th style="min-width:220px">Họ và tên</th><th style="min-width:120px">Mã nhân viên</th><th style="min-width:170px">Loại tài khoản</th><th style="min-width:200px">Đơn vị</th><th style="min-width:160px">Chức danh</th></tr></thead>
         <tbody>${ms.map((u, i) => `<tr><td class="ord">${i + 1}</td><td class="c"><div class="nd-acts"><button type="button" class="nd-ic del" data-nd-mrm="${u.id}" title="Gỡ khỏi nhóm" aria-label="Gỡ khỏi nhóm">${SVG.del}</button></div></td>
           <td><div class="nd-name"><span class="nd-av">${esc(ini(u.name))}</span>${esc(u.name)}</div></td><td><button type="button" class="nd-code" data-go="qlnd/nguoi-dung/${u.id}">${esc(u.code)}</button></td>
-          <td>${typeTag(u.type)}</td><td>${esc(unit(u.unit).name)}</td><td>${u.title ? esc(title(u.title).name) : '-'}</td></tr>`).join('') || empty(7)}</tbody></table></div></div>`}
+          <td>${typeTag(u.type)}</td><td>${esc(unit(u.unit).name)}</td><td>${u.title ? esc(title(u.title).name) : '-'}</td></tr>`).join('') || empty(7)}</tbody></table></div></div>
     </div>`;
   }
-  function memberDialog(gid) {
-    const g = grp(gid);
+  function memberDialog() {
+    const d = S.form.d;
     const st = { type: 'ALL', kw: '', pick: new Set(), unit: null, title: null };
     const m = vModal({ title: 'Thêm thành viên', size: 'lg', body: '<div data-nd-mdlg></div>',
       actions: '<button type="button" class="vbtn secondary" data-close>Huỷ</button><button type="button" class="vbtn primary" data-nd-mdlg-ok disabled>Thêm</button>' });
@@ -631,10 +631,10 @@
     const draw = (focus) => {
       const kw = norm(st.kw.trim());
       const units = st.unit ? new Set(desc(st.unit)) : null;
-      cand = USERS.filter((u) => !u.groups.includes(gid) && (st.type === 'ALL' || u.type === st.type) && (!units || units.has(u.unit)) && (!st.title || (title(u.title) || {}).name === st.title) && (!kw || norm(u.name + ' ' + u.code).includes(kw)));
+      cand = USERS.filter((u) => !d.members.includes(u.id) && (st.type === 'ALL' || u.type === st.type) && (!units || units.has(u.unit)) && (!st.title || (title(u.title) || {}).name === st.title) && (!kw || norm(u.name + ' ' + u.code).includes(kw)));
       const selU = USERS.filter((u) => st.pick.has(u.id));
       box.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px">
-        <div class="nd-muted">Nhóm quyền: <b>${esc(g.name)}</b></div>
+        <div class="nd-muted">Nhóm quyền: <b>${esc(d.name || 'Nhóm quyền mới')}</b></div>
         <div class="nd-g3">${fld('Đơn vị', vSelect({ id: 'nd-m-unit', options: UNITS.map((u) => ({ value: u.id, label: u.parent ? unitPath(u.id) : u.name })), value: st.unit, placeholder: 'Tất cả đơn vị', clear: true, searchable: true, onChange: (v) => { st.unit = v; draw(); } }))}
           ${fld('Chức danh', vSelect({ id: 'nd-m-title', options: [...new Set(TITLES.map((t) => t.name))].map((n) => ({ value: n, label: n })), value: st.title, placeholder: 'Tất cả chức danh', clear: true, onChange: (v) => { st.title = v; draw(); } }))}
           ${fld('Loại tài khoản', vSelect({ id: 'nd-m-type', options: [{ value: 'ALL', label: 'Tất cả' }, { value: 'SSO', label: 'SSO' }, { value: 'SYSTEM', label: 'Người dùng hệ thống' }], value: st.type, onChange: (v) => { st.type = v || 'ALL'; draw(); } }))}</div>
@@ -651,7 +651,7 @@
       const c = e.target.closest('[data-u]'); if (c) { if (c.checked) st.pick.add(+c.dataset.u); else st.pick.delete(+c.dataset.u); draw(); return; }
       if (e.target.matches('[data-all]')) { cand.forEach((u) => (e.target.checked ? st.pick.add(u.id) : st.pick.delete(u.id))); draw(); }
     });
-    ok.onclick = () => { const selU = USERS.filter((u) => st.pick.has(u.id)); selU.forEach((u) => u.groups.push(gid)); m.close(); toast(`Thêm thành công ${selU.length} thành viên (${split(selU)})`); rerender(); };
+    ok.onclick = () => { const selU = USERS.filter((u) => st.pick.has(u.id)); selU.forEach((u) => d.members.push(u.id)); m.close(); toast(`Đã thêm ${selU.length} thành viên (${split(selU)}). Bấm Lưu để áp dụng.`, 'info'); rerender(); };
     draw();
   }
 
@@ -804,8 +804,8 @@
     if (t.closest('[data-nd-lock]') && S.form) { const d = S.form.d; d.st = d.st === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'; rerender(); return; }
     if (t.closest('[data-nd-full]') && S.form) { const d = S.form.d; d.full = !d.full; rerender(); return; }
     if ((b = t.closest('[data-nd-mod]')) && S.form && !b.disabled) { const d = S.form.d; const mid = b.dataset.ndMod; if (d.mods[mid] !== undefined) delete d.mods[mid]; else d.mods[mid] = []; rerender(); return; }
-    if ((b = t.closest('[data-nd-addmem]'))) { memberDialog(b.dataset.ndAddmem); return; }
-    if ((b = t.closest('[data-nd-mrm]'))) { const gid = location.hash.split('/')[3]; const u = byId(b.dataset.ndMrm); u.groups = u.groups.filter((x) => x !== gid); toast('Gỡ thành viên thành công'); rerender(); return; }
+    if (t.closest('[data-nd-addmem]') && S.form) { memberDialog(); return; }
+    if ((b = t.closest('[data-nd-mrm]')) && S.form) { const uid = +b.dataset.ndMrm; S.form.d.members = S.form.d.members.filter((x) => x !== uid); rerender(); return; }
     /* Lưu các form */
     if (t.closest('[data-nd-usave]') && S.form) {
       const d = S.form.d;
@@ -822,8 +822,11 @@
     if (t.closest('[data-nd-gsave]') && S.form) {
       const d = S.form.d; if (!need(d, [['code', 'Mã nhóm quyền'], ['name', 'Tên nhóm quyền']])) return;
       clean(d); d.upd = 'khangpt2'; d.time = NOW;
-      if (d.id == null) { d.id = 'g' + grpSeq++; GROUPS.push(d); toast('Thêm mới nhóm quyền thành công'); go('qlnd/nhom-quyen/' + d.id); return; }
-      Object.assign(grp(d.id), d); toast(`Cập nhật nhóm quyền thành công · áp dụng cho ${members(d.id).length} thành viên`);
+      const mem = d.members; delete d.members;
+      const isNewG = d.id == null;
+      if (isNewG) { d.id = 'g' + grpSeq++; GROUPS.push(d); } else Object.assign(grp(d.id), d);
+      USERS.forEach((u) => { const inG = mem.includes(u.id); const has = u.groups.includes(d.id); if (inG && !has) u.groups.push(d.id); if (!inG && has) u.groups = u.groups.filter((x) => x !== d.id); });
+      toast(`${isNewG ? 'Thêm mới' : 'Cập nhật'} nhóm quyền thành công · ${mem.length} thành viên`);
       go('qlnd/nhom-quyen'); return;
     }
     if (t.closest('[data-nd-tsave]') && S.form) {
