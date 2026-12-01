@@ -1,584 +1,833 @@
-/* Phân hệ Người dùng tập trung (IAM) — route #/iam/…, vào từ thẻ "Người dùng tập trung" ở Danh sách Phân hệ (#/ph/he-iam).
-   Đề xuất 01/12/2026: gộp menu Người dùng SSO + Người dùng hệ thống; thêm Nhóm quyền đa phân hệ để gán quyền một lần.
-   Hiện trạng khảo sát trên IAM dev (vht-iam-dev, 01/12/2026):
-   - SSO và Người dùng hệ thống cùng bảng users, phân biệt userType (SSO / INTERNAL / LDAP); hai menu cùng gọi POST /iam-be/api/v1/users/search,
-     khác tham số typeSearch=SSO hoặc typeSearch=INTERNAL&typeSearch=LDAP.
-   - Form SSO chỉ sửa Học hàm/Học vị (academicTitle) và Lĩnh vực (field); Người dùng hệ thống sửa toàn bộ, có đổi mật khẩu.
-   - Vai trò thuộc 1 module (6 module); vai trò của user chép từ cấu hình Chức danh theo đơn vị (title-management) khi lưu user.
-   - Hai cây đơn vị: units/all-tree?type=VHT (SSO) và type=INTERNAL (Quản lý đơn vị).
-   Dữ liệu mẫu, tên người hư cấu. Thay đổi giữ trong bộ nhớ trang (tải lại là về ban đầu). */
+/* Phân hệ Người dùng tập trung — route #/qlnd/…, vào từ thẻ "Người dùng tập trung" ở Danh sách Phân hệ (#/ph/he-iam).
+   Khuôn giao diện theo app dev (repo-web-iam, vht-iam-dev 01/12/2026): cây đơn vị trái + danh sách phải, cột STT / Thao tác,
+   mã là link đỏ gạch chân, trang form có Huỷ / Lưu góc phải, khối "Phân quyền theo …" = bảng Phân hệ (công tắc) × Vai trò (chọn nhiều) + Toàn quyền.
+   Đề xuất 01/12/2026:
+   - Gộp menu Người dùng SSO + Người dùng hệ thống thành Quản lý người dùng (2 loại tài khoản: SSO, Người dùng hệ thống).
+   - Thêm Quản lý nhóm quyền: gói vai trò của nhiều phân hệ, gán một lần cho nhiều người dùng (cả SSO và hệ thống).
+   Hiện trạng dev: users chung bảng (userType SSO / INTERNAL / LDAP — INTERNAL + LDAP hiển thị là "Người dùng hệ thống"); vai trò thuộc 1 phân hệ;
+   quyền của user lấy theo Chức danh của đơn vị (title-management) khi lưu; 2 cây đơn vị: type=VHT (SSO) và type=INTERNAL.
+   Dữ liệu mẫu, tên người hư cấu; thay đổi giữ trong bộ nhớ trang. */
 (function () {
   const D = window.D;
-  const { esc, icon, infoBtn, toast, vModal } = window.UI;
+  const { esc, icon, infoBtn, toast, vModal, vSelect } = window.UI;
   const ini = (n) => n.split(' ').slice(-2).map((w) => w[0]).join('').toUpperCase();
+  const norm = window.UI.norm || ((x) => String(x || '').toLowerCase());
+  const NOW = '01/12/2026 09:30';
 
-  /* ---------- Điểm chưa chốt của phân hệ ---------- */
+  /* ---------- Điểm chưa chốt ---------- */
   Object.assign(D.openPoints, {
     'P-IAM-01': { q: 'Giữ cơ chế quyền theo Chức danh song song với Nhóm quyền, hay chuyển hẳn sang Nhóm quyền?', src: 'IAM dev title-management; trao đổi 01/12/2026',
-      def: 'GIẢ LẬP — giữ song song: quyền hiệu lực = Nhóm quyền ∪ Chức danh ∪ Vai trò gán lẻ', scr: 'SCR-IAM-03' },
-    'P-IAM-02': { q: 'Thêm thành viên theo chức danh: chỉ thêm người đang giữ chức danh (một lần) hay tự động thêm người nhận chức danh sau này?', src: 'trao đổi 01/12/2026',
-      def: 'GIẢ LẬP — thêm một lần, người dùng rà lại trước khi lưu', scr: 'SCR-IAM-05' },
-    'P-IAM-03': { q: 'Mỗi phân hệ khai báo một "vai trò quản trị mặc định" để nhóm "Toàn bộ phân hệ" tự nhận khi có phân hệ mới?', src: 'trao đổi 01/12/2026',
-      def: 'GIẢ LẬP — vai trò đầu danh sách của phân hệ là vai trò quản trị mặc định', scr: 'SCR-IAM-05' },
-    'P-IAM-04': { q: 'Hai cây đơn vị (VHT từ SSO, INTERNAL tạo tay) có cần ánh xạ chức danh để cấu hình quyền một lần không?', src: 'IAM dev units/all-tree type=VHT, type=INTERNAL',
-      def: 'GIẢ LẬP — thêm theo đơn vị / chức danh tìm trên cả hai cây', scr: 'SCR-IAM-07' },
+      def: 'GIẢ LẬP — giữ song song: quyền hiệu lực = Nhóm quyền ∪ Chức danh ∪ Vai trò gán lẻ', scr: 'SCR-ND-03' },
+    'P-IAM-02': { q: 'Thêm thành viên nhóm quyền theo đơn vị / chức danh: thêm một lần hay tự động thêm người nhận chức danh sau này?', src: 'trao đổi 01/12/2026',
+      def: 'GIẢ LẬP — thêm một lần, người dùng rà lại trước khi lưu', scr: 'SCR-ND-07' },
+    'P-IAM-03': { q: 'Nhóm quyền bật "Toàn quyền": mỗi phân hệ cần một vai trò quản trị mặc định để nhóm tự nhận khi có phân hệ mới?', src: 'trao đổi 01/12/2026',
+      def: 'GIẢ LẬP — vai trò đầu danh sách của phân hệ là vai trò quản trị mặc định', scr: 'SCR-ND-07' },
+    'P-IAM-04': { q: 'Hai cây đơn vị (đồng bộ SSO và nội bộ) hiển thị chung một cây hay tách? Có ánh xạ chức danh giữa hai cây không?', src: 'IAM dev units/all-tree type=VHT, type=INTERNAL',
+      def: 'GIẢ LẬP — một cây, hai nhánh gốc: Viettel High Tech (đồng bộ SSO) và Đơn vị nội bộ', scr: 'SCR-ND-01' },
   });
 
   /* ---------- Dữ liệu mẫu ---------- */
   const MODULES = [
-    { id: 'IAM', name: 'Phân quyền & Xác thực', roles: ['Quản trị IAM', 'Quản lý người dùng', 'Xem nhật ký truy cập'] },
-    { id: 'CAT', name: 'Danh mục dùng chung', roles: ['Quản trị danh mục', 'Cập nhật danh mục', 'Xem danh mục'] },
-    { id: 'LOG', name: 'Quản lý log hệ thống', roles: ['Quản trị log', 'Xem log'] },
-    { id: 'BPM', name: 'Quản trị quy trình', roles: ['Quản trị quy trình', 'Thiết kế quy trình', 'Xem giám sát tiến trình'] },
-    { id: 'HR', name: 'Quản lý nhân công', roles: ['Toàn quyền nhân công', 'Cán bộ nhân sự', 'Xem bảng lương'] },
-    { id: 'DTMS', name: 'Đầu tư mua sắm', roles: ['Toàn quyền ĐTMS', 'Chuyên viên mua sắm', 'Kiểm soát nội bộ (chỉ xem)'] },
-    { id: 'QLSX', name: 'Quản lý sản xuất', roles: ['Quản trị QLSX', 'Quản lý sản xuất', 'Kế hoạch sản xuất', 'Xem báo cáo sản xuất'] },
+    { id: 'LOG', name: 'Quản lý log hệ thống' },
+    { id: 'IAM', name: 'Phân quyền & Xác thực' },
+    { id: 'CAT', name: 'Danh mục dùng chung' },
+    { id: 'BPM', name: 'Quản trị quy trình' },
+    { id: 'HR', name: 'Quản lý nhân công' },
+    { id: 'DTMS', name: 'Đầu tư mua sắm' },
+    { id: 'QLSX', name: 'Quản lý sản xuất' },
   ];
+  /* Chức năng của từng phân hệ (khối Phân quyền người dùng trong form vai trò). */
+  const FEATURES = {
+    LOG: [['Nhật ký hệ thống', ['Xem', 'Xuất']]],
+    IAM: [['Người dùng', ['Xem', 'Thêm', 'Sửa', 'Xoá']], ['Vai trò', ['Xem', 'Thêm', 'Sửa', 'Xoá']], ['Đơn vị', ['Xem', 'Thêm', 'Sửa', 'Xoá']]],
+    CAT: [['Danh mục', ['Xem', 'Thêm', 'Sửa', 'Xoá']], ['Biểu mẫu e-form', ['Xem', 'Thiết kế']]],
+    BPM: [['Quy trình', ['Xem', 'Thêm', 'Sửa', 'Kích hoạt']], ['Giám sát tiến trình', ['Xem']]],
+    HR: [['Nhân sự', ['Xem', 'Sửa']], ['Bảng lương', ['Xem', 'Duyệt']]],
+    DTMS: [['Đề xuất mua sắm', ['Xem', 'Lập', 'Duyệt']], ['Gói thầu', ['Xem', 'Lập']], ['Hợp đồng', ['Xem', 'Lập']]],
+    QLSX: [['Dự án sản xuất', ['Xem', 'Thêm', 'Sửa']], ['Kế hoạch sản xuất', ['Xem', 'Lập', 'Duyệt']], ['Báo cáo sản xuất', ['Xem', 'Xuất']]],
+  };
+  const R = (id, code, name, mod, perms) => ({ id, code, name, mod, perms: perms || [], upd: 'system' });
+  const ROLES = [
+    R('r1', 'LOG_ADMIN', 'Quản trị log', 'LOG', ['Nhật ký hệ thống:Xem', 'Nhật ký hệ thống:Xuất']),
+    R('r2', 'LOG_VIEW', 'Xem log', 'LOG', ['Nhật ký hệ thống:Xem']),
+    R('r3', 'IAM_ADMIN', 'Quản trị người dùng tập trung', 'IAM'),
+    R('r4', 'IAM_USER', 'Quản lý người dùng', 'IAM', ['Người dùng:Xem', 'Người dùng:Thêm', 'Người dùng:Sửa']),
+    R('r5', 'CAT_ADMIN', 'Quản trị danh mục', 'CAT'),
+    R('r6', 'CAT_VIEW', 'Xem danh mục', 'CAT', ['Danh mục:Xem']),
+    R('r7', 'BPM_ADMIN', 'Quản trị quy trình', 'BPM'),
+    R('r8', 'BPM_MON', 'Xem giám sát tiến trình', 'BPM', ['Giám sát tiến trình:Xem']),
+    R('r9', 'HRT_FULL', 'Full quyền Chi phí nhân công', 'HR'),
+    R('r10', 'HR_LUONG', 'Xem bảng lương', 'HR', ['Bảng lương:Xem']),
+    R('r11', 'DTMS_FULL', 'Toàn quyền Đầu tư mua sắm', 'DTMS'),
+    R('r12', 'DTMS_CV', 'Chuyên viên mua sắm', 'DTMS', ['Đề xuất mua sắm:Xem', 'Đề xuất mua sắm:Lập', 'Gói thầu:Xem', 'Gói thầu:Lập']),
+    R('r13', 'DTMS_KSNB', 'Kiểm soát nội bộ (chỉ xem)', 'DTMS', ['Đề xuất mua sắm:Xem', 'Gói thầu:Xem', 'Hợp đồng:Xem']),
+    R('r14', 'QLSX_ADMIN', 'Quản trị Quản lý sản xuất', 'QLSX'),
+    R('r15', 'QLSX_QL', 'Quản lý sản xuất', 'QLSX', ['Dự án sản xuất:Xem', 'Dự án sản xuất:Thêm', 'Dự án sản xuất:Sửa', 'Kế hoạch sản xuất:Xem', 'Kế hoạch sản xuất:Duyệt']),
+    R('r16', 'QLSX_KH', 'Kế hoạch sản xuất', 'QLSX', ['Kế hoạch sản xuất:Xem', 'Kế hoạch sản xuất:Lập']),
+    R('r17', 'QLSX_BC', 'Xem báo cáo sản xuất', 'QLSX', ['Báo cáo sản xuất:Xem', 'Báo cáo sản xuất:Xuất']),
+  ];
+  ROLES.forEach((r) => { if (!r.perms.length) r.perms = FEATURES[r.mod].flatMap(([f, acts]) => acts.map((a) => f + ':' + a)); });
+  let roleSeq = 100;
+  const role = (id) => ROLES.find((r) => r.id === id);
   const modName = (id) => (MODULES.find((m) => m.id === id) || {}).name || id;
-  const TYPE = { SSO: { l: 'SSO', c: 'blue' }, INTERNAL: { l: 'Nội bộ', c: 'red' }, LDAP: { l: 'LDAP', c: 'amber' } };
-  const COUNTS = { SSO: 2401, INTERNAL: 279, LDAP: 7 };
+  const adminRole = (mid) => ROLES.find((r) => r.mod === mid);
+
+  /* Cây đơn vị: nhánh đồng bộ SSO (VHT) và nhánh nội bộ (đơn vị của người dùng hệ thống). */
+  const UNITS = [
+    { id: 'VHT', name: 'Viettel High Tech', src: 'SSO', parent: null },
+    { id: 'BGD', name: 'Ban Giám đốc', parent: 'VHT' },
+    { id: 'M1', name: 'Nhà máy M1', parent: 'VHT' }, { id: 'M1-GD', name: 'Ban Giám đốc nhà máy M1', parent: 'M1' }, { id: 'M1-LR', name: 'Phân xưởng lắp ráp', parent: 'M1' },
+    { id: 'M2', name: 'Nhà máy M2', parent: 'VHT' }, { id: 'M2-GD', name: 'Ban Giám đốc nhà máy M2', parent: 'M2' }, { id: 'M2-CK', name: 'Phân xưởng cơ khí', parent: 'M2' },
+    { id: 'KHSX', name: 'Phòng Kế hoạch sản xuất', parent: 'VHT' },
+    { id: 'DTMS', name: 'Phòng Đầu tư mua sắm', parent: 'VHT' },
+    { id: 'KSNB', name: 'Ban Kiểm soát nội bộ', parent: 'VHT' },
+    { id: 'CNTT', name: 'Ban Công nghệ thông tin', parent: 'VHT' },
+    { id: 'NB', name: 'Đơn vị nội bộ', src: 'INTERNAL', parent: null },
+    { id: 'NB-VH', name: 'Trung tâm vận hành hệ thống', parent: 'NB' },
+    { id: 'NB-X2', name: 'Xưởng lắp ráp X2', parent: 'NB' }, { id: 'NB-X2-TK', name: 'Tổ thống kê', parent: 'NB-X2' },
+    { id: 'NB-DT', name: 'Đối tác triển khai', parent: 'NB' },
+  ];
+  let unitSeq = 1;
+  const unit = (id) => UNITS.find((u) => u.id === id);
+  const kids = (id) => UNITS.filter((u) => u.parent === id);
+  const desc = (id) => [id].concat(kids(id).flatMap((k) => desc(k.id)));
+  const unitPath = (id) => { const p = []; let u = unit(id); while (u && u.parent) { p.unshift(u.name); u = unit(u.parent); } return p.join(' · '); };
+  const rootOf = (id) => { let u = unit(id); while (u && u.parent) u = unit(u.parent); return u ? u.id : null; };
 
   const GROUPS = [
-    { id: 'NQ-001', name: 'Quản trị hệ thống', desc: 'Toàn quyền quản trị mọi phân hệ', all: true, map: {}, upd: '28/11/2026' },
-    { id: 'NQ-002', name: 'QL sản xuất', desc: 'Cán bộ quản lý sản xuất các nhà máy', all: false,
-      map: { QLSX: ['Quản lý sản xuất', 'Kế hoạch sản xuất'], CAT: ['Xem danh mục'], DTMS: ['Kiểm soát nội bộ (chỉ xem)'], BPM: ['Xem giám sát tiến trình'] }, upd: '30/11/2026' },
-    { id: 'NQ-003', name: 'Chuyên viên mua sắm', desc: 'Thực hiện gói mua sắm, tra cứu danh mục', all: false,
-      map: { DTMS: ['Chuyên viên mua sắm'], CAT: ['Xem danh mục'] }, upd: '20/11/2026' },
-    { id: 'NQ-004', name: 'Kiểm soát nội bộ', desc: 'Xem dữ liệu các phân hệ phục vụ kiểm soát', all: false,
-      map: { DTMS: ['Kiểm soát nội bộ (chỉ xem)'], QLSX: ['Xem báo cáo sản xuất'], LOG: ['Xem log'], HR: ['Xem bảng lương'] }, upd: '15/11/2026' },
+    { id: 'g1', code: 'NQ_QTHT', name: 'Quản trị hệ thống', desc: 'Toàn quyền quản trị mọi phân hệ', full: true, mods: {}, upd: 'system', time: '28/11/2026 15:10' },
+    { id: 'g2', code: 'NQ_QLSX', name: 'QL sản xuất', desc: 'Cán bộ quản lý sản xuất các nhà máy', full: false,
+      mods: { QLSX: ['r15', 'r16'], CAT: ['r6'], DTMS: ['r13'], BPM: ['r8'] }, upd: 'khangpt2', time: '30/11/2026 10:02' },
+    { id: 'g3', code: 'NQ_CVMS', name: 'Chuyên viên mua sắm', desc: 'Thực hiện gói mua sắm, tra cứu danh mục', full: false, mods: { DTMS: ['r12'], CAT: ['r6'] }, upd: 'khangpt2', time: '20/11/2026 08:45' },
+    { id: 'g4', code: 'NQ_KSNB', name: 'Kiểm soát nội bộ', desc: 'Xem dữ liệu các phân hệ phục vụ kiểm soát', full: false,
+      mods: { DTMS: ['r13'], QLSX: ['r17'], LOG: ['r2'], HR: ['r10'] }, upd: 'system', time: '15/11/2026 14:20' },
   ];
-  const adminMap = () => Object.fromEntries(MODULES.map((m) => [m.id, [m.roles[0]]]));
-  GROUPS[0].map = adminMap();
-
-  const USERS = [
-    { id: 1, code: '490112', name: 'Nguyễn Văn Hùng', user: 'hungnv12', type: 'SSO', email: 'hungnv12@vht.example', phone: '0912 000 678', dept: 'Nhà máy M1 · Ban Giám đốc', pos: 'Giám đốc nhà máy', st: 'ACTIVE', groups: ['NQ-002'], direct: {}, rank: '', field: 'Cơ khí chế tạo', dob: '12/04/1978', sex: 'Nam' },
-    { id: 2, code: '490387', name: 'Trần Thị Mai Anh', user: 'anhttm8', type: 'SSO', email: 'anhttm8@vht.example', phone: '0983 000 104', dept: 'Phòng Kế hoạch sản xuất', pos: 'Trưởng phòng', st: 'ACTIVE', groups: ['NQ-002'], direct: { HR: ['Xem bảng lương'] }, rank: 'Thạc sĩ', field: 'Quản lý sản xuất', dob: '03/09/1985', sex: 'Nữ' },
-    { id: 3, code: '491005', name: 'Lê Quang Huy', user: 'huylq3', type: 'SSO', email: 'huylq3@vht.example', phone: '0868 000 221', dept: 'Phòng Kế hoạch sản xuất', pos: 'Kỹ sư kế hoạch', st: 'ACTIVE', groups: [], direct: {}, rank: '', field: '', dob: '21/11/1994', sex: 'Nam' },
-    { id: 4, code: 'ADM001', name: 'Quản trị viên hệ thống', user: 'admin.vht', type: 'INTERNAL', email: 'admin@vht.example', phone: '', dept: 'Ban Công nghệ thông tin', pos: 'Quản trị hệ thống', st: 'ACTIVE', groups: ['NQ-001'], direct: {}, rank: '', field: '', dob: '', sex: '' },
-    { id: 5, code: 'SX0021', name: 'Phạm Minh Tuấn', user: 'tuanpm.sx', type: 'INTERNAL', email: 'tuanpm.sx@vht.example', phone: '0934 000 012', dept: 'Xưởng lắp ráp X2', pos: 'Quản đốc', st: 'ACTIVE', groups: ['NQ-002'], direct: {}, rank: '', field: '', dob: '02/02/1982', sex: 'Nam' },
-    { id: 6, code: 'SX0034', name: 'Đỗ Thu Hà', user: 'hadt.sx', type: 'INTERNAL', email: 'hadt.sx@vht.example', phone: '0977 000 455', dept: 'Xưởng lắp ráp X2', pos: 'Thống kê sản xuất', st: 'ACTIVE', groups: [], direct: { QLSX: ['Xem báo cáo sản xuất'] }, rank: '', field: '', dob: '18/07/1990', sex: 'Nữ' },
-    { id: 7, code: '492230', name: 'Vũ Đức Long', user: 'longvd2', type: 'SSO', email: 'longvd2@vht.example', phone: '0396 000 870', dept: 'Phòng Đầu tư mua sắm', pos: 'Chuyên viên mua sắm', st: 'ACTIVE', groups: ['NQ-003'], direct: {}, rank: '', field: '', dob: '09/05/1991', sex: 'Nam' },
-    { id: 8, code: 'LD0101', name: 'Hoàng Anh Đức', user: 'ducha.ldap', type: 'LDAP', email: 'ducha@vht.example', phone: '', dept: 'Ban Kiểm soát nội bộ', pos: 'Kiểm soát viên', st: 'ACTIVE', groups: ['NQ-004'], direct: {}, rank: '', field: '', dob: '', sex: 'Nam' },
-    { id: 9, code: '493118', name: 'Bùi Thanh Tâm', user: 'tambt5', type: 'SSO', email: 'tambt5@vht.example', phone: '0901 000 660', dept: 'Ban Công nghệ thông tin', pos: 'Kỹ sư hệ thống', st: 'ACTIVE', groups: ['NQ-001'], direct: {}, rank: '', field: 'Công nghệ thông tin', dob: '27/01/1989', sex: 'Nam' },
-    { id: 10, code: 'SX0050', name: 'Ngô Văn Khải', user: 'khainv.sx', type: 'INTERNAL', email: 'khainv.sx@vht.example', phone: '0915 000 908', dept: 'Nhà máy M2 · Phân xưởng cơ khí', pos: 'Quản đốc', st: 'INACTIVE', groups: [], direct: {}, rank: '', field: '', dob: '', sex: 'Nam' },
-    { id: 11, code: '494402', name: 'Đặng Thị Lan Phương', user: 'phuongdtl7', type: 'SSO', email: 'phuongdtl7@vht.example', phone: '0838 000 117', dept: 'Nhà máy M2 · Ban Giám đốc', pos: 'Giám đốc nhà máy', st: 'ACTIVE', groups: [], direct: {}, rank: 'Tiến sĩ', field: 'Điện tử', dob: '14/08/1980', sex: 'Nữ' },
-    { id: 12, code: '495013', name: 'Phan Văn Nam', user: 'nampv4', type: 'SSO', email: 'nampv4@vht.example', phone: '0868 000 331', dept: 'Phòng Đầu tư mua sắm', pos: 'Trưởng phòng', st: 'ACTIVE', groups: ['NQ-003', 'NQ-004'], direct: {}, rank: '', field: '', dob: '30/12/1983', sex: 'Nam' },
-  ];
-  /* Vai trò cấu hình theo Chức danh (Quản lý đơn vị → Chức danh), áp cho user mang chức danh đó. */
-  const TITLE_ROLES = { 'Giám đốc nhà máy': { QLSX: ['Xem báo cáo sản xuất'] }, 'Trưởng phòng': { CAT: ['Xem danh mục'] } };
-
-  /* ---------- Trạng thái màn ---------- */
-  const S = { type: 'ALL', kw: '', kwInput: '', grpF: '', sel: new Set(), page: 1, size: 10, psOpen: false, uTab: 'info', gTab: 'cfg', draft: null };
-  const byId = (id) => USERS.find((u) => String(u.id) === String(id));
+  let grpSeq = GROUPS.length + 1;
   const grp = (id) => GROUPS.find((g) => g.id === id);
+  const grpMods = (g) => (g.full ? MODULES.map((m) => m.id) : Object.keys(g.mods).filter((k) => (g.mods[k] || []).length));
+  const grpRoles = (g, mid) => (g.full ? [adminRole(mid).id] : g.mods[mid] || []);
+
+  const TITLES = [
+    { id: 't1', code: 'GD_NM', name: 'Giám đốc nhà máy', unit: 'M1-GD', groups: ['g2'], full: false, mods: { QLSX: ['r17'] }, upd: 'khangpt2', time: '25/11/2026 09:00' },
+    { id: 't2', code: 'GD_NM2', name: 'Giám đốc nhà máy', unit: 'M2-GD', groups: ['g2'], full: false, mods: { QLSX: ['r17'] }, upd: 'khangpt2', time: '25/11/2026 09:05' },
+    { id: 't3', code: 'TP_KHSX', name: 'Trưởng phòng', unit: 'KHSX', groups: ['g2'], full: false, mods: {}, upd: 'system', time: '20/11/2026 10:00' },
+    { id: 't4', code: 'KS_KH', name: 'Kỹ sư kế hoạch', unit: 'KHSX', groups: [], full: false, mods: { QLSX: ['r16'] }, upd: 'system', time: '20/11/2026 10:00' },
+    { id: 't5', code: 'CV_MS', name: 'Chuyên viên mua sắm', unit: 'DTMS', groups: ['g3'], full: false, mods: {}, upd: 'system', time: '18/11/2026 16:30' },
+    { id: 't6', code: 'TP_MS', name: 'Trưởng phòng', unit: 'DTMS', groups: ['g3'], full: false, mods: { CAT: ['r6'] }, upd: 'system', time: '18/11/2026 16:30' },
+    { id: 't7', code: 'KSV', name: 'Kiểm soát viên', unit: 'KSNB', groups: ['g4'], full: false, mods: {}, upd: 'system', time: '15/11/2026 11:00' },
+    { id: 't8', code: 'KS_HT', name: 'Kỹ sư hệ thống', unit: 'CNTT', groups: [], full: false, mods: { LOG: ['r2'] }, upd: 'system', time: '15/11/2026 11:00' },
+    { id: 't9', code: 'QTHT', name: 'Quản trị hệ thống', unit: 'NB-VH', groups: ['g1'], full: false, mods: {}, upd: 'system', time: '10/11/2026 08:00' },
+    { id: 't10', code: 'QD', name: 'Quản đốc', unit: 'NB-X2', groups: [], full: false, mods: { QLSX: ['r16'] }, upd: 'system', time: '10/11/2026 08:00' },
+    { id: 't11', code: 'TKSX', name: 'Thống kê sản xuất', unit: 'NB-X2-TK', groups: [], full: false, mods: { QLSX: ['r17'] }, upd: 'system', time: '10/11/2026 08:00' },
+    { id: 't12', code: 'QD_CK', name: 'Quản đốc', unit: 'M2-CK', groups: [], full: false, mods: { QLSX: ['r16'] }, upd: 'system', time: '10/11/2026 08:00' },
+  ];
+  let titleSeq = TITLES.length + 1;
+  const title = (id) => TITLES.find((t) => t.id === id);
+
+  const U = (o) => Object.assign({ groups: [], direct: {}, st: 'ACTIVE', rank: '', degree: '', sci: '', field: '', dob: '', sex: '' }, o);
+  const USERS = [
+    U({ id: 1, code: '490112', name: 'Nguyễn Văn Hùng', user: 'hungnv12', type: 'SSO', email: 'hungnv12@vht.example', phone: '0912000678', unit: 'M1-GD', title: 't1', sex: 'Nam', field: 'Cơ khí chế tạo' }),
+    U({ id: 2, code: '490387', name: 'Trần Thị Mai Anh', user: 'anhttm8', type: 'SSO', email: 'anhttm8@vht.example', phone: '0983000104', unit: 'KHSX', title: 't3', sex: 'Nữ', degree: 'Thạc sĩ', direct: { HR: ['r10'] } }),
+    U({ id: 3, code: '491005', name: 'Lê Quang Huy', user: 'huylq3', type: 'SSO', email: 'huylq3@vht.example', phone: '0868000221', unit: 'KHSX', title: 't4', sex: 'Nam' }),
+    U({ id: 4, code: 'ADM001', name: 'Quản trị viên hệ thống', user: 'admin.vht', type: 'SYSTEM', email: 'admin@vht.example', phone: '0900000001', unit: 'NB-VH', title: 't9', groups: ['g1'] }),
+    U({ id: 5, code: 'SX0021', name: 'Phạm Minh Tuấn', user: 'tuanpm.sx', type: 'SYSTEM', email: 'tuanpm.sx@vht.example', phone: '0934000012', unit: 'NB-X2', title: 't10', groups: ['g2'], sex: 'Nam' }),
+    U({ id: 6, code: 'SX0034', name: 'Đỗ Thu Hà', user: 'hadt.sx', type: 'SYSTEM', email: 'hadt.sx@vht.example', phone: '0977000455', unit: 'NB-X2-TK', title: 't11', sex: 'Nữ' }),
+    U({ id: 7, code: '492230', name: 'Vũ Đức Long', user: 'longvd2', type: 'SSO', email: 'longvd2@vht.example', phone: '0396000870', unit: 'DTMS', title: 't5', sex: 'Nam' }),
+    U({ id: 8, code: 'LD0101', name: 'Hoàng Anh Đức', user: 'ducha', type: 'SYSTEM', email: 'ducha@vht.example', phone: '0911000222', unit: 'NB-DT', title: null, groups: ['g4'], sex: 'Nam' }),
+    U({ id: 9, code: '493118', name: 'Bùi Thanh Tâm', user: 'tambt5', type: 'SSO', email: 'tambt5@vht.example', phone: '0901000660', unit: 'CNTT', title: 't8', groups: ['g1'], field: 'Công nghệ thông tin' }),
+    U({ id: 10, code: 'SX0050', name: 'Ngô Văn Khải', user: 'khainv.sx', type: 'SYSTEM', email: 'khainv.sx@vht.example', phone: '0915000908', unit: 'NB-X2', title: 't10', st: 'INACTIVE', sex: 'Nam' }),
+    U({ id: 11, code: '494402', name: 'Đặng Thị Lan Phương', user: 'phuongdtl7', type: 'SSO', email: 'phuongdtl7@vht.example', phone: '0838000117', unit: 'M2-GD', title: 't2', sex: 'Nữ', degree: 'Tiến sĩ', field: 'Điện tử' }),
+    U({ id: 12, code: '495013', name: 'Phan Văn Nam', user: 'nampv4', type: 'SSO', email: 'nampv4@vht.example', phone: '0868000331', unit: 'DTMS', title: 't6', groups: ['g4'], sex: 'Nam' }),
+    U({ id: 13, code: '495870', name: 'Trịnh Văn Sơn', user: 'sontv9', type: 'SSO', email: 'sontv9@vht.example', phone: '0977000880', unit: 'KSNB', title: 't7', sex: 'Nam' }),
+    U({ id: 14, code: '496031', name: 'Mai Thị Thu Trang', user: 'trangmtt', type: 'SSO', email: 'trangmtt@vht.example', phone: '0989000431', unit: 'M2-CK', title: 't12', sex: 'Nữ' }),
+  ];
+  let userSeq = 100;
+  const byId = (id) => USERS.find((u) => String(u.id) === String(id));
+  const TYPE = { SSO: 'SSO', SYSTEM: 'Người dùng hệ thống' };
+  const COUNTS = { SSO: 2401, SYSTEM: 286 };
+  const typeTag = (t) => `<span class="tag ${t === 'SSO' ? 'blue' : ''}">${TYPE[t]}</span>`;
+  const split = (list) => { const s = list.filter((u) => u.type === 'SSO').length; const h = list.length - s; return [s ? `${s} SSO` : '', h ? `${h} hệ thống` : ''].filter(Boolean).join(' · ') || '0'; };
   const members = (gid) => USERS.filter((u) => u.groups.includes(gid));
-  const grpMods = (g) => (g.all ? MODULES.map((m) => m.id) : Object.keys(g.map).filter((k) => (g.map[k] || []).length));
-  const typeTag = (t) => `<span class="tag ${TYPE[t].c}">${TYPE[t].l}</span>`;
-  const stTag = (s) => (s === 'ACTIVE' ? '<span class="tag green"><span class="dot"></span>Hoạt động</span>' : '<span class="tag"><span class="dot"></span>Đã khoá</span>');
-  const split = (list) => {
-    const c = { SSO: 0, INTERNAL: 0, LDAP: 0 };
-    list.forEach((u) => { c[u.type] += 1; });
-    return Object.keys(c).filter((k) => c[k]).map((k) => `${c[k]} ${TYPE[k].l}`).join(' · ') || '0';
-  };
   const rerender = () => window.App.render();
   const go = (h) => { location.hash = '#/' + h; };
 
-  /* ---------- Giao diện riêng của phân hệ (bổ sung app.css, tiền tố iam-) ---------- */
-  if (!document.getElementById('iam-css')) {
+  /* ---------- Trạng thái ---------- */
+  const S = {
+    u: { type: 'ALL', kw: '', kwIn: '', units: new Set(), open: new Set(['VHT', 'NB', 'M1', 'M2']), sel: new Set(), page: 1, size: 10, psOpen: false },
+    r: { kw: '', kwIn: '', mod: null, page: 1, size: 10, psOpen: false },
+    g: { kw: '', kwIn: '', page: 1, size: 10, psOpen: false },
+    t: { unit: 'KHSX', open: new Set(['VHT', 'NB', 'M1', 'M2', 'NB-X2']), kw: '', kwIn: '', page: 1, size: 10, psOpen: false },
+    form: null,
+  };
+
+  /* ---------- CSS bổ sung (khuôn dev: cây đơn vị, ô chỉ đọc xám, khối phân quyền) ---------- */
+  if (!document.getElementById('qlnd-css')) {
     const st = document.createElement('style');
-    st.id = 'iam-css';
+    st.id = 'qlnd-css';
     st.textContent = `
-.iam-filter{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.iam-filter .sp{flex:1}
-.iam-filter .vsearch{width:300px;max-width:100%}
-.iam-bulk{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:#FFF0F3;border:1px solid #F6B3C0}
-.iam-bulk b{color:#C40026}
-.iam-who{display:flex;align-items:center;gap:10px;min-width:220px}
-.iam-av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:12px;font-weight:600;background:#F0F1F2;color:#344054}
-.iam-who .nm{font-weight:600;color:#EE0033;cursor:pointer;background:none;border:0;padding:0;text-align:left;font:inherit;font-weight:600}
-.iam-who .nm:hover{text-decoration:underline}
-.iam-who .sub{font-size:12px;color:#667085}
-.iam-chips{display:flex;flex-wrap:wrap;gap:4px}
-.iam-chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:500;background:#FFF0F3;color:#C40026;white-space:nowrap}
-.iam-chip.g{background:#F2F4F7;color:#344054}
-.iam-chip button{border:0;background:none;color:inherit;padding:0;cursor:pointer;display:inline-flex}
-.iam-chip button svg{width:12px;height:12px}
-.iam-muted{color:#667085;font-size:12px}
-.vtable tr.iam-sel td{background:#FFF7F9}
-.iam-cb{width:16px;height:16px;accent-color:#EE0033;cursor:pointer}
-.iam-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
-.iam-grid .full{grid-column:1/-1}
-.iam-lock{font-size:11px;font-weight:600;border-radius:6px;padding:0 6px;background:#EEF3FF;color:#1D4ED8;margin-left:6px}
-.iam-new{font-size:11px;font-weight:600;border-radius:6px;padding:0 6px;background:#FFF0F3;color:#C40026;margin-left:6px}
-.vctl[readonly]{background:#F5F5F7;color:#667085}
-.iam-note{display:flex;gap:8px;align-items:flex-start;border-radius:12px;padding:10px 14px;font-size:13px;background:#EEF3FF;color:#1D4ED8}
-.iam-note.warn{background:#FFF4E0;color:#B54708}
-.iam-sec{font-size:16px;font-weight:600;margin:0}
-.iam-src{font-size:11px;border-radius:6px;padding:1px 6px;white-space:nowrap;background:#FFF0F3;color:#C40026}
-.iam-src.c{background:#E6F7EC;color:#067647}
-.iam-src.d{background:#F2F4F7;color:#475467}
-.iam-mx{border:1px solid #E2E2E5;border-radius:12px;overflow:hidden}
-.iam-mx-r{display:grid;grid-template-columns:28px minmax(180px,240px) 1fr;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid #E2E2E5}
-.iam-mx-r:last-child{border-bottom:0}
-.iam-mx-r.all{background:#FAFAFB}
-.iam-mx-r.off .iam-rl{opacity:.4;pointer-events:none}
-.iam-mx-r b{display:block}
-.iam-rl{display:flex;flex-wrap:wrap;gap:6px}
-.iam-rb{border:1px solid #D0D5DD;background:#fff;border-radius:14px;padding:3px 12px;font-size:13px;cursor:pointer}
-.iam-rb.on{border-color:#EE0033;background:#FFF0F3;color:#C40026;font-weight:600}
-.iam-rb:disabled{cursor:not-allowed}
-.iam-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.iam-kpi{background:#fff;border-radius:16px;padding:16px}
-.iam-kpi .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
-.iam-kpi .l{font-size:13px;color:#667085}
-.iam-pick{max-height:320px;overflow:auto;border:1px solid #E2E2E5;border-radius:12px}
-.iam-pick label{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #E2E2E5;cursor:pointer}
-.iam-pick label:last-child{border-bottom:0}
-.iam-pick .f{flex:1;min-width:0}
-.iam-opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid #E2E2E5;cursor:pointer}
-.iam-opt:last-child{border-bottom:0}
-.iam-opt .f{flex:1;min-width:0}
-@media (max-width:900px){.iam-grid{grid-template-columns:minmax(0,1fr)}.iam-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.iam-mx-r{grid-template-columns:28px minmax(0,1fr)}.iam-mx-r .iam-rl{grid-column:1/-1}}`;
+.nd-split{display:grid;grid-template-columns:305px minmax(0,1fr);gap:20px;align-items:start}
+.nd-tree{background:#fff;border-radius:16px;padding:16px 8px 16px 16px;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 150px);min-width:0}
+.nd-tree-h{display:flex;align-items:center;justify-content:space-between;padding-right:8px;min-height:28px}
+.nd-tree-h h2{margin:0;font-size:16px;font-weight:600;line-height:24px}
+.nd-tree-b{overflow:auto;padding-right:6px}
+.nd-tn{display:flex;align-items:center;gap:6px;min-height:34px;border-radius:8px;padding-right:4px}
+.nd-tn:hover{background:#F6F7F9}
+.nd-tn.on{background:#FFF0F3}
+.nd-tn.on .nd-tl{color:#EE0033;font-weight:600}
+.nd-tg{width:20px;height:20px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer;color:#1A1C1E;flex:none}
+.nd-tg svg{width:16px;height:16px;transition:transform .15s;transform:rotate(-90deg)}
+.nd-tg.open svg{transform:none}
+.nd-tg.leaf{visibility:hidden}
+.nd-tl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;font-size:14px;line-height:21px}
+.nd-root .nd-tl{font-weight:600}
+.nd-src{font-size:11px;color:#76777A;font-weight:400;margin-left:4px}
+.nd-cb{width:16px;height:16px;accent-color:#EE0033;cursor:pointer;flex:none;margin:0}
+.nd-kb{border:0;background:none;width:24px;height:24px;border-radius:6px;cursor:pointer;color:#5D5E61;font-size:18px;line-height:1;flex:none}
+.nd-kb:hover{background:#EDEEF0}
+.nd-plus{border:0;background:none;width:28px;height:28px;border-radius:8px;cursor:pointer;display:grid;place-items:center;color:#1A1C1E}
+.nd-plus:hover{background:#F0F1F2}
+.nd-plus svg{width:20px;height:20px}
+.nd-menu{position:fixed;z-index:300;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(16,24,40,.16);padding:6px;min-width:180px}
+.nd-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 12px;border-radius:8px;cursor:pointer;font:inherit}
+.nd-menu button:hover{background:#F6F7F9}
+.nd-menu button.del{color:#D92D20}
+.nd-card{background:#fff;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.nd-card-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.nd-card-h h2{margin:0;font-size:16px;font-weight:600;line-height:24px;flex:1;min-width:160px}
+.nd-card-h .vsearch{width:300px;max-width:100%}
+.nd-segs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.nd-seg{height:32px;padding:0 14px;border-radius:999px;border:1px solid #C6C6C9;background:#fff;cursor:pointer;font:inherit;font-size:13px;color:#454749}
+.nd-seg.on{border-color:#EE0033;background:#FFF0F3;color:#EE0033;font-weight:500}
+.nd-seg .n{color:#76777A;margin-left:4px;font-variant-numeric:tabular-nums}
+.nd-seg.on .n{color:#EE0033}
+.nd-bulk{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:8px 12px;border-radius:12px;background:#FFF0F3}
+.nd-bulk b{color:#EE0033}
+.nd-name{display:flex;align-items:center;gap:10px;min-width:200px}
+.nd-av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:12px;font-weight:600;background:#FFE4EA;color:#EE0033}
+.nd-av.lg{width:120px;height:120px;font-size:28px}
+.nd-code{color:#EE0033;text-decoration:underline;cursor:pointer;background:none;border:0;padding:0;font:inherit}
+.nd-acts{display:flex;align-items:center;justify-content:center;gap:4px}
+.nd-ic{border:0;background:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;cursor:pointer;color:#1A1C1E}
+.nd-ic:hover{background:#F0F1F2}
+.nd-ic svg{width:20px;height:20px}
+.nd-ic.del{color:#EE0033}
+.nd-ic:disabled{opacity:.3;cursor:not-allowed}
+.nd-sep{width:1px;height:16px;background:#E2E2E5}
+.nd-chips{display:flex;flex-wrap:wrap;gap:4px}
+.nd-chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:500;background:#FFF0F3;color:#C40026;white-space:nowrap}
+.nd-chip.g{background:#F2F4F7;color:#344054}
+.nd-muted{color:#76777A;font-size:12px}
+.vtable tr.nd-sel td{background:#FFF7F9}
+.nd-fh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.nd-fh h1{margin:0;flex:1;font-size:24px;font-weight:600;line-height:32px;min-width:200px;display:flex;align-items:center;gap:8px}
+.nd-back{width:36px;height:36px;border-radius:50%;border:1px solid #1A1C1E;background:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.nd-back svg{width:18px;height:18px}
+.nd-form{background:#fff;border-radius:16px;padding:16px 16px 20px;display:flex;flex-direction:column;gap:16px}
+.nd-form h2{margin:0;font-size:18px;font-weight:600;line-height:26px}
+.nd-g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.nd-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.nd-uhead{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:start}
+.nd-f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.nd-f label{font-size:13px;font-weight:500;line-height:20px;color:#1A1C1E}
+.nd-f label .req{color:#EE0033;margin-left:2px}
+.nd-in{height:36px;border:1px solid #C6C6C9;border-radius:12px;padding:0 10px;font:inherit;font-size:14px;color:#1A1C1E;background:#fff;min-width:0;width:100%;box-sizing:border-box}
+.nd-in:focus{outline:none;border-color:#EE0033}
+.nd-in[readonly],.nd-in:disabled{background:#E2E2E5;border-color:#E2E2E5;color:#454749}
+.nd-perm{background:#FAFAFB;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.nd-perm-h{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.nd-perm-h .t{flex:1;min-width:200px}
+.nd-perm-h b{display:block;font-size:15px;font-weight:600;line-height:22px}
+.nd-perm-h span.s{font-size:13px;color:#76777A}
+.nd-tog{display:flex;align-items:center;gap:8px;font-size:14px}
+.nd-pt{border:1px solid #E2E2E5;border-radius:12px;overflow:hidden;background:#fff}
+.nd-pt-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);border-bottom:1px solid #E2E2E5}
+.nd-pt-r:last-child{border-bottom:0}
+.nd-pt-r>div{padding:12px 16px;display:flex;align-items:center;gap:12px;min-width:0}
+.nd-pt-r>div:first-child{border-right:1px solid #E2E2E5}
+.nd-pt-r.h{background:#F0F1F2;font-weight:600}
+.nd-pt-r.h>div{padding:10px 16px}
+.nd-pt-r .vsel{flex:1;min-width:0}
+.nd-fx{display:grid;grid-template-columns:minmax(160px,240px) minmax(0,1fr);border-bottom:1px solid #E2E2E5}
+.nd-fx:last-child{border-bottom:0}
+.nd-fx>div{padding:10px 16px;display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.nd-fx>div:first-child{border-right:1px solid #E2E2E5;font-weight:500}
+.nd-fx label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.nd-note{display:flex;gap:8px;align-items:flex-start;border-radius:12px;padding:10px 14px;font-size:13px;background:#EEF3FF;color:#1D4ED8}
+.nd-note svg{width:18px;height:18px;flex:none}
+.nd-note.warn{background:#FFF4E0;color:#B54708}
+.nd-src-t{font-size:11px;border-radius:6px;padding:1px 6px;white-space:nowrap;background:#FFF0F3;color:#C40026}
+.nd-src-t.c{background:#E6F7EC;color:#067647}
+.nd-src-t.d{background:#F2F4F7;color:#475467}
+.nd-pick{max-height:300px;overflow:auto;border:1px solid #E2E2E5;border-radius:12px}
+.nd-pick label{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #E2E2E5;cursor:pointer}
+.nd-pick label:last-child{border-bottom:0}
+.nd-pick .f{flex:1;min-width:0}
+.nd-new{font-size:11px;font-weight:600;border-radius:6px;padding:0 6px;background:#FFF0F3;color:#C40026;margin-left:6px;vertical-align:middle}
+@media (max-width:1100px){.nd-split{grid-template-columns:minmax(0,1fr)}.nd-tree{max-height:320px}.nd-g4{grid-template-columns:repeat(2,minmax(0,1fr))}.nd-g3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.nd-g4{grid-template-columns:minmax(0,1fr)}.nd-uhead{grid-template-columns:minmax(0,1fr)}.nd-pt-r,.nd-fx{grid-template-columns:minmax(0,1fr)}.nd-pt-r>div:first-child,.nd-fx>div:first-child{border-right:0}}`;
     document.head.appendChild(st);
   }
 
-  /* ---------- Khung phân hệ: topbar + sidebar riêng (app.js đọc product / head / menu của route) ---------- */
-  const PRODUCT = { code: 'IAM', name: 'Người dùng tập trung' };
+  /* ---------- Khung phân hệ (app.js đọc product / head / menu của route) ---------- */
+  const PRODUCT = { code: 'QLND', name: 'Người dùng tập trung' };
   const HEAD = ['phan_he_iam', 'Người dùng tập trung'];
   const MENU = () => [
-    { label: 'Người dùng', path: 'iam/nguoi-dung', icon: 'vai_tro_thuc_hien' },
-    { label: 'Nhóm quyền', path: 'iam/nhom-quyen', icon: 'phan_he_iam' },
-    { label: 'Quản lý vai trò', path: 'iam/vai-tro', icon: 'chuc_danh_khoa_hoc' },
-    { label: 'Quản lý đơn vị', path: 'iam/don-vi', icon: 'view_flow' },
+    { label: 'Quản lý người dùng', path: 'qlnd/nguoi-dung', icon: 'vai_tro_thuc_hien' },
+    { label: 'Quản lý vai trò', path: 'qlnd/vai-tro', icon: 'chuc_danh_khoa_hoc' },
+    { label: 'Quản lý nhóm quyền', path: 'qlnd/nhom-quyen', icon: 'phan_he_iam' },
+    { label: 'Quản lý đơn vị', path: 'qlnd/don-vi', icon: 'view_flow' },
   ];
 
-  /* ================= SCR-IAM-01 Danh sách người dùng (gộp SSO + hệ thống) ================= */
-  function filtered() {
-    const kw = (window.UI.norm || ((x) => x.toLowerCase()))(S.kw.trim());
-    return USERS.filter((u) => (S.type === 'ALL' || u.type === S.type)
-      && (!S.grpF || (S.grpF === '-' ? !u.groups.length : u.groups.includes(S.grpF)))
-      && (!kw || (window.UI.norm ? window.UI.norm : (x) => x.toLowerCase())([u.name, u.code, u.user, u.email, u.dept, u.pos].join(' ')).includes(kw)));
+  /* ---------- Thành phần dùng chung ---------- */
+  const SVG = {
+    edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>',
+    del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  };
+  const actIcons = (edit, del) => `<div class="nd-acts"><button type="button" class="nd-ic" ${edit} title="Chỉnh sửa" aria-label="Chỉnh sửa">${SVG.edit}</button>${del ? `<span class="nd-sep"></span><button type="button" class="nd-ic del" ${del} aria-label="Xoá">${SVG.del}</button>` : ''}</div>`;
+  const empty = (n) => `<tr><td class="vtable-empty" colspan="${n}"><img src="assets/empty-table.svg" alt="">Chưa có dữ liệu</td></tr>`;
+  const pg = (st, total) => { const pages = Math.max(1, Math.ceil(total / st.size)); if (st.page > pages) st.page = pages; return (st.page - 1) * st.size; };
+  const pager = (id, st, total) => window.UI.pager({ id, total, page: st.page, size: st.size, open: st.psOpen, sizes: [10, 20, 50] });
+  const search = (attr, st, ph) => `<label class="vsearch h36">${icon('search')}<input ${attr} maxlength="255" placeholder="${esc(ph)}" value="${esc(st.kwIn)}"></label>`;
+  const fld = (label, inner, req) => `<div class="nd-f"><label>${label}${req ? '<span class="req">*</span>' : ''}</label>${inner}</div>`;
+  const inp = (val, attrs, ro) => `<input class="nd-in" value="${esc(val || '')}" ${attrs || ''} ${ro ? 'readonly' : ''}>`;
+  const formHead = (t, info, back, acts) => `<div class="nd-fh"><button type="button" class="nd-back" data-go="${back}" aria-label="Quay lại">${SVG.back}</button><h1>${esc(t)}${info ? infoBtn(info) : ''}</h1>${acts}</div>`;
+  const saveBtns = (back, save) => `<button type="button" class="vbtn secondary sm" data-go="${back}">Huỷ</button><button type="button" class="vbtn primary sm" ${save}>Lưu</button>`;
+  const confirmDel = (what, name, done) => {
+    const m = vModal({ title: 'Xác nhận xoá', size: 'sm', body: `<p style="margin:0">Bạn chắc chắn muốn xoá ${what} <b style="color:#EE0033">${esc(name)}</b> không?</p>`,
+      actions: '<button type="button" class="vbtn secondary" data-close>Huỷ</button><button type="button" class="vbtn primary" data-ok>Xoá</button>' });
+    m.el.querySelector('[data-ok]').onclick = () => { m.close(); done(); toast('Xoá thành công'); rerender(); };
+  };
+
+  /* Cây đơn vị: mode 'check' (lọc người dùng) hoặc 'menu' (Quản lý đơn vị, có nút ⋮). */
+  function tree(st, mode) {
+    const node = (u, lv) => {
+      const ks = kids(u.id); const open = st.open.has(u.id);
+      const on = mode === 'menu' && st.unit === u.id;
+      const row = `<div class="nd-tn ${on ? 'on' : ''} ${u.parent ? '' : 'nd-root'}" style="padding-left:${lv * 18}px">
+        <button type="button" class="nd-tg ${ks.length ? '' : 'leaf'} ${open ? 'open' : ''}" data-nd-tg="${u.id}" aria-label="${open ? 'Thu gọn' : 'Mở rộng'}">${SVG.chev}</button>
+        ${mode === 'check' ? `<input type="checkbox" class="nd-cb" data-nd-unit="${u.id}" ${st.units.has(u.id) ? 'checked' : ''} aria-label="Lọc ${esc(u.name)}">` : ''}
+        <span class="nd-tl" ${mode === 'menu' ? `data-nd-tsel="${u.id}"` : `data-nd-tchk="${u.id}"`} title="${esc(u.name)}">${esc(u.name)}${u.src ? `<span class="nd-src">${u.src === 'SSO' ? '(đồng bộ SSO)' : '(nội bộ)'}</span>` : ''}</span>
+        ${mode === 'menu' ? `<button type="button" class="nd-kb" data-nd-umenu="${u.id}" aria-label="Thao tác đơn vị">⋮</button>` : ''}</div>`;
+      return row + (open ? ks.map((k) => node(k, lv + 1)).join('') : '');
+    };
+    return UNITS.filter((u) => !u.parent).map((u) => node(u, 0)).join('');
+  }
+
+  /* ================= SCR-ND-01 Quản lý người dùng (gộp SSO + hệ thống, lọc theo cây đơn vị) ================= */
+  function userFiltered() {
+    const s = S.u; const kw = norm(s.kw.trim());
+    const units = s.units.size ? new Set([...s.units].flatMap(desc)) : null;
+    return USERS.filter((u) => (s.type === 'ALL' || u.type === s.type) && (!units || units.has(u.unit))
+      && (!kw || norm([u.name, u.code, u.user, u.email].join(' ')).includes(kw)));
   }
   function userList() {
-    // Theo: IAM web (repo-web-iam) identification/users/sso/list (iam-sso-user-list) + users/system/list (iam-system-user-list) — gộp một màn
-    const all = filtered();
-    const pages = Math.max(1, Math.ceil(all.length / S.size));
-    if (S.page > pages) S.page = pages;
-    const from = (S.page - 1) * S.size;
-    const rows = all.slice(from, from + S.size);
-    const selU = USERS.filter((u) => S.sel.has(u.id));
-    const total = COUNTS.SSO + COUNTS.INTERNAL + COUNTS.LDAP;
+    // Theo: repo-web-iam /identification/users/sso/list + /identification/users/system/list (cây đơn vị + bảng) — gộp một màn
+    const s = S.u; const all = userFiltered(); const from = pg(s, all.length); const rows = all.slice(from, from + s.size);
+    const selU = USERS.filter((u) => s.sel.has(u.id));
     const info = {
-      scr: 'SCR-IAM-01', name: 'Danh sách người dùng',
+      scr: 'SCR-ND-01', name: 'Quản lý người dùng',
       notes: [
-        'Gộp 2 menu cũ <b>Người dùng SSO</b> và <b>Người dùng hệ thống</b>. Hiện trạng dev: hai loại đã chung bảng <code>users</code> (cột <code>userType</code> SSO / INTERNAL / LDAP), hai menu cùng gọi <code>POST /users/search</code> với <code>typeSearch</code> khác nhau → màn gộp chỉ cần gửi nhiều <code>typeSearch</code>, không đổi dữ liệu.',
-        'Bộ lọc Loại (Tất cả / SSO / Nội bộ / LDAP) thay cho việc tách menu. Số lượng theo loại lấy từ dev 01/12/2026; danh sách bên dưới là dữ liệu mẫu.',
-        'Chọn nhiều người dùng (trộn SSO, Nội bộ, LDAP) → <b>Gán nhóm quyền</b>: một thao tác cho cả hai nhóm người dùng.',
-        'Thêm người dùng tách 2 lối, giữ nghiệp vụ cũ: Tạo tài khoản nội bộ (form đầy đủ như Người dùng hệ thống) và Thêm từ SSO / LDAP (tìm trong danh bạ, không nhập tay).',
+        'Gộp 2 menu <b>Người dùng SSO</b> và <b>Người dùng hệ thống</b> (dev: cùng bảng <code>users</code>, cùng API <code>POST /users/search</code>, khác tham số <code>typeSearch</code>). Hai loại tài khoản: SSO (đồng bộ, chỉ sửa vài trường) và Người dùng hệ thống (tạo tay, sửa toàn bộ; gồm tài khoản nội bộ và AD/LDAP).',
+        'Cây đơn vị bên trái lọc danh sách (chọn đơn vị cha = lấy cả đơn vị con). Cây có 2 nhánh gốc: Viettel High Tech (đồng bộ SSO) và Đơn vị nội bộ (đơn vị của người dùng hệ thống).',
+        'Chọn nhiều người dùng (trộn SSO và hệ thống) → <b>Gán nhóm quyền</b>: một thao tác cho cả hai loại tài khoản.',
+        'Thêm mới chỉ tạo Người dùng hệ thống (như dev); người dùng SSO đồng bộ từ SSO. Xoá chỉ áp dụng cho người dùng hệ thống.',
       ],
-      q: ['P-IAM-01'], src: 'repo-web-iam /identification/users/sso/list, /identification/users/system/list',
+      q: ['P-IAM-04', 'P-IAM-01'], src: 'repo-web-iam /identification/users/sso/list, /identification/users/system/list',
     };
-    const seg = (k, l, n) => `<button type="button" class="seg ${S.type === k ? 'on' : ''}" data-iam-type="${k}">${l} <span class="iam-muted">${n.toLocaleString('vi-VN')}</span></button>`;
-    const body = rows.map((u, i) => `<tr class="${S.sel.has(u.id) ? 'iam-sel' : ''}">
-      <td class="c"><input type="checkbox" class="iam-cb" data-iam-sel="${u.id}" ${S.sel.has(u.id) ? 'checked' : ''} aria-label="Chọn ${esc(u.name)}"></td>
+    const seg = (k, l, n) => `<button type="button" class="nd-seg ${s.type === k ? 'on' : ''}" data-nd-type="${k}">${l}<span class="n">${n.toLocaleString('vi-VN')}</span></button>`;
+    const allOn = rows.length && rows.every((u) => s.sel.has(u.id));
+    const body = rows.map((u, i) => `<tr class="${s.sel.has(u.id) ? 'nd-sel' : ''}">
+      <td class="c"><input type="checkbox" class="nd-cb" data-nd-sel="${u.id}" ${s.sel.has(u.id) ? 'checked' : ''} aria-label="Chọn ${esc(u.name)}"></td>
       <td class="ord">${from + i + 1}</td>
-      <td><div class="iam-who"><span class="iam-av">${esc(ini(u.name))}</span><div><button type="button" class="nm" data-go="iam/nguoi-dung/${u.id}">${esc(u.name)}</button><div class="sub">${esc(u.code)} · ${esc(u.user)}</div></div></div></td>
+      <td class="c">${actIcons(`data-go="qlnd/nguoi-dung/${u.id}"`, u.type === 'SYSTEM' ? `data-nd-udel="${u.id}"` : '')}</td>
+      <td><div class="nd-name"><span class="nd-av">${esc(ini(u.name))}</span><span>${esc(u.name)}</span></div></td>
+      <td><button type="button" class="nd-code" data-go="qlnd/nguoi-dung/${u.id}">${esc(u.code)}</button></td>
       <td>${typeTag(u.type)}</td>
-      <td><div>${esc(u.dept)}</div><div class="iam-muted">${esc(u.pos)}</div></td>
-      <td><div class="iam-chips">${u.groups.map((g) => `<span class="iam-chip">${esc(grp(g).name)}</span>`).join('') || '<span class="iam-muted">Chưa gán</span>'}${Object.keys(u.direct).length ? '<span class="iam-chip g">+ vai trò lẻ</span>' : ''}</div></td>
-      <td>${stTag(u.st)}</td>
-      <td class="c"><button type="button" class="vbtn secondary sm" data-go="iam/nguoi-dung/${u.id}/phan-quyen">Phân quyền</button></td></tr>`).join('');
-    const allOn = rows.length && rows.every((u) => S.sel.has(u.id));
+      <td><span class="one">${esc(unit(u.unit).name)}</span></td>
+      <td>${u.title ? esc(title(u.title).name) : '<span class="dash">-</span>'}</td>
+      <td><div class="nd-chips">${u.groups.map((g) => `<span class="nd-chip">${esc(grp(g).name)}</span>`).join('') || '<span class="dash">-</span>'}</div></td>
+      <td>${esc(u.email)}</td>
+      <td>${u.st === 'ACTIVE' ? '<span class="tag green"><span class="dot"></span>Hoạt động</span>' : '<span class="tag"><span class="dot"></span>Không hoạt động</span>'}</td></tr>`).join('');
     return `<div class="pg">
-      <div class="pg-head"><div class="l"><h1 class="pg-title">Danh sách người dùng${infoBtn(info)}</h1></div>
-        <div class="r"><button type="button" class="vbtn secondary" data-iam-addsso>${icon('add')} Thêm từ SSO / LDAP</button>
-          <button type="button" class="vbtn primary" data-iam-addint>${icon('add')} Tạo tài khoản nội bộ</button></div></div>
-      <div class="vcard">
-        <div class="iam-filter">
-          <div class="segs" role="tablist" aria-label="Loại người dùng">${seg('ALL', 'Tất cả', total)}${seg('SSO', 'SSO', COUNTS.SSO)}${seg('INTERNAL', 'Nội bộ', COUNTS.INTERNAL)}${seg('LDAP', 'LDAP', COUNTS.LDAP)}</div>
-          <label class="vsearch h36">${icon('search')}<input data-iam-kw maxlength="255" placeholder="Tìm theo tên, mã nhân viên, tài khoản, email" value="${esc(S.kwInput)}"></label>
-          <select class="input" data-iam-grpf aria-label="Lọc theo nhóm quyền" style="height:36px">
-            <option value="">Nhóm quyền: Tất cả</option>${GROUPS.map((g) => `<option value="${g.id}" ${S.grpF === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}
-            <option value="-" ${S.grpF === '-' ? 'selected' : ''}>Chưa có nhóm quyền</option></select>
-        </div>
-        ${selU.length ? `<div class="iam-bulk"><span>Đã chọn <b>${selU.length}</b> người dùng <span class="iam-muted">(${split(selU)})</span></span>
-          <button type="button" class="vbtn primary sm" data-iam-assign="add">Gán nhóm quyền</button>
-          <button type="button" class="vbtn secondary sm" data-iam-assign="remove">Gỡ nhóm quyền</button>
-          <button type="button" class="vbtn secondary sm" data-iam-clear>Bỏ chọn</button></div>` : ''}
-        <div class="vtable-vp"><table class="vtable"><thead><tr>
-          <th class="c" style="width:44px"><input type="checkbox" class="iam-cb" data-iam-selall ${allOn ? 'checked' : ''} aria-label="Chọn tất cả"></th>
-          <th class="ord">STT</th><th style="min-width:240px">Người dùng</th><th style="width:96px">Loại</th><th style="min-width:220px">Đơn vị · Chức danh</th>
-          <th style="min-width:200px">Nhóm quyền</th><th style="width:130px">Trạng thái</th><th class="c" style="width:130px">Thao tác</th></tr></thead>
-          <tbody>${body || '<tr><td class="vtable-empty" colspan="8"><img src="assets/empty-table.svg" alt="">Không có dữ liệu</td></tr>'}</tbody></table></div>
-        ${window.UI.pager({ id: 'iam-users', total: all.length, page: S.page, size: S.size, open: S.psOpen, sizes: [10, 20, 50] })}
+      <div class="pg-head"><div class="l"><h1 class="pg-title">Quản lý người dùng${infoBtn(info)}</h1></div>
+        <div class="r"><button type="button" class="vbtn primary" data-go="qlnd/nguoi-dung/them-moi">${icon('add')} Thêm mới</button></div></div>
+      <div class="nd-split">
+        <aside class="nd-tree"><div class="nd-tree-h"><h2>Cây đơn vị</h2></div><div class="nd-tree-b">${tree(s, 'check')}</div></aside>
+        <section class="nd-card">
+          <div class="nd-card-h"><h2>Danh sách người dùng</h2>${search('data-nd-ukw', s, 'Tìm kiếm theo Mã nhân viên, Họ và tên, Email')}
+            <button type="button" class="vbtn secondary sm" data-nd-adv>Tìm kiếm nâng cao</button></div>
+          <div class="nd-segs">${seg('ALL', 'Tất cả', COUNTS.SSO + COUNTS.SYSTEM)}${seg('SSO', 'SSO', COUNTS.SSO)}${seg('SYSTEM', 'Người dùng hệ thống', COUNTS.SYSTEM)}
+            ${s.units.size ? `<span class="nd-muted">Đang lọc ${s.units.size} đơn vị · <button type="button" class="nd-code" data-nd-uclear>Bỏ lọc</button></span>` : ''}</div>
+          ${selU.length ? `<div class="nd-bulk"><span>Đã chọn <b>${selU.length}</b> người dùng <span class="nd-muted">(${split(selU)})</span></span>
+            <button type="button" class="vbtn primary sm" data-nd-assign="add">Gán nhóm quyền</button>
+            <button type="button" class="vbtn secondary sm" data-nd-assign="remove">Gỡ nhóm quyền</button>
+            <button type="button" class="vbtn secondary sm" data-nd-selclear>Bỏ chọn</button></div>` : ''}
+          <div class="vtable-vp"><table class="vtable"><thead><tr>
+            <th class="c" style="width:44px"><input type="checkbox" class="nd-cb" data-nd-selall ${allOn ? 'checked' : ''} aria-label="Chọn tất cả"></th>
+            <th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:220px">Họ và tên</th><th style="min-width:120px">Mã nhân viên</th>
+            <th style="min-width:170px">Loại tài khoản</th><th style="min-width:200px">Đơn vị</th><th style="min-width:160px">Chức danh</th><th style="min-width:180px">Nhóm quyền</th>
+            <th style="min-width:200px">Email</th><th style="min-width:140px">Trạng thái</th></tr></thead>
+            <tbody>${body || empty(11)}</tbody></table></div>
+          ${pager('nd-users', s, all.length)}
+        </section>
       </div></div>`;
   }
 
-  /* ---------- SCR-IAM-02 Hộp thoại Gán / Gỡ nhóm quyền hàng loạt ---------- */
+  /* ---------- SCR-ND-02 Hộp thoại Gán / Gỡ nhóm quyền ---------- */
   function assignDialog(mode) {
-    const selU = USERS.filter((u) => S.sel.has(u.id));
-    const st = { mode, pick: new Set() };
+    const selU = USERS.filter((u) => S.u.sel.has(u.id));
+    const st = { mode, pick: [] };
     const rm = mode === 'remove';
-    const m = vModal({ title: rm ? 'Gỡ nhóm quyền' : 'Gán nhóm quyền', size: 'md', body: '<div data-iam-dlg></div>',
-      actions: `<button type="button" class="vbtn secondary" data-close>Huỷ</button><button type="button" class="vbtn primary" data-iam-dlg-ok disabled>${rm ? 'Gỡ nhóm quyền' : 'Gán nhóm quyền'}</button>` });
-    const box = m.el.querySelector('[data-iam-dlg]');
-    const ok = m.el.querySelector('[data-iam-dlg-ok]');
+    const m = vModal({ title: rm ? 'Gỡ nhóm quyền' : 'Gán nhóm quyền', size: 'md', body: '<div data-nd-dlg></div>',
+      actions: `<button type="button" class="vbtn secondary" data-close>Huỷ</button><button type="button" class="vbtn primary" data-nd-dlg-ok disabled>${rm ? 'Gỡ' : 'Lưu'}</button>` });
+    const box = m.el.querySelector('[data-nd-dlg]'); const ok = m.el.querySelector('[data-nd-dlg-ok]');
     const draw = () => {
-      const mods = new Set([...st.pick].flatMap((id) => grpMods(grp(id))));
+      const mods = new Set(st.pick.flatMap((id) => grpMods(grp(id))));
       box.innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">
-        <div><div class="iam-muted" style="margin-bottom:6px">Áp dụng cho <b>${selU.length}</b> người dùng · ${split(selU)}</div>
-          <div class="iam-chips">${selU.slice(0, 8).map((u) => `<span class="iam-chip g">${esc(u.name)}</span>`).join('')}${selU.length > 8 ? `<span class="iam-muted">+${selU.length - 8}</span>` : ''}</div></div>
-        ${rm ? '' : `<div class="vfield"><div class="lr"><label>Cách áp dụng</label></div><div class="segs">
-          <button type="button" class="seg ${st.mode === 'add' ? 'on' : ''}" data-m="add">Thêm vào nhóm hiện có</button>
-          <button type="button" class="seg ${st.mode === 'replace' ? 'on' : ''}" data-m="replace">Thay thế toàn bộ nhóm</button></div></div>`}
-        <div class="vfield"><div class="lr"><label>Nhóm quyền</label><span class="req">*</span></div>
-          <div class="iam-pick">${GROUPS.map((g) => `<label class="iam-opt"><input type="checkbox" class="iam-cb" data-g="${g.id}" ${st.pick.has(g.id) ? 'checked' : ''}>
-            <span class="f"><b>${esc(g.name)}</b><div class="iam-muted">${g.all ? 'Toàn bộ phân hệ' : grpMods(g).map(modName).join(' · ')}</div></span>
-            <span class="iam-muted">${members(g.id).length} thành viên</span></label>`).join('')}</div></div>
-        ${st.pick.size ? `<div class="iam-note ${rm || st.mode === 'replace' ? 'warn' : ''}">${icon('info')}<span>${rm
-    ? `Gỡ ${st.pick.size} nhóm quyền khỏi ${selU.length} người dùng. Vai trò gán lẻ và vai trò theo chức danh giữ nguyên.`
-    : `Sau khi lưu, ${selU.length} người dùng có quyền trên <b>${mods.size} phân hệ</b>${st.mode === 'replace' ? '; các nhóm quyền đang có của họ bị thay thế' : ''}. Sửa nhóm quyền về sau sẽ áp dụng ngay cho mọi thành viên.`}</span></div>` : ''}</div>`;
-      ok.disabled = !st.pick.size;
+        <div><div class="nd-muted" style="margin-bottom:6px">Áp dụng cho ${selU.length} người dùng · ${split(selU)}</div>
+          <div class="nd-chips">${selU.slice(0, 8).map((u) => `<span class="nd-chip g">${esc(u.name)}</span>`).join('')}${selU.length > 8 ? `<span class="nd-muted">+${selU.length - 8}</span>` : ''}</div></div>
+        ${fld('Nhóm quyền', vSelect({ id: 'nd-dlg-g', multi: true, searchable: true, placeholder: 'Chọn nhóm quyền', value: st.pick,
+    options: GROUPS.map((g) => ({ value: g.id, label: g.name })), onChange: (v) => { st.pick = v; draw(); } }), true)}
+        ${rm ? '' : `<div class="nd-tog"><button type="button" class="vswitch ${st.mode === 'replace' ? 'on' : ''}" role="switch" aria-checked="${st.mode === 'replace'}" data-rep><span></span></button>Thay thế toàn bộ nhóm quyền đang có</div>`}
+        ${st.pick.length ? `<div class="nd-note ${rm || st.mode === 'replace' ? 'warn' : ''}">${icon('info')}<span>${rm
+    ? 'Vai trò theo chức danh và vai trò gán lẻ của người dùng giữ nguyên.'
+    : `Sau khi lưu, ${selU.length} người dùng có quyền trên ${mods.size} phân hệ. Sửa nhóm quyền về sau áp dụng ngay cho mọi thành viên.`}</span></div>` : ''}</div>`;
+      ok.disabled = !st.pick.length;
     };
-    box.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) { st.mode = b.dataset.m; draw(); } });
-    box.addEventListener('change', (e) => { const c = e.target.closest('[data-g]'); if (c) { if (c.checked) st.pick.add(c.dataset.g); else st.pick.delete(c.dataset.g); draw(); } });
-    ok.addEventListener('click', () => {
-      const ids = [...st.pick];
+    box.addEventListener('click', (e) => { if (e.target.closest('[data-rep]')) { st.mode = st.mode === 'replace' ? 'add' : 'replace'; draw(); } });
+    ok.onclick = () => {
       selU.forEach((u) => {
-        if (rm) u.groups = u.groups.filter((x) => !ids.includes(x));
-        else if (st.mode === 'replace') u.groups = ids.slice();
-        else ids.forEach((x) => { if (!u.groups.includes(x)) u.groups.push(x); });
+        if (rm) u.groups = u.groups.filter((x) => !st.pick.includes(x));
+        else if (st.mode === 'replace') u.groups = st.pick.slice();
+        else st.pick.forEach((x) => { if (!u.groups.includes(x)) u.groups.push(x); });
       });
-      m.close();
-      toast(`${rm ? 'Gỡ' : 'Gán'} nhóm quyền thành công cho ${selU.length} người dùng`);
-      S.sel.clear();
-      rerender();
-    });
+      m.close(); toast(`${rm ? 'Gỡ' : 'Gán'} nhóm quyền thành công cho ${selU.length} người dùng`); S.u.sel.clear(); rerender();
+    };
     draw();
   }
 
-  /* ================= SCR-IAM-03 Chi tiết người dùng (form chung, tab Thông tin / Phân quyền) ================= */
+  /* ================= SCR-ND-03 Thêm mới / Chỉnh sửa người dùng ================= */
   function effective(u) {
     const rows = {};
-    const add = (mid, role, src) => { rows[mid] = rows[mid] || {}; (rows[mid][role] = rows[mid][role] || []).push(src); };
-    u.groups.forEach((gid) => { const g = grp(gid); grpMods(g).forEach((mid) => (g.map[mid] || []).forEach((r) => add(mid, r, { k: '', t: 'Nhóm: ' + g.name }))); });
-    const tr = TITLE_ROLES[u.pos];
-    if (tr) Object.keys(tr).forEach((mid) => tr[mid].forEach((r) => add(mid, r, { k: 'c', t: 'Chức danh: ' + u.pos })));
+    const add = (mid, rid, src) => { rows[mid] = rows[mid] || {}; (rows[mid][rid] = rows[mid][rid] || []).push(src); };
+    u.groups.forEach((gid) => { const g = grp(gid); if (g) grpMods(g).forEach((mid) => grpRoles(g, mid).forEach((r) => add(mid, r, { k: '', t: 'Nhóm quyền: ' + g.name }))); });
+    const t = u.title && title(u.title);
+    if (t) {
+      t.groups.forEach((gid) => { const g = grp(gid); if (g) grpMods(g).forEach((mid) => grpRoles(g, mid).forEach((r) => add(mid, r, { k: 'c', t: 'Chức danh (nhóm ' + g.name + ')' }))); });
+      (t.full ? MODULES.map((m) => m.id) : Object.keys(t.mods)).forEach((mid) => (t.full ? [adminRole(mid).id] : t.mods[mid]).forEach((r) => add(mid, r, { k: 'c', t: 'Chức danh: ' + t.name })));
+    }
     Object.keys(u.direct).forEach((mid) => u.direct[mid].forEach((r) => add(mid, r, { k: 'd', t: 'Gán lẻ' })));
     return rows;
   }
-  function userDetail(id, tab) {
-    // Theo: repo-web-iam iam-sso-user-edit / iam-sso-user-detail (SSO) + iam-system-user-create / iam-system-user-detail (Nội bộ) — một form chung
-    const u = byId(id);
-    if (!u) return userList();
-    const ext = u.type !== 'INTERNAL';
-    const srcName = u.type === 'LDAP' ? 'LDAP' : 'SSO';
+  const SCI = [{ value: 'NCV', label: 'Nghiên cứu viên' }, { value: 'NCVC', label: 'Nghiên cứu viên chính' }];
+  const FIELDS = ['Cơ khí chế tạo', 'Điện tử', 'Công nghệ thông tin', 'Quản lý sản xuất'].map((x) => ({ value: x, label: x }));
+  function userForm(id) {
+    // Theo: repo-web-iam iam-sso-user-edit (SSO) + iam-system-user-create (hệ thống) — một form, khoá trường theo loại tài khoản
+    const isNew = id === 'them-moi';
+    if (!S.form || S.form.kind !== 'user' || S.form.key !== id) {
+      const src = isNew ? U({ id: null, code: '', name: '', user: '', type: 'SYSTEM', email: '', phone: '', unit: null, title: null }) : byId(id);
+      if (!src) return userList();
+      S.form = { kind: 'user', key: id, d: JSON.parse(JSON.stringify(src)) };
+    }
+    const d = S.form.d; const sso = d.type === 'SSO';
     const info = {
-      scr: 'SCR-IAM-03', name: 'Chi tiết người dùng',
+      scr: 'SCR-ND-03', name: isNew ? 'Thêm mới người dùng' : 'Chỉnh sửa người dùng',
       notes: [
-        'Một form cho mọi loại người dùng; trường khoá theo <code>userType</code>, giữ đúng nghiệp vụ hiện tại trên dev: SSO / LDAP chỉ sửa <b>Học hàm / Học vị</b> và <b>Lĩnh vực</b> (payload <code>academicTitle</code>, <code>field</code>); Nội bộ sửa toàn bộ, có Đổi mật khẩu, Khoá / Mở khoá.',
-        'Tab Phân quyền là nơi duy nhất xem và chỉnh quyền của 1 người dùng, dùng chung cho mọi loại. <b>Quyền hiệu lực</b> = Nhóm quyền ∪ Chức danh ∪ Vai trò gán lẻ, có nhãn nguồn.',
-        'Đổi so với hiện trạng: vai trò không còn chép vào user khi lưu (roleIds), mà tính theo tham chiếu tới nhóm quyền / chức danh — sửa nhóm là cập nhật ngay.',
+        'Một form cho cả hai loại tài khoản. SSO: trường đồng bộ (Họ và tên, Mã nhân viên, Email, Số điện thoại, Đơn vị, Học hàm, Học vị) chỉ đọc nền xám như dev; sửa được Chức danh, Chức danh khoa học, Lĩnh vực. Người dùng hệ thống: sửa toàn bộ, có Tài khoản / Mật khẩu.',
+        'Khối <b>Nhóm quyền</b> (mới) gán nhóm cho người dùng. Khối <b>Phân quyền hiệu lực</b> thay "Phân quyền theo chức danh" của dev: hợp của Nhóm quyền + Chức danh + Vai trò gán lẻ, ghi rõ nguồn.',
+        'Đổi so với dev: vai trò không chép vào user khi lưu (<code>roleIds</code>) mà tính theo tham chiếu — sửa chức danh / nhóm quyền là cập nhật ngay.',
       ],
-      q: ['P-IAM-01'], src: 'repo-web-iam /identification/users/sso/view/:id, /identification/users/system/…',
+      q: ['P-IAM-01'], src: 'repo-web-iam /identification/users/sso/edit/:id, /identification/users/system/create',
     };
-    const fld = (label, v, edit, cls) => `<div class="vfield ${cls || ''}"><div class="lr"><label>${label}</label>${edit ? '' : `<span class="iam-lock">Nguồn ${srcName}</span>`}</div>
-      <input class="vctl" value="${esc(v)}" ${edit ? '' : 'readonly'} aria-label="${label}"></div>`;
-    const eff = effective(u);
-    const infoTab = `<div class="vcard">
-        ${ext ? `<div class="iam-note">${icon('info')}<span>Thông tin định danh đồng bộ từ ${srcName}. Muốn sửa họ tên, đơn vị, chức danh thì cập nhật ở hệ thống nguồn.</span></div>` : ''}
-        <h2>Thông tin chung</h2>
-        <div class="iam-grid">
-          ${fld('Mã nhân viên', u.code, !ext)}${fld('Tên đăng nhập', u.user, !ext)}
-          ${fld('Họ và tên', u.name, !ext)}${fld('Email', u.email, !ext)}
-          ${fld('Số điện thoại', u.phone, !ext)}${fld('Giới tính', u.sex, !ext)}
-          ${fld('Ngày sinh', u.dob, !ext)}${fld('Đơn vị', u.dept, !ext)}
-          ${fld('Chức danh', u.pos, !ext)}${fld('Học hàm / Học vị', u.rank, true)}
-          ${fld('Lĩnh vực', u.field, true)}
-          ${ext ? '' : `<div class="vfield"><div class="lr"><label>Mật khẩu</label></div><div><button type="button" class="vbtn secondary" data-iam-pw>Đổi mật khẩu</button></div></div>`}
-        </div></div>`;
-    const permTab = `<div class="vcard">
-        <h2>Nhóm quyền</h2>
-        <div class="iam-chips">${u.groups.map((g) => `<span class="iam-chip">${esc(grp(g).name)}<button type="button" data-iam-ug-rm="${g}" aria-label="Gỡ ${esc(grp(g).name)}">${icon('x')}</button></span>`).join('') || '<span class="iam-muted">Chưa có nhóm quyền.</span>'}</div>
-        <div><select class="input" data-iam-ug-add="${u.id}" aria-label="Thêm nhóm quyền"><option value="">+ Thêm nhóm quyền…</option>
-          ${GROUPS.filter((g) => !u.groups.includes(g.id)).map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select></div>
-      </div>
-      <div class="vcard">
-        <h2>Vai trò gán lẻ</h2>
-        <p class="msg">Dùng cho trường hợp ngoại lệ. Vai trò cần cho nhiều người nên đưa vào nhóm quyền.</p>
-        <div class="iam-chips">${Object.keys(u.direct).flatMap((mid) => u.direct[mid].map((r) => `<span class="iam-chip g">${esc(modName(mid))}: ${esc(r)}</span>`)).join('') || '<span class="iam-muted">Không có.</span>'}</div>
-      </div>
-      <div class="vcard">
-        <h2>Quyền hiệu lực</h2>
-        <div class="vtable-vp"><table class="vtable"><thead><tr><th style="min-width:200px">Phân hệ</th><th style="min-width:200px">Vai trò</th><th style="min-width:220px">Nguồn</th></tr></thead><tbody>
-        ${MODULES.filter((m) => eff[m.id]).map((m) => Object.keys(eff[m.id]).map((r, i, arr) => `<tr>${i === 0 ? `<td rowspan="${arr.length}"><b>${esc(m.name)}</b></td>` : ''}<td>${esc(r)}</td>
-          <td><div class="iam-chips">${eff[m.id][r].map((s) => `<span class="iam-src ${s.k}">${esc(s.t)}</span>`).join('')}</div></td></tr>`).join('')).join('')
-          || '<tr><td class="vtable-empty" colspan="3"><img src="assets/empty-table.svg" alt="">Người dùng chưa được cấp quyền</td></tr>'}
-        </tbody></table></div>
-        <p class="msg">Không có quyền trên: ${MODULES.filter((m) => !eff[m.id]).map((m) => esc(m.name)).join(', ') || '—'}</p>
+    const sel = (sid, opts, val, ph, key, dis) => vSelect({ id: sid, options: opts, value: val, placeholder: ph, searchable: true, disabled: dis, onChange: (v) => { d[key] = v; if (key === 'unit') d.title = null; rerender(); } });
+    const titleOpts = TITLES.filter((t) => t.unit === d.unit).map((t) => ({ value: t.id, label: t.name }));
+    const unitOpts = UNITS.filter((u) => u.parent && rootOf(u.id) === 'NB').map((u) => ({ value: u.id, label: unitPath(u.id) }));
+    const eff = effective(d);
+    const fields = sso ? `<div class="nd-uhead"><span class="nd-av lg">${esc((d.name.split(' ').pop() || '').charAt(0).toUpperCase())}</span><div class="nd-g3">
+        ${fld('Họ và tên', inp(d.name, '', true))}${fld('Mã nhân viên', inp(d.code, '', true))}${fld('Email', inp(d.email, '', true))}
+        ${fld('Số điện thoại', inp(d.phone, '', true))}${fld('Đơn vị', inp(unit(d.unit).name, '', true))}${fld('Chức danh', sel('nd-u-title', titleOpts, d.title, 'Chọn chức danh', 'title'), true)}
+        ${fld('Học hàm', inp(d.rank, '', true))}${fld('Học vị', inp(d.degree, '', true))}${fld('Chức danh khoa học', sel('nd-u-sci', SCI, d.sci, 'Chọn chức danh', 'sci'))}
+        ${fld('Lĩnh vực', sel('nd-u-field', FIELDS, d.field, 'Chọn lĩnh vực', 'field'))}
+      </div></div>`
+      : `<div class="nd-g4">
+        ${fld('Mã nhân viên', inp(d.code, 'data-nd-f="code" placeholder="Nhập mã nhân viên"'), true)}${fld('Tài khoản', inp(d.user, 'data-nd-f="user" placeholder="Nhập tài khoản"', !isNew), true)}
+        ${isNew ? fld('Mật khẩu', '<input class="nd-in" type="password" placeholder="Nhập mật khẩu">', true) : fld('Mật khẩu', '<div><button type="button" class="vbtn secondary sm" data-nd-pw>Đổi mật khẩu</button></div>')}
+        ${fld('Họ và tên', inp(d.name, 'data-nd-f="name" placeholder="Nhập họ và tên"'), true)}
+        ${fld('Email', inp(d.email, 'data-nd-f="email" placeholder="Nhập Email"'), true)}${fld('Số điện thoại', inp(d.phone, 'data-nd-f="phone" placeholder="Nhập số điện thoại"'), true)}
+        ${fld('Giới tính', sel('nd-u-sex', [{ value: 'Nam', label: 'Nam' }, { value: 'Nữ', label: 'Nữ' }], d.sex, 'Chọn giới tính', 'sex'))}${fld('Ngày sinh', inp(d.dob, 'data-nd-f="dob" placeholder="DD/MM/YYYY"'))}
+        ${fld('Đơn vị', sel('nd-u-unit', unitOpts, d.unit, 'Chọn đơn vị', 'unit'), true)}${fld('Chức danh', sel('nd-u-title', titleOpts, d.title, 'Chọn chức danh', 'title', !d.unit), true)}
+        ${fld('Chức danh khoa học', sel('nd-u-sci', SCI, d.sci, 'Chọn chức danh', 'sci'))}
+        ${fld('Lĩnh vực', sel('nd-u-field', FIELDS, d.field, 'Chọn lĩnh vực', 'field'))}
       </div>`;
+    const tTitle = isNew ? 'Thêm mới người dùng hệ thống' : (sso ? 'Chỉnh sửa người dùng SSO' : 'Chỉnh sửa người dùng hệ thống');
     return `<div class="pg">
-      <div class="pg-head"><div class="l"><button type="button" class="vbtn icon ghost" data-go="iam/nguoi-dung" aria-label="Quay lại">←</button>
-        <h1 class="pg-title">${esc(u.name)}${infoBtn(info)}</h1>${typeTag(u.type)}${stTag(u.st)}</div>
-        <div class="r">${ext ? '' : `<button type="button" class="vbtn secondary" data-iam-lockbtn="${u.id}">${u.st === 'ACTIVE' ? 'Khoá tài khoản' : 'Mở khoá'}</button>`}
-          <button type="button" class="vbtn primary" data-iam-save-user="${u.id}">Lưu</button></div></div>
-      <div class="tabs in-card"><button type="button" class="tab ${tab === 'info' ? 'on' : ''}" data-go="iam/nguoi-dung/${u.id}">Thông tin</button>
-        <button type="button" class="tab ${tab === 'perm' ? 'on' : ''}" data-go="iam/nguoi-dung/${u.id}/phan-quyen">Phân quyền <span class="n">${u.groups.length}</span></button></div>
-      ${tab === 'perm' ? permTab : infoTab}
-    </div>`;
+      ${formHead(tTitle, info, 'qlnd/nguoi-dung', `${!isNew && !sso ? `<button type="button" class="vbtn secondary sm" data-nd-lock>${d.st === 'ACTIVE' ? 'Khoá tài khoản' : 'Mở khoá'}</button>` : ''}${saveBtns('qlnd/nguoi-dung', 'data-nd-usave')}`)}
+      <div class="nd-form"><h2>${sso ? 'Thông tin người dùng' : 'Thông tin chung'}</h2>${fields}
+        <div class="nd-perm"><div class="nd-perm-h"><div class="t"><b>Nhóm quyền <span class="nd-new">Mới</span></b><span class="s">Gán nhóm quyền dùng chung cho nhiều phân hệ</span></div></div>
+          ${vSelect({ id: 'nd-u-groups', multi: true, searchable: true, placeholder: 'Chọn nhóm quyền', value: d.groups, options: GROUPS.map((g) => ({ value: g.id, label: g.name })), onChange: (v) => { d.groups = v; rerender(); } })}</div>
+        <div class="nd-perm"><div class="nd-perm-h"><div class="t"><b>Phân quyền hiệu lực</b><span class="s">Quyền người dùng có trên từng phân hệ, gồm nhóm quyền, chức danh và vai trò gán lẻ</span></div></div>
+          <div class="vtable-vp"><table class="vtable"><thead><tr><th style="min-width:200px">Phân hệ</th><th style="min-width:220px">Vai trò</th><th style="min-width:240px">Nguồn</th></tr></thead><tbody>
+          ${MODULES.filter((m) => eff[m.id]).map((m) => Object.keys(eff[m.id]).map((r, i, arr) => `<tr>${i === 0 ? `<td rowspan="${arr.length}">${esc(m.name)}</td>` : ''}<td>${esc((role(r) || {}).name || r)}</td>
+            <td><div class="nd-chips">${eff[m.id][r].map((x) => `<span class="nd-src-t ${x.k}">${esc(x.t)}</span>`).join('')}</div></td></tr>`).join('')).join('') || empty(3)}
+          </tbody></table></div></div>
+      </div></div>`;
   }
 
-  /* ================= SCR-IAM-04 Danh sách nhóm quyền ================= */
+  /* ================= SCR-ND-04/05 Quản lý vai trò: danh sách + Thêm mới / Chỉnh sửa / Xem ================= */
+  const roleUsed = (r) => GROUPS.some((g) => (g.mods[r.mod] || []).includes(r.id)) || TITLES.some((t) => (t.mods[r.mod] || []).includes(r.id));
+  function roleList() {
+    // Theo: repo-web-iam /permission-management/roles (iam-role-management)
+    const s = S.r; const kw = norm(s.kw.trim());
+    const all = ROLES.filter((r) => (!s.mod || r.mod === s.mod) && (!kw || norm(r.code + ' ' + r.name).includes(kw)));
+    const from = pg(s, all.length);
+    const info = { scr: 'SCR-ND-04', name: 'Danh sách vai trò',
+      notes: ['Giữ màn hiện có trên dev (Mã vai trò, Tên vai trò, Phân hệ, Người cập nhật). Thêm cột Thao tác (Chỉnh sửa / Xoá), lọc Phân hệ, và cột <b>Thuộc nhóm quyền</b>.',
+        'Vai trò đang dùng trong nhóm quyền hoặc chức danh thì không xoá được (khoá nút xoá).'],
+      src: 'repo-web-iam /permission-management/roles' };
+    const body = all.slice(from, from + s.size).map((r, i) => { const gs = GROUPS.filter((g) => (g.mods[r.mod] || []).includes(r.id)); return `<tr>
+      <td class="ord">${from + i + 1}</td>
+      <td class="c">${actIcons(`data-go="qlnd/vai-tro/${r.id}/sua"`, roleUsed(r) ? 'disabled title="Vai trò đang được sử dụng"' : `data-nd-rdel="${r.id}" title="Xoá"`)}</td>
+      <td><button type="button" class="nd-code" data-go="qlnd/vai-tro/${r.id}">${esc(r.code)}</button></td>
+      <td>${esc(r.code)} - ${esc(r.name)}</td><td>${esc(modName(r.mod))}</td>
+      <td><div class="nd-chips">${gs.map((g) => `<span class="nd-chip">${esc(g.name)}</span>`).join('') || '<span class="dash">-</span>'}</div></td>
+      <td>${esc(r.upd)}</td></tr>`; }).join('');
+    return `<div class="pg">
+      <div class="pg-head"><div class="l"><h1 class="pg-title">Danh sách vai trò${infoBtn(info)}</h1></div>
+        <div class="r"><button type="button" class="vbtn primary" data-go="qlnd/vai-tro/them-moi">${icon('add')} Thêm mới</button></div></div>
+      <section class="nd-card">
+        <div class="nd-card-h"><h2></h2><div style="width:220px">${vSelect({ id: 'nd-r-mod', options: MODULES.map((m) => ({ value: m.id, label: m.name })), value: s.mod, placeholder: 'Phân hệ', clear: true, onChange: (v) => { s.mod = v; s.page = 1; rerender(); } })}</div>
+          ${search('data-nd-rkw', s, 'Tìm kiếm theo Mã vai trò, tên vai trò')}<button type="button" class="vbtn secondary sm" data-nd-adv>Tìm kiếm nâng cao</button></div>
+        <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:140px">Mã vai trò</th>
+          <th style="min-width:280px">Tên vai trò</th><th style="min-width:180px">Phân hệ</th><th style="min-width:200px">Thuộc nhóm quyền <span class="nd-new">Mới</span></th><th style="min-width:140px">Người cập nhật</th></tr></thead>
+          <tbody>${body || empty(7)}</tbody></table></div>
+        ${pager('nd-roles', s, all.length)}
+      </section></div>`;
+  }
+  function roleForm(id, mode) {
+    // Theo: repo-web-iam /permission-management/roles/create (iam-role-management-form)
+    const isNew = id === 'them-moi'; const view = mode === 'view';
+    if (!S.form || S.form.kind !== 'role' || S.form.key !== id + mode) {
+      const src = isNew ? { id: null, code: '', name: '', mod: null, perms: [], upd: 'khangpt2' } : role(id);
+      if (!src) return roleList();
+      S.form = { kind: 'role', key: id + mode, d: JSON.parse(JSON.stringify(src)) };
+    }
+    const d = S.form.d;
+    const info = { scr: 'SCR-ND-05', name: 'Thêm mới / Chỉnh sửa / Chi tiết vai trò',
+      notes: ['Như dev: Mã vai trò, Tên vai trò, Phân hệ; chọn Phân hệ thì hiện danh sách quyền (chức năng × thao tác) để tích chọn.', 'Mã vai trò và Phân hệ không sửa được sau khi tạo. Bấm Mã ở danh sách mở chế độ xem, có nút Chỉnh sửa.'],
+      src: 'repo-web-iam /permission-management/roles/create' };
+    const feats = d.mod ? FEATURES[d.mod] : null;
+    const back = 'qlnd/vai-tro';
+    const t = isNew ? 'Thêm mới vai trò' : view ? 'Chi tiết vai trò' : 'Chỉnh sửa vai trò';
+    return `<div class="pg">
+      ${formHead(t, info, back, view ? `<button type="button" class="vbtn secondary sm" data-go="${back}">Đóng</button><button type="button" class="vbtn primary sm" data-go="qlnd/vai-tro/${id}/sua">Chỉnh sửa</button>` : saveBtns(back, 'data-nd-rsave'))}
+      <div class="nd-form"><h2>Thông tin vai trò</h2>
+        <div class="nd-g3">${fld('Mã vai trò', inp(d.code, 'data-nd-f="code" placeholder="Nhập mã vai trò"', !isNew), true)}${fld('Tên vai trò', inp(d.name, 'data-nd-f="name" placeholder="Nhập tên vai trò"', view), true)}
+          ${fld('Phân hệ', vSelect({ id: 'nd-r-fmod', options: MODULES.map((m) => ({ value: m.id, label: m.name })), value: d.mod, placeholder: 'Chọn phân hệ', disabled: !isNew, onChange: (v) => { d.mod = v; d.perms = []; rerender(); } }), true)}</div>
+        <div class="nd-perm"><div class="nd-perm-h"><div class="t"><b>Phân quyền người dùng</b><span class="s">Phân chia quyền hạn truy cập theo từng phân hệ</span></div></div>
+          ${feats ? `<div class="nd-pt">${feats.map(([f, acts]) => `<div class="nd-fx"><div>${esc(f)}</div><div>${acts.map((a) => { const k = f + ':' + a; return `<label><input type="checkbox" class="nd-cb" data-nd-perm="${esc(k)}" ${d.perms.includes(k) ? 'checked' : ''} ${view ? 'disabled' : ''}>${esc(a)}</label>`; }).join('')}</div></div>`).join('')}</div>`
+    : '<span class="nd-muted" style="font-size:14px">Bạn cần chọn phân hệ để hiển thị danh sách phân quyền.</span>'}</div>
+      </div></div>`;
+  }
+
+  /* ================= SCR-ND-06/07 Quản lý nhóm quyền ================= */
   function groupList() {
-    const info = {
-      scr: 'SCR-IAM-04', name: 'Danh sách nhóm quyền',
-      notes: [
-        '<b>Nhóm quyền</b> (mới) gói nhiều vai trò của <b>nhiều phân hệ</b>. Gán 1 nhóm = có quyền trên mọi phân hệ trong nhóm, không phải gán lặp lại ở từng phân hệ.',
-        'Thành viên của nhóm gồm cả người dùng SSO, Nội bộ, LDAP: gán nhóm "QL sản xuất" một lần cho cả hai loại người dùng.',
-        'Vai trò theo từng phân hệ (Quản lý vai trò) giữ nguyên; nhóm quyền chỉ tham chiếu tới vai trò.',
-        'Hiện trạng dev có 6 module; "Quản lý sản xuất" thêm vào danh sách phân hệ để thể hiện hệ sinh thái mở rộng.',
-      ],
-      q: ['P-IAM-03'], src: 'Chưa có trên IAM dev — khuôn danh sách theo iam-role-management',
-    };
-    const inGroup = new Set(GROUPS.flatMap((g) => members(g.id).map((u) => u.id))).size;
+    const s = S.g; const kw = norm(s.kw.trim());
+    const all = GROUPS.filter((g) => !kw || norm(g.code + ' ' + g.name).includes(kw)); const from = pg(s, all.length);
+    const info = { scr: 'SCR-ND-06', name: 'Danh sách nhóm quyền',
+      notes: ['<b>Nhóm quyền</b> (mới) gói vai trò của nhiều phân hệ. Gán 1 nhóm = có quyền trên mọi phân hệ trong nhóm, không phải gán lặp ở từng phân hệ.',
+        'Thành viên gồm cả người dùng SSO và Người dùng hệ thống: gán nhóm "QL sản xuất" một lần cho cả hai loại tài khoản.',
+        'Khuôn danh sách / form theo màn Vai trò và Chức danh của dev.'],
+      q: ['P-IAM-03'], src: 'Chưa có trên dev — khuôn iam-role-management + iam-unit-management-title-editor' };
+    const body = all.slice(from, from + s.size).map((g, i) => { const ms = members(g.id); return `<tr><td class="ord">${from + i + 1}</td>
+      <td class="c">${actIcons(`data-go="qlnd/nhom-quyen/${g.id}"`, `data-nd-gdel="${g.id}" title="Xoá"`)}</td>
+      <td><button type="button" class="nd-code" data-go="qlnd/nhom-quyen/${g.id}">${esc(g.code)}</button></td><td>${esc(g.name)}</td>
+      <td>${g.full ? '<span class="tag red">Toàn quyền</span>' : `<div class="nd-chips">${grpMods(g).map((id) => `<span class="nd-chip g">${esc(modName(id))}</span>`).join('')}</div>`}</td>
+      <td><b>${ms.length}</b> <span class="nd-muted">${ms.length ? split(ms) : ''}</span></td><td>${esc(g.upd)}</td><td>${g.time}</td></tr>`; }).join('');
     return `<div class="pg">
       <div class="pg-head"><div class="l"><h1 class="pg-title">Danh sách nhóm quyền${infoBtn(info)}</h1></div>
-        <div class="r"><button type="button" class="vbtn primary" data-iam-newgrp>${icon('add')} Thêm mới</button></div></div>
-      <div class="iam-kpis">
-        <div class="iam-kpi"><div class="v">${GROUPS.length}</div><div class="l">Nhóm quyền</div></div>
-        <div class="iam-kpi"><div class="v">${MODULES.length}</div><div class="l">Phân hệ trong hệ sinh thái</div></div>
-        <div class="iam-kpi"><div class="v">${inGroup}</div><div class="l">Người dùng thuộc ít nhất 1 nhóm</div></div>
-        <div class="iam-kpi"><div class="v">${USERS.filter((u) => !u.groups.length).length}</div><div class="l">Người dùng chưa có nhóm</div></div>
-      </div>
-      <div class="vcard"><div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th style="width:100px">Mã</th><th style="min-width:240px">Tên nhóm quyền</th>
-        <th style="min-width:280px">Phạm vi phân hệ</th><th style="min-width:180px">Thành viên</th><th style="width:120px">Cập nhật</th></tr></thead>
-        <tbody>${GROUPS.map((g, i) => { const ms = members(g.id); return `<tr><td class="ord">${i + 1}</td><td>${g.id}</td>
-          <td><div class="iam-who" style="min-width:0"><div><button type="button" class="nm" style="font-weight:600;color:#EE0033;background:none;border:0;padding:0;cursor:pointer" data-go="iam/nhom-quyen/${g.id}">${esc(g.name)}</button><div class="sub">${esc(g.desc)}</div></div></div></td>
-          <td>${g.all ? '<span class="tag dark">Toàn bộ phân hệ</span>' : `<div class="iam-chips">${grpMods(g).map((id) => `<span class="iam-chip g">${esc(modName(id))}</span>`).join('')}</div>`}</td>
-          <td><b>${ms.length}</b> <span class="iam-muted">${ms.length ? split(ms) : ''}</span></td><td>${g.upd}</td></tr>`; }).join('')}</tbody></table></div></div>
-    </div>`;
+        <div class="r"><button type="button" class="vbtn primary" data-go="qlnd/nhom-quyen/them-moi">${icon('add')} Thêm mới</button></div></div>
+      <section class="nd-card">
+        <div class="nd-card-h"><h2></h2>${search('data-nd-gkw', s, 'Tìm kiếm theo Mã, tên nhóm quyền')}<button type="button" class="vbtn secondary sm" data-nd-adv>Tìm kiếm nâng cao</button></div>
+        <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:130px">Mã nhóm quyền</th>
+          <th style="min-width:200px">Tên nhóm quyền</th><th style="min-width:300px">Phân hệ</th><th style="min-width:160px">Thành viên</th><th style="min-width:130px">Người cập nhật</th><th style="min-width:150px">Thời gian cập nhật</th></tr></thead>
+          <tbody>${body || empty(8)}</tbody></table></div>
+        ${pager('nd-groups', s, all.length)}
+      </section></div>`;
   }
-
-  /* ================= SCR-IAM-05 Chi tiết nhóm quyền (Cấu hình quyền / Thành viên) ================= */
-  function groupDetail(id, tab) {
-    const g = grp(id);
-    if (!g) return groupList();
-    if (!S.draft || S.draft.id !== g.id) S.draft = JSON.parse(JSON.stringify(g));
-    const d = S.draft;
-    const ms = members(g.id);
-    const info = {
-      scr: 'SCR-IAM-05', name: 'Chi tiết nhóm quyền',
-      notes: [
-        'Tab Cấu hình quyền: bảng phân hệ × vai trò — bật phân hệ, chọn 1 hoặc nhiều vai trò. Thay cho việc vào từng phân hệ gán riêng.',
-        '<b>Áp dụng toàn bộ phân hệ</b> (dùng cho Quản trị hệ thống): mọi phân hệ, kể cả phân hệ thêm sau, tự cấp vai trò quản trị mặc định.',
-        'Nhóm quyền là tham chiếu: lưu cấu hình là áp dụng ngay cho mọi thành viên, không phải gán lại.',
-        'Tab Thành viên: thêm người dùng SSO, Nội bộ, LDAP trong cùng một lần; thêm nhanh theo đơn vị / chức danh.',
-      ],
-      q: ['P-IAM-02', 'P-IAM-03'], src: 'Chưa có trên IAM dev — khuôn form theo iam-role-management-form',
-    };
-    const cfg = `<div class="vcard">
-        <div class="iam-grid">
-          <div class="vfield"><div class="lr"><label for="iam-gname">Tên nhóm quyền</label><span class="req">*</span></div><input id="iam-gname" class="vctl" data-iam-gname value="${esc(d.name)}" maxlength="255"></div>
-          <div class="vfield"><div class="lr"><label for="iam-gdesc">Mô tả</label></div><input id="iam-gdesc" class="vctl" data-iam-gdesc value="${esc(d.desc)}" maxlength="500"></div>
-        </div>
-        ${ms.length ? `<div class="iam-note">${icon('info')}<span>Thay đổi áp dụng ngay cho <b>${ms.length} thành viên</b> (${split(ms)}) sau khi lưu.</span></div>` : ''}
-        <h2>Phân quyền theo phân hệ</h2>
-        <div class="iam-mx">
-          <div class="iam-mx-r all"><button type="button" class="vswitch ${d.all ? 'on' : ''}" role="switch" aria-checked="${d.all}" data-iam-allmods aria-label="Áp dụng toàn bộ phân hệ"><span></span></button>
-            <div style="grid-column:2/-1"><b>Áp dụng toàn bộ phân hệ</b><span class="iam-muted">Cấp vai trò quản trị mặc định trên mọi phân hệ, kể cả phân hệ thêm sau</span></div></div>
-          ${MODULES.map((m) => { const sel = d.map[m.id] || []; const on = d.all || sel.length > 0; return `<div class="iam-mx-r ${on ? '' : 'off'}">
-            <input type="checkbox" class="iam-cb" data-iam-mod="${m.id}" ${on ? 'checked' : ''} ${d.all ? 'disabled' : ''} aria-label="Bật ${esc(m.name)}">
-            <div><b>${esc(m.name)}</b><span class="iam-muted">${m.roles.length} vai trò</span></div>
-            <div class="iam-rl">${m.roles.map((r, ri) => `<button type="button" class="iam-rb ${sel.includes(r) ? 'on' : ''}" data-iam-role="${m.id}" data-ri="${ri}" ${d.all ? 'disabled' : ''}>${esc(r)}</button>`).join('')}</div></div>`; }).join('')}
-        </div></div>`;
-    const mem = `<div class="vcard">
-        <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th style="min-width:240px">Người dùng</th><th style="width:96px">Loại</th><th style="min-width:220px">Đơn vị · Chức danh</th><th style="width:130px">Trạng thái</th><th class="c" style="width:100px">Thao tác</th></tr></thead>
-        <tbody>${ms.map((u, i) => `<tr><td class="ord">${i + 1}</td>
-          <td><div class="iam-who"><span class="iam-av">${esc(ini(u.name))}</span><div><button type="button" class="nm" data-go="iam/nguoi-dung/${u.id}/phan-quyen">${esc(u.name)}</button><div class="sub">${esc(u.code)}</div></div></div></td>
-          <td>${typeTag(u.type)}</td><td>${esc(u.dept)}<div class="iam-muted">${esc(u.pos)}</div></td><td>${stTag(u.st)}</td>
-          <td class="c"><button type="button" class="vbtn secondary sm" data-iam-mrm="${u.id}">Gỡ</button></td></tr>`).join('')
-          || '<tr><td class="vtable-empty" colspan="6"><img src="assets/empty-table.svg" alt="">Nhóm chưa có thành viên</td></tr>'}</tbody></table></div></div>`;
+  /* Khối "Phân quyền theo …" của dev: Toàn quyền + bảng Phân hệ (công tắc) × Vai trò (chọn nhiều). */
+  function permBlock(d, idp, title2) {
+    return `<div class="nd-perm"><div class="nd-perm-h"><div class="t"><b>${title2}</b><span class="s">Phân chia quyền hạn truy cập theo từng phân hệ</span></div>
+        <div class="nd-tog"><button type="button" class="vswitch ${d.full ? 'on' : ''}" role="switch" aria-checked="${d.full}" data-nd-full><span></span></button>Toàn quyền</div></div>
+      <div class="nd-pt"><div class="nd-pt-r h"><div>Phân hệ</div><div>Vai trò</div></div>
+      ${MODULES.map((m) => { const on = d.full || d.mods[m.id] !== undefined; const val = d.full ? [adminRole(m.id).id] : d.mods[m.id] || [];
+    return `<div class="nd-pt-r"><div><button type="button" class="vswitch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-nd-mod="${m.id}" ${d.full ? 'disabled' : ''}><span></span></button>${esc(m.name)}</div>
+        <div>${vSelect({ id: `${idp}-${m.id}`, multi: true, options: ROLES.filter((r) => r.mod === m.id).map((r) => ({ value: r.id, label: r.name })), value: val, placeholder: on ? 'Chọn vai trò' : '', disabled: d.full || !on,
+    onChange: (v) => { d.mods[m.id] = v; rerender(); } })}</div></div>`; }).join('')}</div></div>`;
+  }
+  function groupForm(id) {
+    const isNew = id === 'them-moi';
+    if (!S.form || S.form.kind !== 'group' || S.form.key !== id) {
+      const src = isNew ? { id: null, code: '', name: '', desc: '', full: false, mods: {} } : grp(id);
+      if (!src) return groupList();
+      S.form = { kind: 'group', key: id, d: JSON.parse(JSON.stringify(src)) };
+    }
+    const d = S.form.d; const ms = isNew ? [] : members(id);
+    const info = { scr: 'SCR-ND-07', name: 'Thêm mới / Chỉnh sửa nhóm quyền',
+      notes: ['Khối phân quyền giống "Phân quyền theo chức danh" của dev: bật phân hệ, chọn vai trò; <b>Toàn quyền</b> cấp vai trò quản trị mặc định của mọi phân hệ, kể cả phân hệ thêm sau.',
+        'Nhóm quyền là tham chiếu: lưu là áp dụng ngay cho mọi thành viên.',
+        'Khối Thành viên: thêm người dùng SSO và hệ thống trong cùng một lần; lọc theo đơn vị / chức danh / loại tài khoản rồi "Chọn tất cả".'],
+      q: ['P-IAM-02', 'P-IAM-03'], src: 'Chưa có trên dev — khuôn iam-unit-management-title-editor' };
     return `<div class="pg">
-      <div class="pg-head"><div class="l"><button type="button" class="vbtn icon ghost" data-iam-back aria-label="Quay lại">←</button>
-        <h1 class="pg-title">${esc(d.name)}${infoBtn(info)}</h1><span class="iam-muted">${g.id} · ${ms.length} thành viên</span></div>
-        <div class="r">${tab === 'mem' ? `<button type="button" class="vbtn primary" data-iam-addmem>${icon('add')} Thêm thành viên</button>`
-    : '<button type="button" class="vbtn secondary" data-iam-gcancel>Huỷ thay đổi</button><button type="button" class="vbtn primary" data-iam-gsave>Lưu</button>'}</div></div>
-      <div class="tabs in-card"><button type="button" class="tab ${tab === 'cfg' ? 'on' : ''}" data-go="iam/nhom-quyen/${g.id}">Cấu hình quyền</button>
-        <button type="button" class="tab ${tab === 'mem' ? 'on' : ''}" data-go="iam/nhom-quyen/${g.id}/thanh-vien">Thành viên <span class="n">${ms.length}</span></button></div>
-      ${tab === 'mem' ? mem : cfg}
+      ${formHead(isNew ? 'Thêm mới nhóm quyền' : 'Chỉnh sửa nhóm quyền', info, 'qlnd/nhom-quyen', saveBtns('qlnd/nhom-quyen', 'data-nd-gsave'))}
+      <div class="nd-form"><h2>Thông tin nhóm quyền</h2>
+        <div class="nd-g3">${fld('Mã nhóm quyền', inp(d.code, 'data-nd-f="code" placeholder="Nhập mã nhóm quyền"', !isNew), true)}${fld('Tên nhóm quyền', inp(d.name, 'data-nd-f="name" placeholder="Nhập tên nhóm quyền"'), true)}
+          ${fld('Mô tả', inp(d.desc, 'data-nd-f="desc" placeholder="Nhập mô tả"'))}</div>
+        ${ms.length ? `<div class="nd-note">${icon('info')}<span>Thay đổi áp dụng ngay cho ${ms.length} thành viên (${split(ms)}) sau khi lưu.</span></div>` : ''}
+        ${permBlock(d, 'nd-g', 'Phân quyền theo nhóm')}
+      </div>
+      ${isNew ? '' : `<div class="nd-form"><div class="nd-card-h"><h2 style="font-size:18px">Thành viên (${ms.length})</h2><button type="button" class="vbtn primary sm" data-nd-addmem="${id}">${icon('add')} Thêm thành viên</button></div>
+        <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th class="c" style="width:80px">Thao tác</th><th style="min-width:220px">Họ và tên</th><th style="min-width:120px">Mã nhân viên</th><th style="min-width:170px">Loại tài khoản</th><th style="min-width:200px">Đơn vị</th><th style="min-width:160px">Chức danh</th></tr></thead>
+        <tbody>${ms.map((u, i) => `<tr><td class="ord">${i + 1}</td><td class="c"><div class="nd-acts"><button type="button" class="nd-ic del" data-nd-mrm="${u.id}" title="Gỡ khỏi nhóm" aria-label="Gỡ khỏi nhóm">${SVG.del}</button></div></td>
+          <td><div class="nd-name"><span class="nd-av">${esc(ini(u.name))}</span>${esc(u.name)}</div></td><td><button type="button" class="nd-code" data-go="qlnd/nguoi-dung/${u.id}">${esc(u.code)}</button></td>
+          <td>${typeTag(u.type)}</td><td>${esc(unit(u.unit).name)}</td><td>${u.title ? esc(title(u.title).name) : '-'}</td></tr>`).join('') || empty(7)}</tbody></table></div></div>`}
     </div>`;
   }
-
-  /* ---------- SCR-IAM-06 Hộp thoại Thêm thành viên ---------- */
   function memberDialog(gid) {
     const g = grp(gid);
-    const st = { tab: 'user', type: 'ALL', kw: '', pick: new Set() };
-    const m = vModal({ title: 'Thêm thành viên · ' + g.name, size: 'lg', body: '<div data-iam-mdlg></div>',
-      actions: '<button type="button" class="vbtn secondary" data-close>Huỷ</button><button type="button" class="vbtn primary" data-iam-mdlg-ok disabled>Thêm</button>' });
-    const box = m.el.querySelector('[data-iam-mdlg]');
-    const ok = m.el.querySelector('[data-iam-mdlg-ok]');
-    const titles = [...new Set(USERS.map((u) => u.pos))];
-    const draw = (keepFocus) => {
-      const n = window.UI.norm || ((x) => x.toLowerCase());
-      const kw = n(st.kw.trim());
-      const cand = USERS.filter((u) => !u.groups.includes(gid) && (st.type === 'ALL' || u.type === st.type) && (!kw || n([u.name, u.code, u.dept, u.pos].join(' ')).includes(kw)));
+    const st = { type: 'ALL', kw: '', pick: new Set(), unit: null, title: null };
+    const m = vModal({ title: 'Thêm thành viên', size: 'lg', body: '<div data-nd-mdlg></div>',
+      actions: '<button type="button" class="vbtn secondary" data-close>Huỷ</button><button type="button" class="vbtn primary" data-nd-mdlg-ok disabled>Thêm</button>' });
+    const box = m.el.querySelector('[data-nd-mdlg]'); const ok = m.el.querySelector('[data-nd-mdlg-ok]');
+    let cand = [];
+    const draw = (focus) => {
+      const kw = norm(st.kw.trim());
+      const units = st.unit ? new Set(desc(st.unit)) : null;
+      cand = USERS.filter((u) => !u.groups.includes(gid) && (st.type === 'ALL' || u.type === st.type) && (!units || units.has(u.unit)) && (!st.title || (title(u.title) || {}).name === st.title) && (!kw || norm(u.name + ' ' + u.code).includes(kw)));
       const selU = USERS.filter((u) => st.pick.has(u.id));
-      box.innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">
-        <div class="tabs in-card"><button type="button" class="tab ${st.tab === 'user' ? 'on' : ''}" data-t="user">Chọn người dùng</button><button type="button" class="tab ${st.tab === 'title' ? 'on' : ''}" data-t="title">Theo đơn vị / chức danh</button></div>
-        ${st.tab === 'user' ? `<div class="iam-filter"><label class="vsearch h36">${icon('search')}<input data-kw placeholder="Tìm theo tên, mã, đơn vị" value="${esc(st.kw)}"></label>
-          <div class="segs">${[['ALL', 'Tất cả'], ['SSO', 'SSO'], ['INTERNAL', 'Nội bộ'], ['LDAP', 'LDAP']].map(([k, l]) => `<button type="button" class="seg ${st.type === k ? 'on' : ''}" data-ty="${k}">${l}</button>`).join('')}</div></div>
-          <div class="iam-pick">${cand.map((u) => `<label><input type="checkbox" class="iam-cb" data-u="${u.id}" ${st.pick.has(u.id) ? 'checked' : ''}><span class="f"><b>${esc(u.name)}</b><div class="iam-muted">${esc(u.code)} · ${esc(u.dept)} · ${esc(u.pos)}</div></span>${typeTag(u.type)}</label>`).join('')
-            || '<p class="msg" style="padding:12px">Không còn người dùng phù hợp.</p>'}</div>`
-    : `<div class="iam-grid"><div class="vfield"><div class="lr"><label>Đơn vị</label></div><select class="input"><option>Tất cả đơn vị</option><option>Nhà máy M1</option><option>Nhà máy M2</option><option>Phòng Kế hoạch sản xuất</option><option>Xưởng lắp ráp X2</option></select></div>
-          <div class="vfield"><div class="lr"><label>Chức danh</label></div><select class="input" data-title><option value="">Chọn chức danh…</option>${titles.map((t) => `<option>${esc(t)}</option>`).join('')}</select></div></div>
-          <div class="iam-note">${icon('info')}<span>Tìm người dùng thuộc đơn vị / chức danh đã chọn trên cả hai cây đơn vị (đồng bộ SSO và nội bộ), đánh dấu sẵn để bạn rà lại trước khi thêm.</span></div>`}
-        ${selU.length ? `<div><div class="iam-muted" style="margin-bottom:6px">Đã chọn ${selU.length} · ${split(selU)}</div><div class="iam-chips">${selU.map((u) => `<span class="iam-chip g">${esc(u.name)}</span>`).join('')}</div></div>` : ''}
-      </div>`;
-      ok.disabled = !selU.length;
-      ok.textContent = selU.length ? `Thêm ${selU.length} thành viên` : 'Thêm';
-      if (keepFocus) { const i = box.querySelector('[data-kw]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+      box.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px">
+        <div class="nd-muted">Nhóm quyền: <b>${esc(g.name)}</b></div>
+        <div class="nd-g3">${fld('Đơn vị', vSelect({ id: 'nd-m-unit', options: UNITS.map((u) => ({ value: u.id, label: u.parent ? unitPath(u.id) : u.name })), value: st.unit, placeholder: 'Tất cả đơn vị', clear: true, searchable: true, onChange: (v) => { st.unit = v; draw(); } }))}
+          ${fld('Chức danh', vSelect({ id: 'nd-m-title', options: [...new Set(TITLES.map((t) => t.name))].map((n) => ({ value: n, label: n })), value: st.title, placeholder: 'Tất cả chức danh', clear: true, onChange: (v) => { st.title = v; draw(); } }))}
+          ${fld('Loại tài khoản', vSelect({ id: 'nd-m-type', options: [{ value: 'ALL', label: 'Tất cả' }, { value: 'SSO', label: 'SSO' }, { value: 'SYSTEM', label: 'Người dùng hệ thống' }], value: st.type, onChange: (v) => { st.type = v || 'ALL'; draw(); } }))}</div>
+        <label class="vsearch h36" style="width:100%">${icon('search')}<input data-kw placeholder="Tìm kiếm theo Mã nhân viên, Họ và tên" value="${esc(st.kw)}"></label>
+        <div class="nd-pick">${cand.length ? `<label style="background:#F0F1F2"><input type="checkbox" class="nd-cb" data-all ${cand.every((u) => st.pick.has(u.id)) ? 'checked' : ''}><span class="f"><b>Chọn tất cả (${cand.length})</b></span></label>` : ''}
+          ${cand.map((u) => `<label><input type="checkbox" class="nd-cb" data-u="${u.id}" ${st.pick.has(u.id) ? 'checked' : ''}><span class="nd-av">${esc(ini(u.name))}</span><span class="f">${esc(u.name)}<div class="nd-muted">${esc(u.code)} · ${esc(unit(u.unit).name)}${u.title ? ' · ' + esc(title(u.title).name) : ''}</div></span>${typeTag(u.type)}</label>`).join('')
+            || '<p class="nd-muted" style="padding:12px;margin:0">Không có người dùng phù hợp.</p>'}</div>
+        ${selU.length ? `<div class="nd-muted">Đã chọn ${selU.length} · ${split(selU)}</div>` : ''}</div>`;
+      ok.disabled = !selU.length; ok.textContent = selU.length ? `Thêm ${selU.length} thành viên` : 'Thêm';
+      if (focus) { const i = box.querySelector('[data-kw]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
     };
-    box.addEventListener('click', (e) => {
-      const t = e.target.closest('[data-t]'); if (t) { st.tab = t.dataset.t; draw(); return; }
-      const y = e.target.closest('[data-ty]'); if (y) { st.type = y.dataset.ty; draw(); }
-    });
     box.addEventListener('input', (e) => { if (e.target.matches('[data-kw]')) { st.kw = e.target.value; draw(true); } });
     box.addEventListener('change', (e) => {
-      const c = e.target.closest('[data-u]');
-      if (c) { if (c.checked) st.pick.add(+c.dataset.u); else st.pick.delete(+c.dataset.u); draw(); return; }
-      if (e.target.matches('[data-title]') && e.target.value) { USERS.filter((u) => u.pos === e.target.value && !u.groups.includes(gid)).forEach((u) => st.pick.add(u.id)); draw(); }
+      const c = e.target.closest('[data-u]'); if (c) { if (c.checked) st.pick.add(+c.dataset.u); else st.pick.delete(+c.dataset.u); draw(); return; }
+      if (e.target.matches('[data-all]')) { cand.forEach((u) => (e.target.checked ? st.pick.add(u.id) : st.pick.delete(u.id))); draw(); }
     });
-    ok.addEventListener('click', () => {
-      const selU = USERS.filter((u) => st.pick.has(u.id));
-      selU.forEach((u) => u.groups.push(gid));
-      m.close();
-      toast(`Thêm thành công ${selU.length} thành viên (${split(selU)})`);
-      rerender();
-    });
+    ok.onclick = () => { const selU = USERS.filter((u) => st.pick.has(u.id)); selU.forEach((u) => u.groups.push(gid)); m.close(); toast(`Thêm thành công ${selU.length} thành viên (${split(selU)})`); rerender(); };
     draw();
   }
 
-  /* ================= Quản lý vai trò / Quản lý đơn vị ================= */
-  function rolePage() {
-    const info = { scr: 'SCR-IAM-08', name: 'Quản lý vai trò',
-      notes: ['Giữ nguyên màn hiện có trên IAM dev: vai trò thuộc 1 phân hệ, gắn danh sách quyền chức năng.', 'Bổ sung nhỏ: cột "Thuộc nhóm quyền" để biết vai trò đang được nhóm nào dùng.'],
-      src: 'repo-web-iam /permission-management (iam-role-management)' };
-    const rows = MODULES.flatMap((m) => m.roles.map((r) => ({ m, r, gs: GROUPS.filter((g) => (g.map[m.id] || []).includes(r)) })));
-    return `<div class="pg"><div class="pg-head"><div class="l"><h1 class="pg-title">Quản lý vai trò${infoBtn(info)}</h1></div></div>
-      <div class="vcard"><div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th style="min-width:200px">Phân hệ</th><th style="min-width:220px">Tên vai trò</th><th style="min-width:220px">Thuộc nhóm quyền <span class="iam-new">Mới</span></th></tr></thead>
-      <tbody>${rows.map((x, i) => `<tr><td class="ord">${i + 1}</td><td>${esc(x.m.name)}</td><td>${esc(x.r)}</td><td><div class="iam-chips">${x.gs.map((g) => `<span class="iam-chip">${esc(g.name)}</span>`).join('') || '<span class="iam-muted">—</span>'}</div></td></tr>`).join('')}</tbody></table></div></div></div>`;
-  }
+  /* ================= SCR-ND-08/09 Quản lý đơn vị: cây tổ chức + danh sách chức danh; form chức danh ================= */
   function unitPage() {
-    // Theo: repo-web-iam /unit-management/title/:id (Chức danh theo đơn vị — iam-unit-management-title-editor)
-    const info = { scr: 'SCR-IAM-07', name: 'Chức danh theo đơn vị',
-      notes: ['Thêm ô <b>Nhóm quyền mặc định</b> cho chức danh, ngoài cách chọn vai trò theo từng phân hệ như hiện tại.',
-        'Đổi từ "chép roleIds vào user khi lưu" sang tham chiếu: sửa chức danh là người dùng mang chức danh đó được cập nhật ngay.',
-        'Hiện trạng dev: 2 cây đơn vị — VHT (đồng bộ SSO, 4.829 nút) và INTERNAL (tạo tay, 72 nút).'],
-      q: ['P-IAM-04', 'P-IAM-01'], src: 'repo-web-iam /unit-management/title/:id' };
-    const g = grp('NQ-002');
-    return `<div class="pg"><div class="pg-head"><div class="l"><h1 class="pg-title">Chỉnh sửa chức danh${infoBtn(info)}</h1></div>
-      <div class="r"><button type="button" class="vbtn secondary" data-go="iam/nguoi-dung">Huỷ</button><button type="button" class="vbtn primary" data-iam-titlesave>Lưu</button></div></div>
-      <div class="vcard"><h2>Thông tin chức danh</h2><div class="iam-grid">
-        <div class="vfield"><div class="lr"><label>Đơn vị</label></div><input class="vctl" value="Nhà máy M1 · Ban Giám đốc" readonly></div>
-        <div class="vfield"><div class="lr"><label>Mã chức danh</label></div><input class="vctl" value="GD_NM" readonly></div>
-        <div class="vfield full"><div class="lr"><label>Tên chức danh</label><span class="req">*</span></div><input class="vctl" value="Giám đốc nhà máy"></div>
-      </div></div>
-      <div class="vcard"><h2>Nhóm quyền mặc định <span class="iam-new">Mới</span></h2>
-        <div class="iam-chips"><span class="iam-chip">${esc(g.name)}</span></div>
-        <p class="msg">Người dùng mang chức danh này nhận quyền của nhóm: ${grpMods(g).map(modName).join(', ')}.</p></div>
-      <div class="vcard"><h2>Vai trò bổ sung theo phân hệ</h2>
-        <div class="iam-chips">${Object.keys(TITLE_ROLES['Giám đốc nhà máy']).map((mid) => TITLE_ROLES['Giám đốc nhà máy'][mid].map((r) => `<span class="iam-chip g">${esc(modName(mid))}: ${esc(r)}</span>`).join('')).join('')}</div></div>
-    </div>`;
+    // Theo: repo-web-iam /unit-management/list (Cây tổ chức đơn vị + Danh sách chức danh)
+    const s = S.t; const kw = norm(s.kw.trim()); const u = unit(s.unit);
+    const all = TITLES.filter((t) => desc(s.unit).includes(t.unit) && (!kw || norm(t.code + ' ' + t.name).includes(kw))); const from = pg(s, all.length);
+    const info = { scr: 'SCR-ND-08', name: 'Quản lý đơn vị',
+      notes: ['Như dev: trái là <b>Cây tổ chức đơn vị</b> (nút + thêm đơn vị gốc; nút ⋮ của từng đơn vị: Thêm đơn vị con / Thêm mới chức danh / Chỉnh sửa / Xoá); phải là <b>Danh sách chức danh</b> của đơn vị đang chọn (gồm đơn vị con).',
+        'Chức danh dùng làm danh sách chọn khi khai báo người dùng và mang theo quyền: ai giữ chức danh thì nhận vai trò / nhóm quyền của chức danh. Thêm cột <b>Nhóm quyền</b>.',
+        'Nhánh Viettel High Tech đồng bộ từ SSO: không thêm / sửa / xoá đơn vị, chỉ khai báo chức danh. Nhánh Đơn vị nội bộ quản lý tay.'],
+      q: ['P-IAM-04', 'P-IAM-01'], src: 'repo-web-iam /unit-management/list' };
+    const body = all.slice(from, from + s.size).map((t, i) => `<tr><td class="ord">${from + i + 1}</td>
+      <td class="c">${actIcons(`data-go="qlnd/don-vi/chuc-danh/${t.id}"`, USERS.some((x) => x.title === t.id) ? 'disabled title="Chức danh đang có người giữ"' : `data-nd-tdel="${t.id}" title="Xoá"`)}</td>
+      <td><button type="button" class="nd-code" data-go="qlnd/don-vi/chuc-danh/${t.id}">${esc(t.code)}</button></td><td>${esc(t.name)}</td><td><span class="one">${esc(unit(t.unit).name)}</span></td>
+      <td><div class="nd-chips">${t.groups.map((g) => `<span class="nd-chip">${esc(grp(g).name)}</span>`).join('') || '<span class="dash">-</span>'}</div></td>
+      <td><div class="nd-chips">${t.full ? '<span class="tag red">Toàn quyền</span>' : Object.keys(t.mods).flatMap((mid) => t.mods[mid].map((r) => `<span class="nd-chip g">${esc((role(r) || {}).name || r)}</span>`)).join('') || '<span class="dash">-</span>'}</div></td>
+      <td>${esc(t.upd)}</td><td>${t.time}</td></tr>`).join('');
+    return `<div class="pg">
+      <div class="nd-split">
+        <aside class="nd-tree"><div class="nd-tree-h"><h2>Cây tổ chức đơn vị</h2><button type="button" class="nd-plus" data-nd-uadd aria-label="Thêm đơn vị gốc">${SVG.plus}</button></div><div class="nd-tree-b">${tree(s, 'menu')}</div></aside>
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+          <div class="pg-head"><div class="l"><h1 class="pg-title">Danh sách chức danh${infoBtn(info)}</h1></div>
+            <div class="r"><button type="button" class="vbtn primary" data-nd-tnew>${icon('add')} Thêm mới chức danh</button></div></div>
+          <section class="nd-card">
+            <div class="nd-card-h"><h2>${esc(u ? u.name : '')}</h2>${search('data-nd-tkw', s, 'Tìm kiếm theo Mã chức danh, chức danh')}<button type="button" class="vbtn secondary sm" data-nd-adv>Tìm kiếm nâng cao</button></div>
+            <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:120px">Mã chức danh</th><th style="min-width:170px">Chức danh</th>
+              <th style="min-width:180px">Đơn vị</th><th style="min-width:160px">Nhóm quyền <span class="nd-new">Mới</span></th><th style="min-width:200px">Vai trò</th><th style="min-width:130px">Người cập nhật</th><th style="min-width:150px">Thời gian cập nhật</th></tr></thead>
+              <tbody>${body || empty(9)}</tbody></table></div>
+            ${pager('nd-titles', s, all.length)}
+          </section></div></div></div>`;
+  }
+  function titleForm(id) {
+    // Theo: repo-web-iam /unit-management/title (Thêm mới chức danh)
+    const isNew = id === 'them-moi';
+    if (!S.form || S.form.kind !== 'title' || S.form.key !== id) {
+      const src = isNew ? { id: null, code: '', name: '', unit: unit(S.t.unit) && unit(S.t.unit).parent ? S.t.unit : null, groups: [], full: false, mods: {} } : title(id);
+      if (!src) return unitPage();
+      S.form = { kind: 'title', key: id, d: JSON.parse(JSON.stringify(src)) };
+    }
+    const d = S.form.d; const holders = isNew ? [] : USERS.filter((u) => u.title === id);
+    const info = { scr: 'SCR-ND-09', name: 'Thêm mới / Chỉnh sửa chức danh',
+      notes: ['Giữ form của dev (Mã chức danh, Chức danh, Đơn vị, Phân quyền theo chức danh + Toàn quyền). Thêm ô <b>Nhóm quyền</b> để gắn sẵn nhóm cho chức danh.',
+        'Đổi từ "chép vai trò vào người dùng khi lưu" sang tham chiếu: lưu chức danh là người giữ chức danh được cập nhật ngay.'],
+      q: ['P-IAM-01'], src: 'repo-web-iam /unit-management/title' };
+    return `<div class="pg">
+      ${formHead(isNew ? 'Thêm mới chức danh' : 'Chỉnh sửa chức danh', info, 'qlnd/don-vi', saveBtns('qlnd/don-vi', 'data-nd-tsave'))}
+      <div class="nd-form"><h2>Thông tin chức danh</h2>
+        <div class="nd-g3">${fld('Mã chức danh', inp(d.code, 'data-nd-f="code" placeholder="Nhập mã chức danh"', !isNew), true)}${fld('Chức danh', inp(d.name, 'data-nd-f="name" placeholder="Nhập chức danh"'), true)}
+          ${fld('Đơn vị', vSelect({ id: 'nd-t-unit', options: UNITS.filter((u) => u.parent).map((u) => ({ value: u.id, label: unitPath(u.id) })), value: d.unit, placeholder: 'Chọn đơn vị', searchable: true, onChange: (v) => { d.unit = v; rerender(); } }), true)}</div>
+        ${holders.length ? `<div class="nd-note">${icon('info')}<span>${holders.length} người dùng đang giữ chức danh này; thay đổi quyền áp dụng ngay sau khi lưu.</span></div>` : ''}
+        <div class="nd-perm"><div class="nd-perm-h"><div class="t"><b>Nhóm quyền <span class="nd-new">Mới</span></b><span class="s">Người giữ chức danh nhận quyền của các nhóm này</span></div></div>
+          ${vSelect({ id: 'nd-t-groups', multi: true, searchable: true, placeholder: 'Chọn nhóm quyền', value: d.groups, options: GROUPS.map((g) => ({ value: g.id, label: g.name })), onChange: (v) => { d.groups = v; rerender(); } })}</div>
+        ${permBlock(d, 'nd-t', 'Phân quyền theo chức danh')}
+      </div></div>`;
+  }
+  function unitDialog(parentId, editId) {
+    const ed = editId ? unit(editId) : null;
+    const m = vModal({ title: ed ? 'Chỉnh sửa đơn vị' : 'Thêm mới đơn vị', size: 'sm',
+      body: `<div style="display:flex;flex-direction:column;gap:16px">${fld('Đơn vị cha', `<input class="nd-in" value="${esc(parentId ? unit(parentId).name : (ed && ed.parent ? unit(ed.parent).name : 'Không có (đơn vị gốc)'))}" readonly>`)}
+        ${fld('Tên đơn vị', `<input class="nd-in" data-n value="${esc(ed ? ed.name : '')}" placeholder="Nhập tên đơn vị" maxlength="255">`, true)}</div>`,
+      actions: '<button type="button" class="vbtn secondary" data-close>Huỷ</button><button type="button" class="vbtn primary" data-ok>Lưu</button>' });
+    m.el.querySelector('[data-ok]').onclick = () => {
+      const n = m.el.querySelector('[data-n]').value.trim();
+      if (!n) { toast('Vui lòng nhập Tên đơn vị', 'warn'); return; }
+      if (ed) ed.name = n;
+      else { const nid = 'NEW' + unitSeq++; UNITS.push(parentId ? { id: nid, name: n, parent: parentId } : { id: nid, name: n, parent: null, src: 'INTERNAL' }); if (parentId) S.t.open.add(parentId); S.t.unit = nid; }
+      m.close(); toast(ed ? 'Cập nhật đơn vị thành công' : 'Thêm mới đơn vị thành công'); rerender();
+    };
+  }
+  function unitMenu(btn, uid) {
+    document.querySelectorAll('.nd-menu').forEach((x) => x.remove());
+    const sso = rootOf(uid) === 'VHT';
+    const el = document.createElement('div'); el.className = 'nd-menu';
+    el.innerHTML = sso ? '<button type="button" data-a="title">Thêm mới chức danh</button>'
+      : '<button type="button" data-a="add">Thêm đơn vị con</button><button type="button" data-a="title">Thêm mới chức danh</button><button type="button" data-a="edit">Chỉnh sửa</button><button type="button" data-a="del" class="del">Xoá</button>';
+    document.body.appendChild(el);
+    const r = btn.getBoundingClientRect(); el.style.top = (r.bottom + 4) + 'px'; el.style.left = Math.min(r.left, window.innerWidth - 200) + 'px';
+    el.onclick = (e) => {
+      const b = e.target.closest('[data-a]'); if (!b) return; el.remove();
+      const a = b.dataset.a;
+      if (a === 'add') unitDialog(uid);
+      if (a === 'edit') unitDialog(null, uid);
+      if (a === 'title') { S.t.unit = uid; S.form = null; go('qlnd/don-vi/chuc-danh/them-moi'); }
+      if (a === 'del') {
+        if (kids(uid).length || TITLES.some((t) => t.unit === uid) || USERS.some((u) => u.unit === uid)) { toast('Không thể xoá đơn vị đang có đơn vị con, chức danh hoặc người dùng', 'warn'); return; }
+        confirmDel('đơn vị', unit(uid).name, () => { UNITS.splice(UNITS.findIndex((x) => x.id === uid), 1); if (S.t.unit === uid) S.t.unit = 'KHSX'; });
+      }
+    };
+    setTimeout(() => document.addEventListener('click', function off() { el.remove(); document.removeEventListener('click', off); }), 0);
   }
 
   /* ---------- Route ---------- */
-  const base = { app: 'iam', product: PRODUCT, head: HEAD, menu: MENU };
-  const R = window.AppRoutes = window.AppRoutes || [];
-  R.push(Object.assign({ id: 'iam-entry', match: (r) => r === 'ph/he-iam',
-    render: () => { setTimeout(() => location.replace('#/iam/nguoi-dung'), 0); return '<div class="pg"></div>'; } }, base));
-  R.push(Object.assign({ id: 'iam', match: (r) => r === 'iam' || r.startsWith('iam/'),
+  const base = { app: 'qlnd', product: PRODUCT, head: HEAD, menu: MENU };
+  const RT = window.AppRoutes = window.AppRoutes || [];
+  RT.push(Object.assign({ id: 'qlnd-entry', match: (r) => r === 'ph/he-iam' || r === 'qlnd',
+    render: () => { setTimeout(() => location.replace('#/qlnd/nguoi-dung'), 0); return '<div class="pg"></div>'; } }, base));
+  RT.push(Object.assign({ id: 'qlnd', match: (r) => r.startsWith('qlnd/'),
     active: (r) => r.split('/').slice(0, 2).join('/'),
     render: (r) => {
       const p = r.split('/');
-      if (p[1] === 'nhom-quyen') return p[2] ? groupDetail(p[2], p[3] === 'thanh-vien' ? 'mem' : 'cfg') : groupList();
-      if (p[1] === 'vai-tro') return rolePage();
-      if (p[1] === 'don-vi') return unitPage();
-      if (p[1] === 'nguoi-dung' && p[2]) return userDetail(p[2], p[3] === 'phan-quyen' ? 'perm' : 'info');
+      if (p[1] === 'vai-tro') return p[2] ? roleForm(p[2], p[2] === 'them-moi' || p[3] === 'sua' ? 'edit' : 'view') : roleList();
+      if (p[1] === 'nhom-quyen') return p[2] ? groupForm(p[2]) : groupList();
+      if (p[1] === 'don-vi') return p[2] === 'chuc-danh' && p[3] ? titleForm(p[3]) : unitPage();
+      if (p[1] === 'nguoi-dung' && p[2]) return userForm(p[2]);
       return userList();
     } }, base));
+  /* Rời form → bỏ bản nháp (mở lại form là đọc dữ liệu đã lưu). */
+  window.addEventListener('hashchange', (e) => { if (S.form && e.oldURL !== e.newURL) S.form = null; });
 
   /* ---------- Sự kiện ---------- */
-  const onIam = () => location.hash.startsWith('#/iam');
-  document.addEventListener('click', (e) => {
-    if (!onIam()) return;
-    const t = e.target;
+  const on = () => location.hash.startsWith('#/qlnd');
+  const pagerClick = (t, id, st) => {
+    if (!t.closest(`[data-pager="${id}"]`)) return false;
     let b;
-    if ((b = t.closest('[data-iam-type]'))) { S.type = b.dataset.iamType; S.page = 1; rerender(); return; }
-    if ((b = t.closest('[data-iam-assign]'))) { assignDialog(b.dataset.iamAssign); return; }
-    if (t.closest('[data-iam-clear]')) { S.sel.clear(); rerender(); return; }
-    if (t.closest('[data-iam-addint]')) { toast('Mở form Tạo tài khoản nội bộ'); return; }
-    if (t.closest('[data-iam-addsso]')) { toast('Mở danh bạ SSO / LDAP để chọn người cần thêm'); return; }
-    if (t.closest('[data-iam-pw]')) { toast('Mở hộp thoại Đổi mật khẩu'); return; }
-    if ((b = t.closest('[data-iam-lockbtn]'))) { const u = byId(b.dataset.iamLockbtn); u.st = u.st === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'; toast(`${u.st === 'ACTIVE' ? 'Mở khoá' : 'Khoá'} tài khoản thành công`); rerender(); return; }
-    if ((b = t.closest('[data-iam-save-user]'))) { toast('Cập nhật người dùng thành công'); return; }
-    if ((b = t.closest('[data-iam-ug-rm]'))) { const u = byId(location.hash.split('/')[3]); u.groups = u.groups.filter((x) => x !== b.dataset.iamUgRm); rerender(); return; }
-    if (t.closest('[data-iam-newgrp]')) {
-      const id = 'NQ-' + String(GROUPS.length + 1).padStart(3, '0');
-      GROUPS.push({ id, name: 'Nhóm quyền mới', desc: '', all: false, map: {}, upd: '01/12/2026' });
-      S.draft = null; go('iam/nhom-quyen/' + id); return;
+    if ((b = t.closest('[data-pg]'))) st.page = +b.dataset.pg;
+    else if (t.closest('[data-ps-open]')) st.psOpen = !st.psOpen;
+    else if ((b = t.closest('[data-ps]'))) { st.size = +b.dataset.ps; st.page = 1; st.psOpen = false; } else return false;
+    rerender(); return true;
+  };
+  const need = (d, keys) => { const miss = keys.find(([k]) => !String(d[k] || '').trim()); if (miss) { toast('Vui lòng nhập ' + miss[1], 'warn'); return false; } return true; };
+  const clean = (d) => Object.keys(d.mods).forEach((k) => { if (!d.mods[k].length) delete d.mods[k]; });
+  document.addEventListener('click', (e) => {
+    if (!on()) return;
+    const t = e.target; let b;
+    if (pagerClick(t, 'nd-users', S.u) || pagerClick(t, 'nd-roles', S.r) || pagerClick(t, 'nd-groups', S.g) || pagerClick(t, 'nd-titles', S.t)) return;
+    if ((b = t.closest('[data-nd-tg]'))) { const st = location.hash.includes('/don-vi') ? S.t : S.u; const id = b.dataset.ndTg; if (st.open.has(id)) st.open.delete(id); else st.open.add(id); rerender(); return; }
+    if ((b = t.closest('[data-nd-tchk]'))) { const id = b.dataset.ndTchk; if (S.u.units.has(id)) S.u.units.delete(id); else S.u.units.add(id); S.u.page = 1; rerender(); return; }
+    if ((b = t.closest('[data-nd-tsel]'))) { S.t.unit = b.dataset.ndTsel; S.t.page = 1; rerender(); return; }
+    if ((b = t.closest('[data-nd-umenu]'))) { e.stopPropagation(); unitMenu(b, b.dataset.ndUmenu); return; }
+    if (t.closest('[data-nd-uadd]')) { unitDialog(null); return; }
+    if (t.closest('[data-nd-tnew]')) { go('qlnd/don-vi/chuc-danh/them-moi'); return; }
+    if ((b = t.closest('[data-nd-type]'))) { S.u.type = b.dataset.ndType; S.u.page = 1; rerender(); return; }
+    if (t.closest('[data-nd-uclear]')) { S.u.units.clear(); rerender(); return; }
+    if ((b = t.closest('[data-nd-assign]'))) { assignDialog(b.dataset.ndAssign); return; }
+    if (t.closest('[data-nd-selclear]')) { S.u.sel.clear(); rerender(); return; }
+    if (t.closest('[data-nd-adv]')) { toast('Mở bộ lọc tìm kiếm nâng cao', 'info'); return; }
+    if (t.closest('[data-nd-pw]')) { toast('Mở hộp thoại Đổi mật khẩu', 'info'); return; }
+    if ((b = t.closest('[data-nd-udel]'))) { const u = byId(b.dataset.ndUdel); confirmDel('người dùng', u.name, () => USERS.splice(USERS.indexOf(u), 1)); return; }
+    if ((b = t.closest('[data-nd-rdel]'))) { const r = role(b.dataset.ndRdel); confirmDel('vai trò', r.name, () => ROLES.splice(ROLES.indexOf(r), 1)); return; }
+    if ((b = t.closest('[data-nd-gdel]'))) {
+      const g = grp(b.dataset.ndGdel);
+      confirmDel('nhóm quyền', g.name, () => { GROUPS.splice(GROUPS.indexOf(g), 1); USERS.forEach((u) => { u.groups = u.groups.filter((x) => x !== g.id); }); TITLES.forEach((x) => { x.groups = x.groups.filter((y) => y !== g.id); }); });
+      return;
     }
-    if (t.closest('[data-iam-back]')) { S.draft = null; go('iam/nhom-quyen'); return; }
-    if (t.closest('[data-iam-allmods]')) { const d = S.draft; d.all = !d.all; if (d.all) d.map = adminMap(); rerender(); return; }
-    if ((b = t.closest('[data-iam-role]'))) {
-      const d = S.draft, mid = b.dataset.iamRole, r = MODULES.find((m) => m.id === mid).roles[+b.dataset.ri];
-      const a = d.map[mid] || (d.map[mid] = []); const i = a.indexOf(r);
-      if (i >= 0) a.splice(i, 1); else a.push(r);
-      if (!a.length) delete d.map[mid];
-      rerender(); return;
+    if ((b = t.closest('[data-nd-tdel]'))) { const x = title(b.dataset.ndTdel); confirmDel('chức danh', x.name, () => TITLES.splice(TITLES.indexOf(x), 1)); return; }
+    if (t.closest('[data-nd-lock]') && S.form) { const d = S.form.d; d.st = d.st === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'; rerender(); return; }
+    if (t.closest('[data-nd-full]') && S.form) { const d = S.form.d; d.full = !d.full; rerender(); return; }
+    if ((b = t.closest('[data-nd-mod]')) && S.form && !b.disabled) { const d = S.form.d; const mid = b.dataset.ndMod; if (d.mods[mid] !== undefined) delete d.mods[mid]; else d.mods[mid] = []; rerender(); return; }
+    if ((b = t.closest('[data-nd-addmem]'))) { memberDialog(b.dataset.ndAddmem); return; }
+    if ((b = t.closest('[data-nd-mrm]'))) { const gid = location.hash.split('/')[3]; const u = byId(b.dataset.ndMrm); u.groups = u.groups.filter((x) => x !== gid); toast('Gỡ thành viên thành công'); rerender(); return; }
+    /* Lưu các form */
+    if (t.closest('[data-nd-usave]') && S.form) {
+      const d = S.form.d;
+      if (d.type === 'SYSTEM' && !need(d, [['code', 'Mã nhân viên'], ['user', 'Tài khoản'], ['name', 'Họ và tên'], ['email', 'Email'], ['phone', 'Số điện thoại'], ['unit', 'Đơn vị'], ['title', 'Chức danh']])) return;
+      if (d.id == null) { d.id = userSeq++; USERS.unshift(d); toast('Thêm mới người dùng thành công'); } else { Object.assign(byId(d.id), d); toast('Cập nhật người dùng thành công'); }
+      go('qlnd/nguoi-dung'); return;
     }
-    if (t.closest('[data-iam-gcancel]')) { S.draft = null; rerender(); return; }
-    if (t.closest('[data-iam-gsave]')) {
-      const d = S.draft;
-      if (!d.name.trim()) { toast('Vui lòng nhập Tên nhóm quyền', 'warn'); return; }
-      const i = GROUPS.findIndex((g) => g.id === d.id);
-      d.upd = '01/12/2026';
-      GROUPS[i] = JSON.parse(JSON.stringify(d));
-      toast(`Cập nhật nhóm quyền thành công · áp dụng cho ${members(d.id).length} thành viên`);
-      rerender(); return;
+    if (t.closest('[data-nd-rsave]') && S.form) {
+      const d = S.form.d; if (!need(d, [['code', 'Mã vai trò'], ['name', 'Tên vai trò'], ['mod', 'Phân hệ']])) return;
+      d.upd = 'khangpt2';
+      if (d.id == null) { d.id = 'r' + roleSeq++; ROLES.unshift(d); toast('Tạo vai trò thành công'); } else { Object.assign(role(d.id), d); toast('Cập nhật vai trò thành công'); }
+      go('qlnd/vai-tro'); return;
     }
-    if (t.closest('[data-iam-addmem]')) { memberDialog(location.hash.split('/')[3]); return; }
-    if ((b = t.closest('[data-iam-mrm]'))) { const gid = location.hash.split('/')[3]; const u = byId(b.dataset.iamMrm); u.groups = u.groups.filter((x) => x !== gid); toast('Gỡ thành viên thành công'); rerender(); return; }
-    if (t.closest('[data-iam-titlesave]')) { toast('Cập nhật chức danh thành công'); return; }
-    /* Phân trang (vht-paginator) của danh sách người dùng. */
-    if (t.closest('[data-pager="iam-users"]')) {
-      if ((b = t.closest('[data-pg]'))) { S.page = +b.dataset.pg; rerender(); return; }
-      if (t.closest('[data-ps-open]')) { S.psOpen = !S.psOpen; rerender(); return; }
-      if ((b = t.closest('[data-ps]'))) { S.size = +b.dataset.ps; S.page = 1; S.psOpen = false; rerender(); }
+    if (t.closest('[data-nd-gsave]') && S.form) {
+      const d = S.form.d; if (!need(d, [['code', 'Mã nhóm quyền'], ['name', 'Tên nhóm quyền']])) return;
+      clean(d); d.upd = 'khangpt2'; d.time = NOW;
+      if (d.id == null) { d.id = 'g' + grpSeq++; GROUPS.push(d); toast('Thêm mới nhóm quyền thành công'); go('qlnd/nhom-quyen/' + d.id); return; }
+      Object.assign(grp(d.id), d); toast(`Cập nhật nhóm quyền thành công · áp dụng cho ${members(d.id).length} thành viên`);
+      go('qlnd/nhom-quyen'); return;
+    }
+    if (t.closest('[data-nd-tsave]') && S.form) {
+      const d = S.form.d; if (!need(d, [['code', 'Mã chức danh'], ['name', 'Chức danh'], ['unit', 'Đơn vị']])) return;
+      clean(d); d.upd = 'khangpt2'; d.time = NOW;
+      if (d.id == null) { d.id = 't' + titleSeq++; TITLES.push(d); toast('Thêm mới chức danh thành công'); } else { Object.assign(title(d.id), d); toast('Cập nhật chức danh thành công'); }
+      S.t.unit = d.unit; go('qlnd/don-vi');
     }
   });
   document.addEventListener('change', (e) => {
-    if (!onIam()) return;
+    if (!on()) return;
     const t = e.target;
-    if (t.matches('[data-iam-sel]')) { const id = +t.dataset.iamSel; if (t.checked) S.sel.add(id); else S.sel.delete(id); rerender(); return; }
-    if (t.matches('[data-iam-selall]')) { const all = filtered(); const from = (S.page - 1) * S.size; all.slice(from, from + S.size).forEach((u) => (t.checked ? S.sel.add(u.id) : S.sel.delete(u.id))); rerender(); return; }
-    if (t.matches('[data-iam-grpf]')) { S.grpF = t.value; S.page = 1; rerender(); return; }
-    if (t.matches('[data-iam-ug-add]') && t.value) { const u = byId(t.dataset.iamUgAdd); u.groups.push(t.value); toast(`Đã thêm vào nhóm ${esc(grp(t.value).name)}`); rerender(); return; }
-    if (t.matches('[data-iam-mod]')) {
-      const d = S.draft, mid = t.dataset.iamMod;
-      if (t.checked) d.map[mid] = [MODULES.find((m) => m.id === mid).roles.slice(-1)[0]]; else delete d.map[mid];
-      rerender();
-    }
+    if (t.matches('[data-nd-unit]')) { const id = t.dataset.ndUnit; if (t.checked) S.u.units.add(id); else S.u.units.delete(id); S.u.page = 1; rerender(); return; }
+    if (t.matches('[data-nd-sel]')) { const id = +t.dataset.ndSel; if (t.checked) S.u.sel.add(id); else S.u.sel.delete(id); rerender(); return; }
+    if (t.matches('[data-nd-selall]')) { const all = userFiltered(); const from = (S.u.page - 1) * S.u.size; all.slice(from, from + S.u.size).forEach((u) => (t.checked ? S.u.sel.add(u.id) : S.u.sel.delete(u.id))); rerender(); return; }
+    if (t.matches('[data-nd-perm]') && S.form) { const d = S.form.d; const k = t.dataset.ndPerm; if (t.checked) d.perms.push(k); else d.perms = d.perms.filter((x) => x !== k); }
   });
   document.addEventListener('input', (e) => {
-    if (!onIam()) return;
-    if (e.target.matches('[data-iam-gname]')) S.draft.name = e.target.value;
-    if (e.target.matches('[data-iam-gdesc]')) S.draft.desc = e.target.value;
-    if (e.target.matches('[data-iam-kw]')) S.kwInput = e.target.value;
+    if (!on()) return;
+    const t = e.target;
+    if (t.matches('[data-nd-f]') && S.form) S.form.d[t.dataset.ndF] = t.value;
+    if (t.matches('[data-nd-ukw]')) S.u.kwIn = t.value;
+    if (t.matches('[data-nd-rkw]')) S.r.kwIn = t.value;
+    if (t.matches('[data-nd-gkw]')) S.g.kwIn = t.value;
+    if (t.matches('[data-nd-tkw]')) S.t.kwIn = t.value;
   });
   document.addEventListener('keydown', (e) => {
-    if (!onIam() || e.key !== 'Enter' || !e.target.matches('[data-iam-kw]')) return;
-    S.kw = S.kwInput; S.page = 1; rerender();
+    if (!on() || e.key !== 'Enter') return;
+    const t = e.target;
+    const st = t.matches('[data-nd-ukw]') ? S.u : t.matches('[data-nd-rkw]') ? S.r : t.matches('[data-nd-gkw]') ? S.g : t.matches('[data-nd-tkw]') ? S.t : null;
+    if (st) { st.kw = st.kwIn; st.page = 1; rerender(); }
   });
 
-  window.Iam = { USERS, GROUPS, MODULES };
+  window.Qlnd = { USERS, GROUPS, ROLES, TITLES, UNITS };
 })();

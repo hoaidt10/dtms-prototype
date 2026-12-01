@@ -2,6 +2,13 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
+## 2026-12-01 · Làm lại theo khuôn giao diện dev; thêm CRUD vai trò, Quản lý đơn vị
+- Route đổi sang `#/qlnd/…`, bỏ chữ IAM trên giao diện; menu: Quản lý người dùng · Quản lý vai trò · Quản lý nhóm quyền · Quản lý đơn vị.
+- Quản lý người dùng: cây đơn vị bên trái lọc danh sách (2 nhánh: Viettel High Tech đồng bộ SSO, Đơn vị nội bộ); 2 loại tài khoản SSO / Người dùng hệ thống; form chung khoá trường theo loại như dev.
+- Quản lý vai trò: danh sách + Thêm mới / Chỉnh sửa / Xem / Xoá (form Thông tin vai trò + Phân quyền người dùng theo chức năng × thao tác).
+- Quản lý nhóm quyền: form theo khuôn "Phân quyền theo chức danh" của dev (Phân hệ công tắc × Vai trò chọn nhiều + Toàn quyền), khối Thành viên.
+- Quản lý đơn vị: Cây tổ chức đơn vị (+, ⋮ Thêm đơn vị con / Thêm chức danh / Sửa / Xoá) + Danh sách chức danh; form chức danh thêm ô Nhóm quyền.
+
 ## 2026-12-01 · Phân hệ Người dùng tập trung: gộp menu người dùng + Nhóm quyền đa phân hệ
 - Thẻ "Người dùng tập trung" ở Danh sách Phân hệ (`#/ph/he-iam`) mở phân hệ IAM (`#/iam/…`), sidebar riêng: Người dùng · Nhóm quyền · Quản lý vai trò · Quản lý đơn vị.
 - SCR-IAM-01 Danh sách người dùng: gộp Người dùng SSO + Người dùng hệ thống, lọc Loại (SSO / Nội bộ / LDAP), chọn nhiều → Gán / Gỡ nhóm quyền (SCR-IAM-02).

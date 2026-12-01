@@ -4,7 +4,7 @@
 
 ## Now
 
-Đã dựng SCR-IAM-01…08 (2026-12-01). Chờ chốt P-IAM-01…04.
+Bản theo khuôn dev (2026-12-01): SCR-ND-01…09, route #/qlnd/…. Chờ chốt P-IAM-01…04.
 
 ## Đã xong
 
