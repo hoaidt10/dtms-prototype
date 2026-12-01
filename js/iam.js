@@ -344,8 +344,8 @@
       <div class="nd-g3">${txt('code', 'Mã nhân viên', 'Nhập mã nhân viên')}${txt('user', 'Tên đăng nhập', 'Nhập tên đăng nhập')}${txt('name', 'Họ và tên', 'Nhập họ và tên')}
         ${txt('email', 'Email', 'Nhập email')}${txt('phone', 'Số điện thoại', 'Nhập số điện thoại')}${sel('nd-adv-field', 'field', 'Lĩnh vực', FIELDS, 'Chọn lĩnh vực')}
         ${sel('nd-adv-sci', 'sci', 'Chức danh khoa học', SCI, 'Chọn chức danh')}
-        ${sel('nd-adv-type', 'type', 'Loại tài khoản <span class="nd-new">Mới</span>', [{ value: 'SSO', label: 'SSO' }, { value: 'SYSTEM', label: 'Người dùng hệ thống' }], 'Chọn loại tài khoản')}
-        ${sel('nd-adv-grp', 'groups', 'Nhóm quyền <span class="nd-new">Mới</span>', GROUPS.map((g) => ({ value: g.id, label: g.name })).concat([{ value: '-', label: 'Chưa có nhóm quyền' }]), 'Chọn nhóm quyền', true)}</div>
+        ${sel('nd-adv-type', 'type', 'Loại tài khoản', [{ value: 'SSO', label: 'SSO' }, { value: 'SYSTEM', label: 'Người dùng hệ thống' }], 'Chọn loại tài khoản')}
+        ${sel('nd-adv-grp', 'groups', 'Nhóm quyền', GROUPS.map((g) => ({ value: g.id, label: g.name })).concat([{ value: '-', label: 'Chưa có nhóm quyền' }]), 'Chọn nhóm quyền', true)}</div>
       <div class="nd-adv-acts"><button type="button" class="vbtn secondary sm" data-nd-adv-reset>Làm mới</button><button type="button" class="vbtn primary sm" data-nd-adv-go>Tìm kiếm</button></div></div>`;
   }
   function userList() {
@@ -397,7 +397,7 @@
             <th class="c" style="width:44px"><input type="checkbox" class="nd-cb" data-nd-selall ${allOn ? 'checked' : ''} aria-label="Chọn tất cả"></th>
             <th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:220px">Họ và tên</th><th style="min-width:120px">Mã nhân viên</th>
             <th style="min-width:130px">Tên đăng nhập</th><th style="min-width:170px">Loại tài khoản</th><th style="min-width:200px">Email</th><th style="min-width:120px">Số điện thoại</th>
-            <th style="min-width:200px">Đơn vị</th><th style="min-width:160px">Chức danh</th><th style="min-width:180px">Nhóm quyền <span class="nd-new">Mới</span></th></tr></thead>
+            <th style="min-width:200px">Đơn vị</th><th style="min-width:160px">Chức danh</th><th style="min-width:180px">Nhóm quyền</th></tr></thead>
             <tbody>${body || empty(12)}</tbody></table></div>
           ${pager('nd-users', s, all.length)}
         </section>
@@ -492,7 +492,7 @@
     return `<div class="pg">
       ${formHead(tTitle, info, listPath(d.type), `${!isNew && !sso ? `<button type="button" class="vbtn secondary sm" data-nd-lock>${d.st === 'ACTIVE' ? 'Khoá tài khoản' : 'Mở khoá'}</button>` : ''}${saveBtns(listPath(d.type), 'data-nd-usave')}`)}
       <div class="nd-form"><h2>${sso ? 'Thông tin người dùng' : 'Thông tin chung'}</h2>${fields}
-        <div class="nd-perm"><div class="nd-perm-h"><div class="t"><b>Nhóm quyền <span class="nd-new">Mới</span></b><span class="s">Gán nhóm quyền dùng chung cho nhiều phân hệ</span></div></div>
+        <div class="nd-perm"><div class="nd-perm-h"><div class="t"><b>Nhóm quyền</b><span class="s">Gán nhóm quyền dùng chung cho nhiều phân hệ</span></div></div>
           ${vSelect({ id: 'nd-u-groups', multi: true, searchable: true, placeholder: 'Chọn nhóm quyền', value: d.groups, options: GROUPS.map((g) => ({ value: g.id, label: g.name })), onChange: (v) => { d.groups = v; rerender(); } })}</div>
         <div class="nd-perm"><div class="nd-perm-h"><div class="t"><b>Phân quyền hiệu lực</b><span class="s">Quyền người dùng có trên từng phân hệ, gồm nhóm quyền, chức danh và vai trò gán lẻ</span></div></div>
           <div class="vtable-vp"><table class="vtable"><thead><tr><th style="min-width:200px">Phân hệ</th><th style="min-width:220px">Vai trò</th><th style="min-width:240px">Nguồn</th></tr></thead><tbody>
@@ -527,7 +527,7 @@
         <div class="nd-card-h"><h2></h2><div style="width:220px">${vSelect({ id: 'nd-r-mod', options: MODULES.map((m) => ({ value: m.id, label: m.name })), value: s.mod, placeholder: 'Phân hệ', clear: true, onChange: (v) => { s.mod = v; s.page = 1; rerender(); } })}</div>
           ${search('data-nd-rkw', s, 'Tìm kiếm theo Mã vai trò, tên vai trò')}<button type="button" class="vbtn secondary sm" data-nd-adv>Tìm kiếm nâng cao</button></div>
         <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:140px">Mã vai trò</th>
-          <th style="min-width:280px">Tên vai trò</th><th style="min-width:180px">Phân hệ</th><th style="min-width:200px">Thuộc nhóm quyền <span class="nd-new">Mới</span></th><th style="min-width:140px">Người cập nhật</th></tr></thead>
+          <th style="min-width:280px">Tên vai trò</th><th style="min-width:180px">Phân hệ</th><th style="min-width:200px">Thuộc nhóm quyền</th><th style="min-width:140px">Người cập nhật</th></tr></thead>
           <tbody>${body || empty(7)}</tbody></table></div>
         ${pager('nd-roles', s, all.length)}
       </section></div>`;
@@ -680,7 +680,7 @@
           <section class="nd-card">
             <div class="nd-card-h"><h2>${esc(u ? u.name : '')}</h2>${search('data-nd-tkw', s, 'Tìm kiếm theo Mã chức danh, chức danh')}<button type="button" class="vbtn secondary sm" data-nd-adv>Tìm kiếm nâng cao</button></div>
             <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:120px">Mã chức danh</th><th style="min-width:170px">Chức danh</th>
-              <th style="min-width:180px">Đơn vị</th><th style="min-width:160px">Nhóm quyền <span class="nd-new">Mới</span></th><th style="min-width:200px">Vai trò</th><th style="min-width:130px">Người cập nhật</th><th style="min-width:150px">Thời gian cập nhật</th></tr></thead>
+              <th style="min-width:180px">Đơn vị</th><th style="min-width:160px">Nhóm quyền</th><th style="min-width:200px">Vai trò</th><th style="min-width:130px">Người cập nhật</th><th style="min-width:150px">Thời gian cập nhật</th></tr></thead>
               <tbody>${body || empty(9)}</tbody></table></div>
             ${pager('nd-titles', s, all.length)}
           </section></div></div></div>`;
@@ -704,7 +704,7 @@
         <div class="nd-g3">${fld('Mã chức danh', inp(d.code, 'data-nd-f="code" placeholder="Nhập mã chức danh"', !isNew), true)}${fld('Chức danh', inp(d.name, 'data-nd-f="name" placeholder="Nhập chức danh"'), true)}
           ${fld('Đơn vị', vSelect({ id: 'nd-t-unit', options: UNITS.filter((u) => u.parent).map((u) => ({ value: u.id, label: unitPath(u.id) })), value: d.unit, placeholder: 'Chọn đơn vị', searchable: true, onChange: (v) => { d.unit = v; rerender(); } }), true)}</div>
         ${holders.length ? `<div class="nd-note">${icon('info')}<span>${holders.length} người dùng đang giữ chức danh này; thay đổi quyền áp dụng ngay sau khi lưu.</span></div>` : ''}
-        <div class="nd-perm"><div class="nd-perm-h"><div class="t"><b>Nhóm quyền <span class="nd-new">Mới</span></b><span class="s">Người giữ chức danh nhận quyền của các nhóm này</span></div></div>
+        <div class="nd-perm"><div class="nd-perm-h"><div class="t"><b>Nhóm quyền</b><span class="s">Người giữ chức danh nhận quyền của các nhóm này</span></div></div>
           ${vSelect({ id: 'nd-t-groups', multi: true, searchable: true, placeholder: 'Chọn nhóm quyền', value: d.groups, options: GROUPS.map((g) => ({ value: g.id, label: g.name })), onChange: (v) => { d.groups = v; rerender(); } })}</div>
         ${permBlock(d, 'nd-t', 'Phân quyền theo chức danh')}
       </div></div>`;

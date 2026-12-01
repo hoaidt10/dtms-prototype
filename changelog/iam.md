@@ -2,6 +2,8 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
+## 2026-12-01 · Bỏ nhãn "Mới" trên các trường / cột thêm so với dev
+
 ## 2026-12-01 · Thêm / sửa đơn vị: chọn Đơn vị cha, không bắt buộc
 - Hộp thoại đơn vị có ô Đơn vị cha (chọn, có tìm kiếm, xoá được); bỏ trống = đơn vị gốc. Chỉ chọn trong nhánh nội bộ; khi sửa không chọn được chính nó / đơn vị con.
 
