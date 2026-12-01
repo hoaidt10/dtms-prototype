@@ -101,9 +101,24 @@
   /* ---------- KPI quy trình (SX-ULNL dòng 2536; KPI 1 theo QT-TTSX-4A11 §5.7) ----------
      GIẢ LẬP P-267: hạn thay đổi kỹ thuật theo cấp duyệt (ngày làm việc từ ngày lập ECR tới khi hoàn thành bàn giao). */
   const TD_SLA = { C1: 10, C2: 20, C3: 40, C4: 60 };
+  /* Góp ý 01/12: nhóm hạng mục kế hoạch — trước sản xuất (giai đoạn 1 Lập kế hoạch, 2 Chuẩn bị 4M), sản xuất (giai đoạn 3 trừ bước 12–14),
+     sau sản xuất (12 OQC, 13 Nghiệm thu TCT, 14 Nhập kho, giai đoạn 4 Lưu trữ). Đúng hạn = hạng mục đến hạn (ngày kết thúc kế hoạch ≤ hôm nay) đã hoàn thành không muộn hơn hạn. */
+  const phaseOf = (g, k) => (g === 'G1' || g === 'G2' ? 'pre' : g === 'G4' || /^B1[234]$/.test(k) ? 'post' : 'prod');
+  function onTimeItems(ph) {
+    return projects().map((p) => {
+      let due = 0, ok = 0;
+      P().planOf(p).forEach((g) => g.children.forEach((c) => {
+        if (phaseOf(g.key, c.key) !== ph) return;
+        (c.children ? P().leaves([c]) : [c]).forEach((r) => {
+          if (r.pending || !r.e || r.e > today()) return;
+          due += 1;
+          if (r.pct >= 100 && (!r.act || r.act <= r.e + DAY)) ok += 1;
+        });
+      }));
+      return due ? { code: p.code, title: p.name, href: 'sx/du-an/' + encodeURIComponent(p.code), v: Math.round(ok / due * 100), txt: `Đúng hạn ${ok}/${due} hạng mục đã đến hạn` } : null;
+    }).filter(Boolean);
+  }
   function kpis() {
-    const ps = projects().map((p) => Object.assign({ p }, prog(p))).filter((x) => x.run && x.plan > 0);
-    const k1 = ps.map((x) => ({ code: x.p.code, title: x.p.name, href: 'sx/du-an/' + encodeURIComponent(x.p.code), v: Math.min(100, Math.round(x.act / x.plan * 100)), txt: `Thực hiện ${x.act}% / kế hoạch đến ngày ${x.plan}%` }));
     const bt = window.SxBt, iss = bt.all().filter((x) => inScope(x.project) && x.due && (x.closed || bt.isOver(x)));
     const k2 = iss.map((x) => ({ code: x.code, title: x.title, href: 'sx/bat-thuong/' + encodeURIComponent(x.code), ok: !!x.closed && x.closed <= x.due, txt: x.closed ? `Hạn ${dmy(x.due)} · đóng ${dmy(x.closed)}` : `Hạn ${dmy(x.due)} · chưa đóng` }));
     const td = window.SxTd.all().filter((x) => inScope(x.project) && x.level).map((x) => {
@@ -111,8 +126,11 @@
       return { code: x.code, title: x.title, href: 'sx/thay-doi/' + encodeURIComponent(x.code), ok, over, done: !!x.closed, txt: `Cấp ${x.level} · hạn ${dmy(due)} (${n} ngày làm việc)${x.closed ? ` · hoàn thành ${dmy(x.closed)}` : ''}` };
     }).filter((x) => x.done || x.over);
     const avg = (a) => (a.length ? Math.round(a.reduce((s, x) => s + x.v, 0) / a.length) : null);
+    const ph = (key, name, p, how) => { const it = onTimeItems(p); return { key, name, target: 90, value: avg(it), items: it.map((x) => Object.assign(x, { ok: x.v >= 90 })), how }; };
     return [
-      { key: 'tien-do', name: 'Tỷ lệ hoàn thành tiến độ sản xuất', target: 90, value: avg(k1), items: k1.map((x) => Object.assign(x, { ok: x.v >= 90 })), how: 'Khối lượng hoàn thành / khối lượng yêu cầu đến ngày theo kế hoạch, trung bình các dự án đang thực hiện; theo dõi hằng quý' },
+      ph('truoc-sx', 'Tỷ lệ hoàn thành tiến độ trước sản xuất đúng hạn', 'pre', 'Hạng mục giai đoạn 1 Lập kế hoạch, 2 Chuẩn bị sản xuất (4M) đã đến hạn và hoàn thành đúng hạn / số hạng mục đã đến hạn; trung bình các dự án'),
+      ph('tien-do', 'Tỷ lệ hoàn thành tiến độ sản xuất đúng hạn', 'prod', 'Hạng mục giai đoạn 3 Tổ chức sản xuất (bước 8–11, bán thành phẩm / lô / mốc nhà máy) đã đến hạn và hoàn thành đúng hạn / số hạng mục đã đến hạn; trung bình các dự án'),
+      ph('sau-sx', 'Tỷ lệ hoàn thành tiến độ sau sản xuất đúng hạn', 'post', 'Hạng mục bước 12 OQC, 13 Nghiệm thu TCT, 14 Nhập kho, 15 Lưu trữ đã đến hạn và hoàn thành đúng hạn / số hạng mục đã đến hạn; trung bình các dự án'),
       { key: 'bat-thuong', name: 'Tỷ lệ bất thường xử lý đúng hạn', target: 80, value: pctOf(k2.filter((x) => x.ok).length, k2.length), items: k2, how: 'Phiếu đóng trong hạn SLA / (phiếu đã đóng + phiếu đang quá hạn); Loại 3 theo nhà máy không tính' },
       { key: 'thay-doi', name: 'Tỷ lệ thay đổi kỹ thuật đúng hạn', target: 90, value: pctOf(td.filter((x) => x.ok).length, td.length), items: td, how: 'Yêu cầu hoàn thành trong hạn theo cấp duyệt / (đã hoàn thành + đang quá hạn)' },
     ];
@@ -463,8 +481,8 @@
   }
 
   /* ---------- SX-01: mức độ dự án, việc chờ quyết định, dự án bị chậm (nhánh hoaidt10, góp ý 25/11) ---------- */
-  const TIER = { TRONG_YEU: ['Trọng yếu', 'error'], QUAN_TRONG: ['Quan trọng', 'warning'], THUONG: ['Thông thường', 'default'] };
-  const TIER_ORD = { TRONG_YEU: 0, QUAN_TRONG: 1, THUONG: 2 };
+  const TIER = { TRONG_YEU: ['Trọng điểm', 'error'], THUONG: ['Thông thường', 'default'] };
+  const TIER_ORD = { TRONG_YEU: 0, THUONG: 1 };
   /* Góp ý 25/11 lần 2: cột Mức độ chỉ gắn thẻ Trọng yếu, dự án khác để trống. */
   const tierB = (p) => (p.tier === 'TRONG_YEU' ? badge(...TIER.TRONG_YEU) : '');
   const pn = (code) => { const p = code && P().byCode(code); return p ? p.name : (code || ''); };
@@ -484,9 +502,9 @@
     ['BGDTT', 'DA-SX-2026-001', 'Phê duyệt thay đổi kỹ thuật cấp C2 — firmware v2.1.3', '2026-11-23', 'sxgdtt'],
   ];
   function decisions() {
-    const out = DEC.filter((d) => inScope(d[1])).map(([lv, project, task, due, who]) => ({ lv, project, task, due, who: pName(who) || who, href: 'sx/du-an/' + encodeURIComponent(project) }));
+    const out = DEC.filter((d) => inScope(d[1])).map(([lv, project, task, due, who]) => ({ lv, project, task, due, whoId: who, who: pName(who) || who, href: 'sx/du-an/' + encodeURIComponent(project) }));
     waits().filter((w) => w.open && LV_OF[w.who] && w.project).forEach((w) => {
-      out.push({ lv: LV_OF[w.who], project: w.project, task: w.step.replace(/^\S+\.\s*/, ''), due: window.SxBt.addWd(w.since.slice(0, 10), w.nlv), who: pName(w.who), href: hrefCase(w) });
+      out.push({ lv: LV_OF[w.who], project: w.project, task: w.step.replace(/^\S+\.\s*/, ''), due: window.SxBt.addWd(w.since.slice(0, 10), w.nlv), whoId: w.who, who: pName(w.who), href: hrefCase(w) });
     });
     return out.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   }
@@ -496,25 +514,44 @@
     const col = ([k, l], i) => {
       const xs = all.filter((x) => x.lv === k), me = k === mine;
       return `<div class="sx-step ${me ? 'mine' : ''}"><div class="sx-step-h"><span class="no">${from + i + 1}</span><span class="t">${esc(l)}${me ? ' <small>· của bạn</small>' : ''}</span><span class="c num">${xs.length}</span></div>
-        <div class="sx-step-b">${xs.length ? xs.map((x) => `<a class="sx-dc" data-go="${x.href}" title="${/^sx\/du-an\//.test(x.href) ? 'Xem chi tiết dự án' : 'Xem chi tiết'}"><span class="p">${esc(pn(x.project))}</span><span class="w">${esc(x.task)}</span>
-          <span class="f">${dueB(x.due)}<span class="who">${esc(x.who)}</span></span></a>`).join('') : '<div class="sx-dc-e">Không có việc chờ</div>'}</div></div>`;
+        <div class="sx-step-b" style="max-height:360px;overflow-y:auto;padding-right:2px">${xs.length ? xs.map((x) => { const my = x.whoId === Flow.state.persona; return `<a class="sx-dc" data-go="${my ? 'sx/viec-cua-toi' : x.href}" title="${my ? 'Xử lý trong Việc của tôi' : /^sx\/du-an\//.test(x.href) ? 'Xem chi tiết dự án' : 'Xem chi tiết'}"><span class="p">${esc(pn(x.project))}</span><span class="w">${esc(x.task)}</span>
+          <span class="f">${dueB(x.due)}<span class="who">${esc(x.who)}</span></span></a>`; }).join('') : '<div class="sx-dc-e">Không có việc chờ</div>'}</div></div>`;
     };
-    const cap = mine ? 'Việc chờ bạn và các cấp dưới quyết định, theo phạm vi đơn vị' : 'Việc của dự án trong phạm vi bạn theo dõi đang chờ lãnh đạo các cấp quyết định';
-    return `<section class="vcard sx-dec" data-sx-viec-cho><div class="vcard-h"><h3>Việc chờ quyết định</h3><span class="cap">${esc(cap)} · ${all.filter((x) => cols.some((c) => c[0] === x.lv)).length} việc</span></div>
+    return `<section class="vcard sx-dec" data-sx-viec-cho><div class="vcard-h"><h3>Việc chờ quyết định</h3><span class="cap">Vào <a class="link" data-go="sx/viec-cua-toi">Việc của tôi</a> để xử lý</span></div>
       <div class="sx-steps">${cols.map(col).join('')}</div></section>`;
   }
   /* Dự án bị chậm: hạng mục quá hạn chưa xong đầu tiên theo thứ tự kế hoạch → đơn vị đang chậm, số ngày chậm. GIẢ LẬP P-267: đơn vị theo bước của QT 4A.1.1. */
   const facName = (code) => { for (const c of D.sxCatalogs || []) { const r = (c.seed || []).find((x) => x[0] === code); if (r) return r[1]; } return code || 'Nhà máy, đối tác'; };
   const unitOf = (p, k) => (/^B4\.MS/.test(k) ? 'Phòng Tài chính – Kế toán' : /^B4/.test(k) ? 'Phòng Mua sắm' : ['B5', 'B11'].includes(k) ? 'Trung tâm Nghiên cứu thiết kế'
     : ['B10', 'B12', 'B13'].includes(k) ? 'Trung tâm Đảm bảo chất lượng' : /^B9\.BTP/.test(k) ? 'Trung tâm Sản xuất' : (/^B9\./.test(k) || /^M\d/.test(k)) ? facName(p.factory) : 'Phòng Quản lý sản xuất');
-  /* Danh sách dự án trọng yếu, bị chậm (góp ý 25/11 lần 2): dự án chưa hoàn thành có hạng mục chậm hoặc mức Trọng yếu; chậm xếp trước theo số ngày chậm. */
+  /* Danh sách dự án trọng điểm, bị chậm (góp ý 01/12): mọi chỗ chậm của dự án — hạng mục kế hoạch quá hạn chưa xong (tên bước + người thực hiện)
+     và bước quy trình đang chờ quá hạn xử lý; mỗi chỗ chậm có số ngày chậm và % tiến độ. Bộ lọc Mức độ (Tất cả / Trọng điểm), Tiến độ (Tất cả / Chậm tiến độ). */
+  const RF = { tier: 'ALL', pace: 'ALL' };
   function riskList(ps) {
+    const wt = waits().filter((w) => w.open && w.project);
     return ps.filter((x) => x.p.status !== 'DONE').map((x) => {
-      let f = null;
-      for (const g of P().planOf(x.p)) { for (const c of g.children) { const lv = c.children ? P().leaves([c]) : [c]; f = lv.find((r) => P().stOf(r)[0] === 'Chậm tiến độ'); if (f) break; } if (f) break; }
-      return Object.assign({}, x, f ? { slow: true, item: f.name, unit: unitOf(x.p, f.key), days: Math.max(1, Math.round((today() - f.e) / DAY)) } : { slow: false, days: 0 });
-    }).filter((x) => x.slow || x.p.tier === 'TRONG_YEU').sort((a, b) => b.days - a.days || a.code.localeCompare(b.code));
+      const lates = [];
+      P().planOf(x.p).forEach((g) => g.children.forEach((c) => (c.children ? P().leaves([c]) : [c]).forEach((r) => {
+        if (P().stOf(r)[0] !== 'Chậm tiến độ') return;
+        lates.push({ where: r.name, who: r.who || unitOf(x.p, r.key), days: Math.max(1, Math.round((today() - r.e) / DAY)), pct: Math.round(r.pct || 0), src: 'Kế hoạch' });
+      })));
+      wt.filter((w) => w.project === x.code).forEach((w) => {
+        const due = ms(window.SxBt.addWd(w.since.slice(0, 10), w.nlv));
+        if (due >= today()) return;
+        lates.push({ where: w.step.replace(/^\S+\.\s*/, ''), who: pName(w.who) || w.who, days: Math.max(1, Math.round((today() - due) / DAY)), pct: null, src: 'Quy trình' });
+      });
+      lates.sort((a, b) => b.days - a.days);
+      return Object.assign({}, x, { lates, slow: lates.length > 0, days: lates.length ? lates[0].days : 0 });
+    }).filter((x) => (RF.tier === 'TD' ? x.p.tier === 'TRONG_YEU' : true) && (RF.pace === 'CHAM' ? x.slow : true)
+      && (RF.tier === 'ALL' && RF.pace === 'ALL' ? x.slow || x.p.tier === 'TRONG_YEU' : true))
+      .sort((a, b) => b.days - a.days || a.code.localeCompare(b.code));
   }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sx-rf]');
+    if (!b) return;
+    RF[b.dataset.sxRf] = b.dataset.v;
+    window.App.render();
+  });
   const pace = (x) => (x.slow ? badge('Chậm tiến độ', 'error') : x.act === 0 && x.plan === 0 ? badge('Chưa bắt đầu', 'default') : badge('Đúng tiến độ', 'success'));
   /* Góp ý 25/11: 2 thanh — cam = thực hiện, xanh = kế hoạch đến ngày. */
   const progCell = (x) => `<div class="sx-pg2"><div class="r" title="Thực hiện ${x.act}%"><span class="bar"><span style="width:${x.act}%;background:${C[1]}"></span></span><span class="num">${x.act}%</span></div><div class="r" title="Kế hoạch đến ngày ${x.plan}%"><span class="bar"><span style="width:${x.plan}%;background:${C[0]}"></span></span><span class="num">${x.plan}%</span></div></div>`;
@@ -578,8 +615,8 @@
     const sCols = [['Dự án', 380], ['Khối', 80], ['Giai đoạn hiện tại', 220], ['Thực hiện', 100, 'r'], ['Kế hoạch đến ngày', 140, 'r'], ['Hạng mục chậm', 120, 'r']];
     const sCell = (x) => `<td data-close>${NC(x.title, x.code, { go: x.href, tip: 'Xem chi tiết dự án' })}</td><td>${esc(KHOI[x.p.khoi])}</td><td>${K().clamp(x.stage)}</td>
       <td class="r num">${x.act}%</td><td class="r num">${x.plan}%</td><td class="r num ${x.late.length ? 't-err' : ''}">${x.late.length}</td>`;
-    stKeys.forEach((k, i) => { TQN['s' + i] = { route: 'sx/du-an', id: 'sxda', label: `Dự án ${String(D.sxStatus[k]).toLowerCase()}`, codes: ps.filter((x) => x.p.status === k).map((x) => x.code) }; TQD['s' + i] = [`Dự án ${String(D.sxStatus[k]).toLowerCase()}`, `Trạng thái: ${D.sxStatus[k]}`, ps.filter((x) => x.p.status === k), sCols, sCell]; });
-    const dStatus = donut('Dự án theo trạng thái', stKeys.map((k, i) => ({ label: D.sxStatus[k], value: ps.filter((x) => x.p.status === k).length, color: STC[k] || C[5], tq: 's' + i })), { unit: 'dự án', note: 'Nhấn vào biểu đồ để xem danh sách dự án theo trạng thái' });
+    stKeys.forEach((k, i) => { TQN['s' + i] = { route: 'sx/du-an', id: 'sxda', label: `Dự án ${String(D.sxStatus[k]).toLowerCase()}`, codes: ps.filter((x) => x.p.status === k).map((x) => x.code) }; TQD['s' + i] = [`Dự án ${String(D.sxStatus[k]).toLowerCase()}`, `Giai đoạn: ${D.sxStatus[k]}`, ps.filter((x) => x.p.status === k), sCols, sCell]; });
+    const dStatus = donut('Dự án theo giai đoạn', stKeys.map((k, i) => ({ label: D.sxStatus[k], value: ps.filter((x) => x.p.status === k).length, color: STC[k] || C[5], tq: 's' + i })), { unit: 'dự án', note: 'Nhấn vào biểu đồ để xem chi tiết tiến độ dự án' });
     /* Tiến độ theo giai đoạn chậm: dự án chưa hoàn thành xếp vào giai đoạn có hạng mục chậm đầu tiên theo thứ tự kế hoạch (điểm nghẽn hiện tại); không có hạng mục chậm = đúng tiến độ. */
     const LCAT = [['ok', 'Đúng tiến độ', C[2]], ['plan', 'Chậm tiến độ lên kế hoạch', C[5]], ['vt', 'Chậm tiến độ đảm bảo vật tư', C[3]], ['sx', 'Chậm tiến độ sản xuất', C[1]], ['xx', 'Chậm tiến độ đánh giá xuất xưởng', C[4]], ['nt', 'Chậm tiến độ nghiệm thu TCT', '#d92d20']];
     const stepCat = (g, k) => (g === 'G1' ? 'plan' : /^B4/.test(k) ? 'vt' : k === 'B12' ? 'xx' : (['B13', 'B14', 'B15'].includes(k) || g === 'G4') ? 'nt' : 'sx');
@@ -593,10 +630,11 @@
     const tCell = (x) => `<td data-close>${NC(x.title, x.code, { go: x.href, tip: 'Xem chi tiết dự án' })}</td><td class="c">${badge(D.sxStatus[x.p.status], D.sxStatusV[x.p.status])}</td>
       <td>${x.item ? K().clamp(x.item) : K().dash}</td><td class="r num">${x.act}%</td><td class="r num ${x.gap < 0 ? 't-err' : ''}">${x.plan}%</td>`;
     LCAT.forEach(([k, l], i) => { TQN['t' + i] = { route: 'sx/du-an', id: 'sxda', label: l, codes: openP.filter((x) => x.cat === k).map((x) => x.code) }; TQD['t' + i] = [l, k === 'ok' ? 'Dự án chưa hoàn thành, không có hạng mục quá hạn chưa xong' : 'Dự án chưa hoàn thành có hạng mục quá hạn đầu tiên thuộc giai đoạn này', openP.filter((x) => x.cat === k), tCols, tCell]; });
-    const dTrack = donut('Dự án chưa hoàn thành theo tiến độ', LCAT.map(([k, l, c], i) => ({ label: l, value: openP.filter((x) => x.cat === k).length, color: c, tq: 't' + i })), { unit: 'dự án', note: 'Nhấn vào biểu đồ để xem chi tiết tiến độ dự án' });
+    const dTrack = donut('Dự án theo tiến độ', LCAT.map(([k, l, c], i) => ({ label: l, value: openP.filter((x) => x.cat === k).length, color: c, tq: 't' + i })), { unit: 'dự án', note: 'Nhấn vào biểu đồ để xem chi tiết tiến độ dự án' });
     const info = {
       scr: 'SX-01', name: 'Tổng quan', uc: 'SX-ULNL sheet NL Chuc nang › Báo cáo thống kê › Tổng quan dự án (dòng 2526–2530); SX-KS-K2 §2.4 (Dashboard KPI sản xuất); plan T71 §4 SX-01',
       notes: [
+        '<b>Góp ý 01/12</b>: Dự án theo giai đoạn, Dự án theo tiến độ; KPI tách 3 tỷ lệ đúng hạn — trước sản xuất (giai đoạn 1–2), sản xuất (giai đoạn 3, bước 8–11), sau sản xuất (bước 12–15). Việc chờ quyết định: mỗi cấp cuộn khi nhiều việc; việc của chính tài khoản đang dùng mở Việc của tôi. Danh sách dự án <b>trọng điểm</b>, bị chậm: bộ lọc Mức độ (Tất cả / Trọng điểm), Tiến độ (Tất cả / Chậm tiến độ); Chậm ở đâu = mọi hạng mục kế hoạch quá hạn chưa xong (tên bước + người thực hiện) và bước quy trình chờ quá hạn, kèm Chậm bao lâu, Tiến độ % từng chỗ. Mức độ dự án còn 2 giá trị Trọng điểm / Thông thường.',
         '<b>Góp ý 25/11 lần 2</b>: Số liệu tổng hợp lên đầu; bỏ bảng Dự án trọng yếu, quan trọng — gộp vào <b>Danh sách dự án trọng yếu, bị chậm</b> (thêm cột Giai đoạn hiện tại, Tiến độ; Mức độ chỉ gắn thẻ Trọng yếu). Cảnh báo 5 nhóm: Chuyển giao từ nghiên cứu, Cung ứng vật tư, Bất thường sản xuất, Thay đổi kỹ thuật, Nghiệm thu — quá hạn hoặc sắp đến hạn (trong 1 tuần tới). Nhấn ô cảnh báo / biểu đồ → điều hướng sang màn danh sách tương ứng, lọc sẵn đúng bản ghi (dải Đang lọc từ Dashboard, nút Bỏ lọc) thay cho ngăn chi tiết. Link dự án có tooltip Xem chi tiết dự án.',
         '<b>Góp ý 25/11 (nhánh hoaidt10)</b>: Dashboard chia 4 nhóm vai — (1) Tổng Giám đốc: toàn bộ VHT; (2) Phó TGĐ, Ban Giám đốc Khối, Giám đốc Trung tâm: đơn vị mình quản lý; (3) PM: dự án mình làm chủ nhiệm; (4) Chuyên viên quản lý tiến độ sản xuất: cảnh báo lên đầu. Thêm <b>Việc chờ quyết định</b> dạng Step (kiểu Trello) theo cấp Tổng Giám đốc → Phó TGĐ → Ban Giám đốc Khối → Ban Giám đốc Trung tâm — mỗi người thấy cấp của mình và các cấp dưới, PM / chuyên viên thấy đủ các cấp của dự án mình theo dõi; <b>Danh sách dự án bị chậm</b> (chậm ở đơn vị nào, bao lâu, tiến độ thực tế); ô cảnh báo hiện nội dung chữ và tên dự án; bảng dự án chỉ lấy dự án <b>Trọng yếu, Quan trọng</b> (thuộc tính Mức độ của dự án — GIẢ LẬP). Số liệu tổng hợp đẩy xuống dưới, bộ lọc giữ nguyên.',
         '<b>T74 (comment #95):</b> mục menu <b>Tổng quan</b> đổi tên <b>Dashboard</b>, đứng đầu menu như phân hệ KHCN. Khối <b>Gợi ý cho bạn</b> đã bỏ khỏi trang (nhánh hoaidt10).',
@@ -615,17 +653,23 @@
     const scopeTxt = g === 2 ? `Đơn vị: ${(UNIT_KHOI[Flow.state.persona] || Object.keys(KHOI)).map((k) => KHOI[k]).join(', ')}` : g === 3 ? 'Dự án bạn làm chủ nhiệm' : g === 1 ? 'Toàn bộ VHT' : 'Theo phạm vi được phân công';
     const banner = `<div class="sx-grp"><span class="g">${esc(GRP[g][0])}</span><span class="d">${esc(me ? `${me.name} — ${me.role}` : '')} · ${esc(GRP[g][1])} · <b>${esc(scopeTxt)}</b></span></div>`;
     const risk = riskList(ps);
-    const lateBlk = `<section class="vcard" data-sx-du-an-cham><div class="vcard-h"><h3>Danh sách dự án trọng yếu, bị chậm</h3><span class="cap">${risk.filter((x) => x.slow).length} dự án bị chậm · ${risk.filter((x) => x.p.tier === 'TRONG_YEU').length} dự án trọng yếu · chậm ở đâu, chậm bao lâu theo hạng mục quá hạn chưa xong đầu tiên · <span class="sx-pg2-lg"><i style="background:${C[1]}"></i>Thực hiện <i style="background:${C[0]}"></i>Kế hoạch đến ngày</span></span></div>
-      ${risk.length ? window.SxChung.table([['Dự án', 200], ['Mức độ', 90, 'c'], ['Giai đoạn hiện tại', 140], ['Tiến độ', 110, 'c'], ['Chậm ở đâu', 180], ['Chậm bao lâu', 100, 'c'], ['Tiến độ thực tế (thực hiện / kế hoạch đến ngày)', 230]], risk,
+    const seg = (k, opts) => `<span class="segs">${opts.map(([v, l]) => `<button type="button" class="seg ${RF[k] === v ? 'on' : ''}" data-sx-rf="${k}" data-v="${v}" style="height:32px">${l}</button>`).join('')}</span>`;
+    /* Mỗi chỗ chậm một dòng; 3 cột Chậm ở đâu / Chậm bao lâu / Tiến độ % xếp thẳng hàng theo dòng. */
+    const lst = (x, f) => (x.lates.length ? `<div class="sx-ll">${x.lates.map((l, i) => `<div style="height:48px;display:flex;flex-direction:column;justify-content:center;min-width:0;${i ? 'border-top:1px dashed #E4E7EC' : ''}">${f(l)}</div>`).join('')}</div>` : K().dash);
+    const lateBlk = `<section class="vcard" data-sx-du-an-cham><div class="vcard-h" style="flex-wrap:wrap;gap:12px"><h3>Danh sách dự án trọng điểm, bị chậm</h3>
+        <span style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-left:auto"><span class="cap">Mức độ</span>${seg('tier', [['ALL', 'Tất cả'], ['TD', 'Trọng điểm']])}<span class="cap">Tiến độ</span>${seg('pace', [['ALL', 'Tất cả'], ['CHAM', 'Chậm tiến độ']])}</span></div>
+      ${risk.length ? window.SxChung.table([['Dự án', 200], ['Mức độ', 100, 'c'], ['Giai đoạn hiện tại', 140], ['Tiến độ', 110, 'c'], ['Chậm ở đâu', 320], ['Chậm bao lâu', 110, 'c'], ['Tiến độ %', 90, 'c'], ['Tiến độ thực tế (thực hiện / kế hoạch đến ngày)', 230]], risk,
         (x) => `<td><a class="link" data-go="${x.href}" title="Xem chi tiết dự án">${esc(x.title)}</a><div class="cap">${esc(x.code)}</div></td><td class="c">${tierB(x.p)}</td><td>${esc(x.stage)}</td><td class="c">${pace(x)}</td>
-          <td>${x.slow ? `<b>${esc(x.unit)}</b><div class="cap">${esc(x.item)}</div>` : K().dash}</td><td class="c">${x.slow ? badge(`${x.days} ngày`, x.days > 14 ? 'error' : 'warning') : K().dash}</td><td>${progCell(x)}</td>`)
-        : '<div class="empty-t">Không có dự án trọng yếu hoặc bị chậm theo bộ lọc</div>'}
-      <div class="sx-blk-f"><a class="link" data-go="sx/du-an">Xem tất cả dự án</a> · <a class="link" data-go="sx/bao-cao/tien-do">Xem báo cáo tiến độ</a></div></section>`;
+          <td style="max-width:320px">${lst(x, (l) => `<b title="${esc(l.where)}" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(l.where)}</b><div class="cap" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(l.who)} · ${esc(l.src)}</div>`)}</td>
+          <td class="c">${lst(x, (l) => `<span>${badge(`${l.days} ngày`, l.days > 14 ? 'error' : 'warning')}</span>`)}</td>
+          <td class="c">${lst(x, (l) => `<span class="num">${l.pct == null ? '-' : l.pct + '%'}</span>`)}</td><td>${progCell(x)}</td>`)
+        : '<div class="empty-t">Không có dự án phù hợp bộ lọc</div>'}
+      <div class="sx-blk-f"><span class="sx-pg2-lg"><i style="background:${C[1]}"></i>Thực hiện <i style="background:${C[0]}"></i>Kế hoạch đến ngày</span> · <a class="link" data-go="sx/du-an">Xem tất cả dự án</a> · <a class="link" data-go="sx/bao-cao/tien-do">Xem báo cáo tiến độ</a></div></section>`;
     const alerts = `<section class="tq-blk" data-sx-canh-bao><h2 class="rp-h2">Cảnh báo sắp đến hạn</h2><p class="cap"><b>Sắp đến hạn = trong 1 tuần tới</b> (đến ${dmy(isoL(WEEK))}) · nhấn ô để mở danh sách tương ứng, đã lọc sẵn</p><div class="rp-tiles sx-als">${A.map((m, i) => tile(m, 'a' + i)).join('')}</div></section>`;
     /* Số liệu tổng hợp: lãnh đạo (nhóm 1, 2) xem số dự án + KPI; PM, chuyên viên xem đủ biểu đồ. */
     const sum = `<section class="tq-blk sx-sum" data-sx-tong-hop><h2 class="rp-h2">Số liệu tổng hợp</h2><p class="cap">Theo bộ lọc Khối, Dự án, Năm ở trên</p>
       <div class="rp-g2">${dStatus}${dTrack}</div>
-      <div class="rp-g2" data-sx-bieu-do>${g <= 2 ? cKpi : `${cBt}${cTd}${cKpi}`}</div></section>`;
+      <div class="rp-g2" data-sx-bieu-do style="margin-top:16px">${g <= 2 ? cKpi : `${cBt}${cTd}${cKpi}`}</div></section>`;
     const body = g === 4 ? [alerts, lateBlk, decBlock()] : [decBlock(), lateBlk, alerts];
     return `<div class="pg" data-sxtq-page data-sx-grp="${g}">${S.head({ title: 'Tổng quan', info, right: `<span class="rp-at">Cập nhật lúc ${esc(F.at)}</span><button type="button" class="vbtn secondary" data-sxr-refresh>${icon('reload')} Làm mới dữ liệu</button>` })}
       ${banner}

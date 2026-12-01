@@ -214,16 +214,16 @@
   D.sxProjects = [
     { code: 'DA-SX-2026-001', name: 'Sản xuất loạt đài thu phát vô tuyến chiến thuật VT-25 — đợt 1', tier: 'TRONG_YEU', khoi: 'K1', model: 'VMC_TONG_THAU', product: 'VT-25', version: 'v2.1_HW_Rev3',
       qty: 40, unitName: 'bộ', pm: 'sxpm', factory: 'VMC', start: '2026-03-02', end: '2026-12-15', status: 'IN_PRODUCTION' },
-    { code: 'DA-SX-2026-002', name: 'Sản xuất tổ hợp quan sát quang điện tử QĐ-12', tier: 'QUAN_TRONG', khoi: 'K1', model: 'VHT_TU_SX', product: 'QĐ-12', version: 'v1.0_HW_Rev2',
+    { code: 'DA-SX-2026-002', name: 'Sản xuất tổ hợp quan sát quang điện tử QĐ-12', tier: 'THUONG', khoi: 'K1', model: 'VHT_TU_SX', product: 'QĐ-12', version: 'v1.0_HW_Rev2',
       qty: 12, unitName: 'bộ', pm: 'sxpm', factory: 'NM-HL', start: '2026-06-01', end: '2027-03-31', status: 'PREPARING' },
-    { code: 'DA-SX-2026-003', name: 'Sản xuất bộ phát Wi-Fi Mesh WM-6 cho thị trường Lào', tier: 'QUAN_TRONG', khoi: 'K2', model: 'GIA_CONG', product: 'WM-6', version: 'v3.0.1_HW_Rev2',
+    { code: 'DA-SX-2026-003', name: 'Sản xuất bộ phát Wi-Fi Mesh WM-6 cho thị trường Lào', tier: 'THUONG', khoi: 'K2', model: 'GIA_CONG', product: 'WM-6', version: 'v3.0.1_HW_Rev2',
       qty: 120000, unitName: 'thiết bị', pm: 'sxk2', factory: 'NM-HP', start: '2026-04-15', end: '2026-11-30', status: 'IN_PRODUCTION' },
     { code: 'DA-SX-2026-004', name: 'Sản xuất trạm 5G Macro gNB-M3 năm 2026', tier: 'TRONG_YEU', khoi: 'K2', model: 'VMC_TONG_THAU', product: 'gNB-M3', version: 'v1.2',
       qty: 3000, unitName: 'trạm', pm: 'sxk2', factory: 'VMC', start: '2026-12-01', end: '2027-06-30', status: 'PLANNING' },
     /* Dashboard (nhánh hoaidt10): thêm dự án ở trạng thái Nghiệm thu và Hoàn thành để biểu đồ trạng thái có đủ 5 trạng thái. */
     { code: 'DA-SX-2026-005', name: 'Sản xuất bộ phát Wi-Fi Mesh WM-6 cho thị trường Campuchia', tier: 'THUONG', khoi: 'K2', model: 'GIA_CONG', product: 'WM-6', version: 'v3.0.1_HW_Rev2',
       qty: 30000, unitName: 'thiết bị', pm: 'sxk2', factory: 'NM-HP', start: '2026-03-01', end: '2026-11-25', status: 'ACCEPTANCE' },
-    { code: 'DA-SX-2025-011', name: 'Sản xuất loạt đài thu phát vô tuyến chiến thuật VT-25 — đợt thử nghiệm', tier: 'QUAN_TRONG', khoi: 'K1', model: 'VMC_TONG_THAU', product: 'VT-25', version: 'v2.0_HW_Rev2',
+    { code: 'DA-SX-2025-011', name: 'Sản xuất loạt đài thu phát vô tuyến chiến thuật VT-25 — đợt thử nghiệm', tier: 'THUONG', khoi: 'K1', model: 'VMC_TONG_THAU', product: 'VT-25', version: 'v2.0_HW_Rev2',
       qty: 10, unitName: 'bộ', pm: 'sxpm', factory: 'VMC', start: '2025-06-02', end: '2025-12-20', status: 'DONE' },
   ];
   /* T71 S1: thông tin bổ sung của dự án mẫu. perf = mức bám kế hoạch (sinh % hoàn thành theo ngày, xem sx-du-an.js planOf); cap = giai đoạn cuối đã bắt đầu
@@ -261,6 +261,8 @@
       hist: [['2025-05-25 08:30', 'sxpm', 'Tạo dự án', ''], ['2025-06-08 16:00', 'sxld', 'Phê duyệt kế hoạch sản xuất', 'Kế hoạch v1.0'], ['2025-06-10 09:00', 'sxpm', 'Chốt kế hoạch gốc', 'Kick-off dự án'], ['2025-12-18 15:00', 'sxpm', 'Hoàn thành dự án', 'Nhập kho đủ 10 bộ']] },
   });
   D.sxProjects.forEach((p) => Object.assign(p, EXTRA[p.code]));
+  /* Góp ý 01/12: Mức độ dự án 2 giá trị — Trọng điểm, Thông thường (khoá TRONG_YEU giữ cho dữ liệu cũ). */
+  D.sxTier = { TRONG_YEU: 'Trọng điểm', THUONG: 'Thông thường' };
   D.sxStatus = { PLANNING: 'Lập kế hoạch', PREPARING: 'Chuẩn bị sản xuất', IN_PRODUCTION: 'Đang sản xuất', ACCEPTANCE: 'Nghiệm thu', DONE: 'Hoàn thành' };
   D.sxStatusV = { PLANNING: 'default', PREPARING: 'warning', IN_PRODUCTION: 'info', ACCEPTANCE: 'warning', DONE: 'success' };
   D.sxBasis = { PAKD: 'Phương án sản xuất kinh doanh', NV: 'Nhiệm vụ được giao', HD: 'Hợp đồng với khách hàng' };

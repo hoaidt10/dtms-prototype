@@ -251,9 +251,9 @@
     F.code = code || null; F.err = {};
     const p = code && byCode(code);
     F.v = p ? { name: p.name, khoi: p.khoi, basisKind: (p.basis || [])[0] || null, basisNo: p.pakd ? '' : (p.basis || [])[1] || '', pakd: p.pakd || null, basisFile: p.basisFile || '', khsxkd: p.khsxkd || null,
-      product: p.product, model: p.model, qty: String(p.qty), unitName: p.unitName, trial: p.trial == null ? null : p.trial ? 'Y' : 'N', prev: p.prev || null,
+      tier: p.tier === 'TRONG_YEU' ? 'TRONG_YEU' : 'THUONG', product: p.product, model: p.model, qty: String(p.qty), unitName: p.unitName, trial: p.trial == null ? null : p.trial ? 'Y' : 'N', prev: p.prev || null,
       factory: p.factory || null, pm: p.pm, start: dmy(p.start), end: dmy(p.end), customer: p.customer || '', goal: p.goal || '' }
-      : { name: '', khoi: (SCOPE[Flow.state.persona] || {}).khoi || null, basisKind: 'PAKD', basisNo: '', pakd: null, basisFile: '', khsxkd: null, product: null, model: null, qty: '', unitName: 'bộ',
+      : { name: '', khoi: (SCOPE[Flow.state.persona] || {}).khoi || null, tier: 'THUONG', basisKind: 'PAKD', basisNo: '', pakd: null, basisFile: '', khsxkd: null, product: null, model: null, qty: '', unitName: 'bộ',
         trial: null, prev: null, factory: null, pm: D.roleOf(Flow.state.persona) === 'R-SX-PM' ? Flow.state.persona : null, start: '', end: '', customer: '', goal: '' };
     /* (b) Q13: Lập dự án đợt tiếp theo từ dự án Hoàn thành — chép thông tin, để trống căn cứ (P-265). */
     if (!p && NEXT.from) {
@@ -308,6 +308,7 @@
           ${k.field('Mã dự án', `<input class="vctl" value="${p ? esc(p.code) : ''}" placeholder="Hệ thống tự sinh" disabled>`)}
           ${k.field('Tên dự án', `<input class="vctl" id="sxf-name" maxlength="500" placeholder="Nhập tên dự án" value="${esc(v.name)}" ${err.name ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.name, cls: 'span2' })}
           ${k.field('Khối', sel('sxf-khoi', 'khoi', Object.entries(KHOI).map(([value, label]) => ({ value, label })), { searchable: false, ph: 'khối' }), { req: true, err: err.khoi })}
+          ${k.field('Mức độ', sel('sxf-tier', 'tier', Object.entries(D.sxTier).map(([value, label]) => ({ value, label })), { searchable: false, ph: 'mức độ' }), { req: true, err: err.tier })}
           ${k.field('Căn cứ hình thành', sel('sxf-basis', 'basisKind', Object.entries(D.sxBasis).filter(([value]) => !!p || value === 'PAKD').map(([value, label]) => ({ value, label })), { searchable: false, ph: 'căn cứ', disabled: !p }), { req: true, err: err.basisKind })}
           ${basisFields}
           ${k.field('Kế hoạch sản xuất kinh doanh năm', sel('sxf-khsxkd', 'khsxkd', khs, { searchable: false, clear: true, ph: 'kế hoạch sản xuất kinh doanh năm' }))}
@@ -366,6 +367,7 @@
     else if (!window.SxCg.ready(v.product) && !(F.code && (byCode(F.code) || {}).product === v.product)) err.product = 'Sản phẩm chưa có trong Kho sản phẩm sẵn sàng sản xuất.';
     if (!v.trial) err.trial = 'Bạn cần chọn Có thử nghiệm thực tế.';
     if (!v.model) err.model = 'Bạn cần chọn Mô hình tổ chức sản xuất.';
+    if (!v.tier) err.tier = 'Bạn cần chọn Mức độ.';
     if (!/^\d+$/.test(String(v.qty).trim()) || Number(v.qty) <= 0) err.qty = 'Số lượng phải là số nguyên lớn hơn 0.';
     if (!v.pm) err.pm = 'Bạn cần chọn Giám đốc dự án.';
     const s = fromDmy(v.start), e = fromDmy(v.end);
@@ -375,7 +377,7 @@
     if (Object.keys(err).length) { rerender(); return; }
     const prod = prodOf(v.product);
     const pk = v.basisKind === 'PAKD' ? pakdOf(v.pakd) : null;
-    const data = { name: v.name.trim(), khoi: v.khoi, basis: pk ? ['PAKD', `PAKD số ${pk.no} ngày ${dmy(pk.date)}`] : [v.basisKind, v.basisNo.trim()], pakd: pk ? pk.code : null,
+    const data = { name: v.name.trim(), khoi: v.khoi, tier: v.tier, basis: pk ? ['PAKD', `PAKD số ${pk.no} ngày ${dmy(pk.date)}`] : [v.basisKind, v.basisNo.trim()], pakd: pk ? pk.code : null,
       basisFile: pk ? '' : v.basisFile, khsxkd: v.khsxkd || null, product: v.product, version: prod.version, model: v.model, qty: Number(v.qty), unitName: v.unitName,
       trial: v.trial === 'Y', prev: v.prev || null, factory: v.factory || null, pm: v.pm, start: s, end: e, customer: v.customer.trim(), goal: v.goal.trim() };
     let code = F.code;
@@ -440,7 +442,7 @@
     const tInfo = () => (o.task ? tInfoTask() : tInfoFull());
     const tInfoFull = () => k.card('Thông tin chung', `<div class="ginfo c3">
         ${k.kv('Mã dự án', esc(p.code))}${k.kv('Tên dự án', esc(p.name), 'span2')}
-        ${k.kv('Trạng thái', stBadge(p))}${k.kv('Khối', esc(KHOI[p.khoi]))}${k.kv('Mô hình tổ chức sản xuất', esc(catName('sx-mo-hinh', p.model)))}
+        ${k.kv('Trạng thái', stBadge(p))}${k.kv('Khối', esc(KHOI[p.khoi]))}${k.kv('Mức độ', esc(D.sxTier[p.tier === 'TRONG_YEU' ? 'TRONG_YEU' : 'THUONG']))}${k.kv('Mô hình tổ chức sản xuất', esc(catName('sx-mo-hinh', p.model)))}
         ${k.kv('Sản phẩm', esc(`${p.product} — ${(prodOf(p.product) || {}).name || ''}`))}${k.kv('Phiên bản', esc(p.version))}${k.kv('Số lượng', `${num(p.qty)} ${esc(p.unitName)}`)}
         ${k.kv('Căn cứ hình thành', esc(D.sxBasis[(p.basis || [])[0]] || ''))}${k.kv('Văn bản căn cứ', p.pakd && pakdOf(p.pakd) ? `<a class="link" data-go="sx/pasxkd/${encodeURIComponent(p.pakd)}">${esc(`${(p.basis || [])[1] || ''} — ${pakdOf(p.pakd).title}`)}</a>` : esc((p.basis || [])[1] || ''), 'span2')}
         ${k.kv('Kế hoạch sản xuất kinh doanh năm', p.khsxkd ? esc(((D.sxKhsxkd || []).find((x) => x.code === p.khsxkd) || {}).title || p.khsxkd) : null)}${k.kv('Có thử nghiệm thực tế', p.trial ? 'Có' : 'Không')}

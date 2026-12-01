@@ -1,6 +1,13 @@
 # Nhật ký — Quản lý sản xuất (`sx`)
 
-> Mỗi PR một mục, mới nhất trên cùng: `## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
+> Mỗi PR một mục, mới nhất trên cùng: `## 2026-12-01 · Tổng quan: góp ý 01/12; Mức độ dự án Trọng điểm / Thông thường
+- Biểu đồ: Dự án theo giai đoạn (ghi chú: nhấn để xem chi tiết tiến độ dự án), Dự án theo tiến độ; khối KPI tách khỏi khối trên.
+- KPI: Tỷ lệ hoàn thành tiến độ trước sản xuất / sản xuất / sau sản xuất đúng hạn (giai đoạn 1–2 / giai đoạn 3 bước 8–11 / bước 12–15; hạng mục đến hạn hoàn thành đúng hạn ÷ hạng mục đến hạn).
+- Việc chờ quyết định: mỗi cấp cuộn khi nhiều việc; việc của chính tài khoản đang dùng mở Việc của tôi; dòng phụ "Vào Việc của tôi để xử lý".
+- Danh sách dự án trọng điểm, bị chậm: bộ lọc Mức độ (Tất cả / Trọng điểm), Tiến độ (Tất cả / Chậm tiến độ); Chậm ở đâu liệt kê mọi hạng mục kế hoạch quá hạn và bước quy trình chờ quá hạn (tên bước + người thực hiện), kèm Chậm bao lâu, Tiến độ % từng chỗ.
+- Dự án sản xuất: thêm trường Mức độ (Trọng điểm / Thông thường, bắt buộc) ở Thêm mới / Chỉnh sửa và chi tiết; dữ liệu mẫu Quan trọng → Thông thường.
+
+## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
 
 ## 2026-11-30 · Bỏ link Lập đề xuất ở bảng Nhu cầu vật tư và banner ở chi tiết danh mục

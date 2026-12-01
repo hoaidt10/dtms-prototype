@@ -120,10 +120,13 @@ test('Báo cáo tiến độ định kỳ / đột xuất: kỳ tháng có Sự 
   expect(page.errors).toEqual([]);
 });
 
-test('KPI quy trình: 3 KPI so với mục tiêu ≥ 90 / ≥ 80 / ≥ 90 %; danh sách cấu thành', async ({ page }) => {
+test('KPI quy trình: 5 KPI so với mục tiêu (3 tỷ lệ tiến độ đúng hạn ≥ 90, bất thường ≥ 80, thay đổi ≥ 90 %); danh sách cấu thành', async ({ page }) => {
   await fresh(page, '#/sx/tong-quan');
   await as(page, 'qt', '#/sx/bao-cao/kpi');
-  await expect(page.locator('.rp-tiles .ov-tile', { hasText: 'Tỷ lệ hoàn thành tiến độ sản xuất' })).toContainText('Mục tiêu ≥ 90%');
+  // Góp ý 01/12: tách 3 tỷ lệ tiến độ đúng hạn (trước / trong / sau sản xuất).
+  for (const n of ['Tỷ lệ hoàn thành tiến độ trước sản xuất đúng hạn', 'Tỷ lệ hoàn thành tiến độ sản xuất đúng hạn', 'Tỷ lệ hoàn thành tiến độ sau sản xuất đúng hạn']) {
+    await expect(page.locator('.rp-tiles .ov-tile', { hasText: n })).toContainText('Mục tiêu ≥ 90%');
+  }
   await expect(page.locator('.rp-tiles .ov-tile', { hasText: 'Tỷ lệ bất thường xử lý đúng hạn' })).toContainText('Mục tiêu ≥ 80%');
   await expect(page.locator('.rp-tiles .ov-tile', { hasText: 'Tỷ lệ thay đổi kỹ thuật đúng hạn' })).toContainText('Mục tiêu ≥ 90%');
   await expect(tileN(page, 'Tỷ lệ bất thường xử lý đúng hạn')).toHaveText('50%'); // BT-001 đóng đúng hạn, BT-002 quá hạn
