@@ -58,7 +58,9 @@
   }
 
   function topbar(app) {
-    const prod = app === 'dmdc' ? { code: 'DMDC', name: 'Danh mục dùng chung' } : app === 'sx' ? D.sxProduct : D.product;
+    /* Phân hệ khác (vd Người dùng tập trung, js/iam.js) khai báo product / head / menu trên route AppRoutes. */
+    const ext = extRoute(route()) || {};
+    const prod = ext.product || (app === 'dmdc' ? { code: 'DMDC', name: 'Danh mục dùng chung' } : app === 'sx' ? D.sxProduct : D.product);
     const p = persona(Flow.state.persona);
     /* T71 S9: chuông của phân hệ Sản xuất = việc chờ xử lý + công việc quá hạn / sắp đến hạn của người dùng (sx-cong-viec.js). */
     const n = app === 'sx' ? window.SxFlow.pending(p.id) + (window.SxCv ? window.SxCv.remindCount(p.id) : 0) : Flow.pendingCount(p.id);
@@ -89,10 +91,12 @@
   function sidebar(act, app) {
     const dm = app === 'dmdc', sx = app === 'sx';
     /* Danh mục dùng chung: mục phẳng và nhóm Đầu tư mua sắm cùng lọc theo vai (P-36). */
-    const items = dm ? D.dmdcMenu.filter((m) => (m.dmdc ? window.Catalog.canSee(m.dmdc) : !m.dmdcGroup || m.children.some((k) => window.Catalog.canSee(k.dmdc))))
+    let items = dm ? D.dmdcMenu.filter((m) => (m.dmdc ? window.Catalog.canSee(m.dmdc) : !m.dmdcGroup || m.children.some((k) => window.Catalog.canSee(k.dmdc))))
       : sx ? D.sxMenu
         : window.Luong.menu().filter((m) => !m.hidden && !(m.show && !D.show[m.show]));
-    const head = dm ? ['danh_muc_dung_chung', 'Danh mục dùng chung'] : sx ? ['phan_he_hang_hoa', 'Quản lý sản xuất'] : ['phan_he_mua_sam', 'Đầu tư mua sắm'];
+    let head = dm ? ['danh_muc_dung_chung', 'Danh mục dùng chung'] : sx ? ['phan_he_hang_hoa', 'Quản lý sản xuất'] : ['phan_he_mua_sam', 'Đầu tư mua sắm'];
+    const ext = extRoute(route()) || {};
+    if (ext.menu) { items = ext.menu(); head = ext.head || head; }
     return `<aside class="sidebar ${collapsed ? 'collapsed' : ''}">
       <div class="sb-head"><span class="ic">${icon(head[0])}</span><span class="t">${head[1]}</span></div>
       <div class="sb-rule"></div>
