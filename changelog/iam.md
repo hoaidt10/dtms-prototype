@@ -2,6 +2,10 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
+## 2026-12-02 · Danh sách nhóm quyền: bỏ cột Thành viên
+- Hoàn tác thay đổi "chức danh không mang quyền" (giữ gắn nhóm quyền / vai trò theo chức danh, tuỳ chọn).
+- Bảng danh sách nhóm quyền bỏ cột Thành viên; thành viên xem trong form nhóm quyền.
+
 ## 2026-12-01 · Bỏ nhãn "Mới" trên các trường / cột thêm so với dev
 
 ## 2026-12-01 · Thêm / sửa đơn vị: chọn Đơn vị cha, không bắt buộc

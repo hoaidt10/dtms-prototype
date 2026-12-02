@@ -567,19 +567,19 @@
         'Thành viên gồm cả người dùng SSO và Người dùng hệ thống: gán nhóm "QL sản xuất" một lần cho cả hai loại tài khoản.',
         'Khuôn danh sách / form theo màn Vai trò và Chức danh của dev.'],
       q: ['P-IAM-03'], src: 'Chưa có trên dev — khuôn iam-role-management + iam-unit-management-title-editor' };
-    const body = all.slice(from, from + s.size).map((g, i) => { const ms = members(g.id); return `<tr><td class="ord">${from + i + 1}</td>
+    const body = all.slice(from, from + s.size).map((g, i) => `<tr><td class="ord">${from + i + 1}</td>
       <td class="c">${actIcons(`data-go="qlnd/nhom-quyen/${g.id}"`, `data-nd-gdel="${g.id}" title="Xoá"`)}</td>
       <td><button type="button" class="nd-code" data-go="qlnd/nhom-quyen/${g.id}">${esc(g.code)}</button></td><td>${esc(g.name)}</td>
       <td>${g.full ? '<span class="tag red">Toàn quyền</span>' : `<div class="nd-chips">${grpMods(g).map((id) => `<span class="nd-chip g">${esc(modName(id))}</span>`).join('')}</div>`}</td>
-      <td><b>${ms.length}</b> <span class="nd-muted">${ms.length ? split(ms) : ''}</span></td><td>${esc(g.upd)}</td><td>${g.time}</td></tr>`; }).join('');
+      <td>${esc(g.upd)}</td><td>${g.time}</td></tr>`).join('');
     return `<div class="pg">
       <div class="pg-head"><div class="l"><h1 class="pg-title">Danh sách nhóm quyền${infoBtn(info)}</h1></div>
         <div class="r"><button type="button" class="vbtn primary" data-go="qlnd/nhom-quyen/them-moi">${icon('add')} Thêm mới</button></div></div>
       <section class="nd-card">
         <div class="nd-card-h"><h2></h2>${search('data-nd-gkw', s, 'Tìm kiếm theo Mã, tên nhóm quyền')}<button type="button" class="vbtn secondary sm" data-nd-adv>Tìm kiếm nâng cao</button></div>
         <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:130px">Mã nhóm quyền</th>
-          <th style="min-width:200px">Tên nhóm quyền</th><th style="min-width:300px">Phân hệ</th><th style="min-width:160px">Thành viên</th><th style="min-width:130px">Người cập nhật</th><th style="min-width:150px">Thời gian cập nhật</th></tr></thead>
-          <tbody>${body || empty(8)}</tbody></table></div>
+          <th style="min-width:200px">Tên nhóm quyền</th><th style="min-width:300px">Phân hệ</th><th style="min-width:130px">Người cập nhật</th><th style="min-width:150px">Thời gian cập nhật</th></tr></thead>
+          <tbody>${body || empty(7)}</tbody></table></div>
         ${pager('nd-groups', s, all.length)}
       </section></div>`;
   }
