@@ -2,6 +2,10 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
+## 2026-12-02 · Quản lý đơn vị: Danh sách người dùng theo đơn vị thay Danh sách chức danh
+- Khối phải là danh sách người dùng của đơn vị đang chọn (gồm đơn vị con): Họ và tên, Mã nhân viên, Tên đăng nhập, Loại tài khoản, Đơn vị, Chức danh, Nhóm quyền; bấm mã / sửa mở form người dùng.
+- Bỏ danh sách, Thêm mới / Chỉnh sửa / Xoá chức danh và mục ⋮ Thêm mới chức danh. Đơn vị nhánh SSO không còn nút ⋮.
+
 ## 2026-12-02 · Thêm cột Chức danh khoa học, Lĩnh vực (người dùng) và Vai trò (nhóm quyền)
 - Danh sách người dùng: thêm cột Chức danh khoa học, Lĩnh vực (form thêm / sửa đã có hai trường này).
 - Danh sách nhóm quyền: thêm cột Vai trò (nhóm Toàn quyền ghi "Vai trò quản trị của mọi phân hệ").
