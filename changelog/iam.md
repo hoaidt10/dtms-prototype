@@ -2,6 +2,10 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
+## 2026-12-02 · Form người dùng: khối Phân quyền theo nhóm quyền; Đổi mật khẩu lên thanh nút
+- Gộp khối Nhóm quyền + Phân quyền hiệu lực thành "Phân quyền theo nhóm quyền": ô chọn Nhóm quyền, bảng STT · Phân hệ · Nhóm quyền · Vai trò · Thao tác được phép (áp dụng cả Thêm mới và Chỉnh sửa).
+- Chỉnh sửa người dùng Local: nút Đổi mật khẩu chuyển lên thanh nút trên cùng, cạnh Khoá tài khoản / Huỷ / Lưu; bỏ ô Mật khẩu trong form sửa.
+
 ## 2026-12-02 · Loại tài khoản: SSO, AD, Local
 - Dữ liệu mẫu và bộ lọc dùng 3 loại tài khoản SSO / AD / Local (thay "Người dùng hệ thống"); AD + Local là người dùng hệ thống (tạo tay, sửa toàn bộ, xoá được).
 - Thêm mới người dùng: chọn Loại tài khoản AD hoặc Local; Local nhập mật khẩu, AD xác thực qua Active Directory (không có mật khẩu).

@@ -439,18 +439,6 @@
   }
 
   /* ================= SCR-ND-03 Thêm mới / Chỉnh sửa người dùng ================= */
-  function effective(u) {
-    const rows = {};
-    const add = (mid, rid, src) => { rows[mid] = rows[mid] || {}; (rows[mid][rid] = rows[mid][rid] || []).push(src); };
-    u.groups.forEach((gid) => { const g = grp(gid); if (g) grpMods(g).forEach((mid) => grpRoles(g, mid).forEach((r) => add(mid, r, { k: '', t: 'Nhóm quyền: ' + g.name }))); });
-    const t = u.title && title(u.title);
-    if (t) {
-      t.groups.forEach((gid) => { const g = grp(gid); if (g) grpMods(g).forEach((mid) => grpRoles(g, mid).forEach((r) => add(mid, r, { k: 'c', t: 'Chức danh (nhóm ' + g.name + ')' }))); });
-      (t.full ? MODULES.map((m) => m.id) : Object.keys(t.mods)).forEach((mid) => (t.full ? [adminRole(mid).id] : t.mods[mid]).forEach((r) => add(mid, r, { k: 'c', t: 'Chức danh: ' + t.name })));
-    }
-    Object.keys(u.direct).forEach((mid) => u.direct[mid].forEach((r) => add(mid, r, { k: 'd', t: 'Gán lẻ' })));
-    return rows;
-  }
   function userForm(id) {
     // Theo: repo-web-iam iam-sso-user-edit (SSO) + iam-system-user-create (hệ thống) — một form, khoá trường theo loại tài khoản
     const isNew = id === 'them-moi';
@@ -464,7 +452,8 @@
       scr: 'SCR-ND-03', name: isNew ? 'Thêm mới người dùng' : 'Chỉnh sửa người dùng',
       notes: [
         'Một form cho cả ba loại tài khoản. SSO: trường đồng bộ (Họ và tên, Mã nhân viên, Email, Số điện thoại, Đơn vị, Học hàm, Học vị) chỉ đọc nền xám như dev; sửa được Chức danh, Chức danh khoa học, Lĩnh vực. AD / Local (người dùng hệ thống): sửa toàn bộ; chọn loại khi thêm mới; Local có Mật khẩu, AD xác thực qua Active Directory.',
-        'Khối <b>Nhóm quyền</b> (mới) gán nhóm cho người dùng. Khối <b>Phân quyền hiệu lực</b> thay "Phân quyền theo chức danh" của dev: hợp của Nhóm quyền + Chức danh + Vai trò gán lẻ, ghi rõ nguồn.',
+        'Khối <b>Phân quyền theo nhóm quyền</b> (thay "Phân quyền theo chức danh" của dev): chọn nhóm quyền, bảng bên dưới liệt kê Phân hệ · Nhóm quyền · Vai trò · Thao tác được phép của từng nhóm đã gán.',
+        'Người dùng Local: nút <b>Đổi mật khẩu</b> ở thanh nút trên cùng (cạnh Khoá tài khoản / Huỷ / Lưu). AD không có mật khẩu (xác thực qua Active Directory).',
         'Đổi so với dev: vai trò không chép vào user khi lưu (<code>roleIds</code>) mà tính theo tham chiếu — sửa chức danh / nhóm quyền là cập nhật ngay.',
       ],
       q: ['P-IAM-01'], src: 'repo-web-iam /identification/users/sso/edit/:id, /identification/users/system/create',
@@ -472,7 +461,7 @@
     const sel = (sid, opts, val, ph, key, dis) => vSelect({ id: sid, options: opts, value: val, placeholder: ph, searchable: true, disabled: dis, onChange: (v) => { d[key] = v; if (key === 'unit') d.title = null; rerender(); } });
     const titleOpts = TITLES.filter((t) => t.unit === d.unit).map((t) => ({ value: t.id, label: t.name }));
     const unitOpts = UNITS.filter((u) => u.parent && rootOf(u.id) === 'NB').map((u) => ({ value: u.id, label: unitPath(u.id) }));
-    const eff = effective(d);
+    const permRows = d.groups.map(grp).filter(Boolean).flatMap((g) => grpMods(g).flatMap((mid) => grpRoles(g, mid).map((r) => ({ g, mid, r }))));
     const fields = sso ? `<div class="nd-uhead"><span class="nd-av lg">${esc((d.name.split(' ').pop() || '').charAt(0).toUpperCase())}</span><div class="nd-g3">
         ${fld('Họ và tên', inp(d.name, '', true))}${fld('Mã nhân viên', inp(d.code, '', true))}${fld('Email', inp(d.email, '', true))}
         ${fld('Số điện thoại', inp(d.phone, '', true))}${fld('Đơn vị', inp(unit(d.unit).name, '', true))}${fld('Chức danh', sel('nd-u-title', titleOpts, d.title, 'Chọn chức danh', 'title'), true)}
@@ -482,7 +471,7 @@
       : `<div class="nd-g4">
         ${fld('Loại tài khoản', isNew ? sel('nd-u-type', TYPE_OPTS.filter((o) => o.value !== 'SSO'), d.type, 'Chọn loại tài khoản', 'type') : inp(TYPE[d.type], '', true), true)}
         ${fld('Mã nhân viên', inp(d.code, 'data-nd-f="code" placeholder="Nhập mã nhân viên"'), true)}${fld('Tài khoản', inp(d.user, 'data-nd-f="user" placeholder="Nhập tài khoản"', !isNew), true)}
-        ${d.type === 'AD' ? fld('Mật khẩu', inp('Xác thực qua Active Directory', '', true)) : isNew ? fld('Mật khẩu', '<input class="nd-in" type="password" placeholder="Nhập mật khẩu">', true) : fld('Mật khẩu', '<div><button type="button" class="vbtn secondary sm" data-nd-pw>Đổi mật khẩu</button></div>')}
+        ${!isNew ? '' : d.type === 'AD' ? fld('Mật khẩu', inp('Xác thực qua Active Directory', '', true)) : fld('Mật khẩu', '<input class="nd-in" type="password" placeholder="Nhập mật khẩu">', true)}
         ${fld('Họ và tên', inp(d.name, 'data-nd-f="name" placeholder="Nhập họ và tên"'), true)}
         ${fld('Email', inp(d.email, 'data-nd-f="email" placeholder="Nhập Email"'), true)}${fld('Số điện thoại', inp(d.phone, 'data-nd-f="phone" placeholder="Nhập số điện thoại"'), true)}
         ${fld('Giới tính', sel('nd-u-sex', [{ value: 'Nam', label: 'Nam' }, { value: 'Nữ', label: 'Nữ' }], d.sex, 'Chọn giới tính', 'sex'))}${fld('Ngày sinh', inp(d.dob, 'data-nd-f="dob" placeholder="DD/MM/YYYY"'))}
@@ -492,14 +481,14 @@
       </div>`;
     const tTitle = isNew ? 'Thêm mới người dùng hệ thống' : (sso ? 'Chỉnh sửa người dùng SSO' : 'Chỉnh sửa người dùng hệ thống (' + TYPE[d.type] + ')');
     return `<div class="pg">
-      ${formHead(tTitle, info, listPath(d.type), `${!isNew && !sso ? `<button type="button" class="vbtn secondary sm" data-nd-lock>${d.st === 'ACTIVE' ? 'Khoá tài khoản' : 'Mở khoá'}</button>` : ''}${saveBtns(listPath(d.type), 'data-nd-usave')}`)}
+      ${formHead(tTitle, info, listPath(d.type), `${!isNew && d.type === 'LOCAL' ? '<button type="button" class="vbtn secondary sm" data-nd-pw>Đổi mật khẩu</button>' : ''}${!isNew && !sso ? `<button type="button" class="vbtn secondary sm" data-nd-lock>${d.st === 'ACTIVE' ? 'Khoá tài khoản' : 'Mở khoá'}</button>` : ''}${saveBtns(listPath(d.type), 'data-nd-usave')}`)}
       <div class="nd-form"><h2>${sso ? 'Thông tin người dùng' : 'Thông tin chung'}</h2>${fields}
-        <div class="nd-perm"><div class="nd-perm-h"><div class="t"><b>Nhóm quyền</b><span class="s">Gán nhóm quyền dùng chung cho nhiều phân hệ</span></div></div>
-          ${vSelect({ id: 'nd-u-groups', multi: true, searchable: true, placeholder: 'Chọn nhóm quyền', value: d.groups, options: GROUPS.map((g) => ({ value: g.id, label: g.name })), onChange: (v) => { d.groups = v; rerender(); } })}</div>
-        <div class="nd-perm"><div class="nd-perm-h"><div class="t"><b>Phân quyền hiệu lực</b><span class="s">Quyền người dùng có trên từng phân hệ, gồm nhóm quyền, chức danh và vai trò gán lẻ</span></div></div>
-          <div class="vtable-vp"><table class="vtable"><thead><tr><th style="min-width:200px">Phân hệ</th><th style="min-width:220px">Vai trò</th><th style="min-width:240px">Nguồn</th></tr></thead><tbody>
-          ${MODULES.filter((m) => eff[m.id]).map((m) => Object.keys(eff[m.id]).map((r, i, arr) => `<tr>${i === 0 ? `<td rowspan="${arr.length}">${esc(m.name)}</td>` : ''}<td>${esc((role(r) || {}).name || r)}</td>
-            <td><div class="nd-chips">${eff[m.id][r].map((x) => `<span class="nd-src-t ${x.k}">${esc(x.t)}</span>`).join('')}</div></td></tr>`).join('')).join('') || empty(3)}
+        <div class="nd-perm" style="background:#fff;padding:16px 0 0;border-top:1px solid #E2E2E5;border-radius:0"><b style="font-size:16px;line-height:24px">Phân quyền theo nhóm quyền</b>
+          <div style="max-width:760px">${fld('Nhóm quyền', vSelect({ id: 'nd-u-groups', multi: true, searchable: true, placeholder: 'Chọn nhóm quyền', value: d.groups, options: GROUPS.map((g) => ({ value: g.id, label: g.name })), onChange: (v) => { d.groups = v; rerender(); } }))}</div>
+          <span class="nd-muted" style="font-size:13px">Quyền chức năng lấy từ các nhóm quyền đã gán: người dùng được làm thao tác gì (xem, thêm, sửa, xoá…) trong từng phân hệ.</span>
+          <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th style="min-width:200px">Phân hệ</th><th style="min-width:200px">Nhóm quyền</th><th style="min-width:220px">Vai trò</th><th style="min-width:260px">Thao tác được phép</th></tr></thead><tbody>
+          ${permRows.map((x, i) => `<tr><td class="ord">${i + 1}</td><td>${esc(modName(x.mid))}</td><td>${esc(x.g.name)}</td><td>${esc((role(x.r) || {}).name || x.r)}</td>
+            <td><div class="nd-chips">${[...new Set(((role(x.r) || {}).perms || []).map((p) => p.split(':')[1]))].map((a) => `<span class="nd-chip g">${esc(a)}</span>`).join('')}</div></td></tr>`).join('') || empty(5)}
           </tbody></table></div></div>
       </div></div>`;
   }
