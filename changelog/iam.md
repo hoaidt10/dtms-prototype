@@ -2,6 +2,11 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
+## 2026-12-02 · Bộ thao tác chuẩn cho phân quyền
+- 11 thao tác: Xem danh sách, Xem chi tiết, Thêm mới, Chỉnh sửa, Xóa, Phê duyệt, Lập đề xuất, Kích hoạt, Hủy kích hoạt, Xuất file, Nhập file.
+- Form vai trò: khối Phân quyền người dùng thành bảng Chức năng × 11 thao tác; ô "–" là thao tác không áp dụng cho chức năng.
+- Form người dùng: cột Thao tác được phép hiện theo bộ thao tác chuẩn, đúng thứ tự.
+
 ## 2026-12-02 · Tìm kiếm nâng cao cho vai trò, nhóm quyền, người dùng theo đơn vị
 - Quản lý vai trò: Mã vai trò, Tên vai trò, Phân hệ, Thuộc nhóm quyền (bỏ ô Phân hệ trên thanh công cụ).
 - Quản lý nhóm quyền: Mã nhóm quyền, Tên nhóm quyền, Phân hệ, Vai trò.

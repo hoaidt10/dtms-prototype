@@ -37,14 +37,18 @@
     { id: 'QLSX', name: 'Quản lý sản xuất' },
   ];
   /* Chức năng của từng phân hệ (khối Phân quyền người dùng trong form vai trò). */
+  /* Bộ thao tác chuẩn (chốt 02/12/2026) — thứ tự cột ở form vai trò và thứ tự chip "Thao tác được phép" ở form người dùng. */
+  const ACTS = ['Xem danh sách', 'Xem chi tiết', 'Thêm mới', 'Chỉnh sửa', 'Xóa', 'Phê duyệt', 'Lập đề xuất', 'Kích hoạt', 'Hủy kích hoạt', 'Xuất file', 'Nhập file'];
+  const XEM = ['Xem danh sách', 'Xem chi tiết']; const CRUD = [...XEM, 'Thêm mới', 'Chỉnh sửa', 'Xóa'];
+  /* Chức năng của từng phân hệ và các thao tác áp dụng được (ô không áp dụng hiện "–"). */
   const FEATURES = {
-    LOG: [['Nhật ký hệ thống', ['Xem', 'Xuất']]],
-    IAM: [['Người dùng', ['Xem', 'Thêm', 'Sửa', 'Xoá']], ['Vai trò', ['Xem', 'Thêm', 'Sửa', 'Xoá']], ['Đơn vị', ['Xem', 'Thêm', 'Sửa', 'Xoá']]],
-    CAT: [['Danh mục', ['Xem', 'Thêm', 'Sửa', 'Xoá']], ['Biểu mẫu e-form', ['Xem', 'Thiết kế']]],
-    BPM: [['Quy trình', ['Xem', 'Thêm', 'Sửa', 'Kích hoạt']], ['Giám sát tiến trình', ['Xem']]],
-    HR: [['Nhân sự', ['Xem', 'Sửa']], ['Bảng lương', ['Xem', 'Duyệt']]],
-    DTMS: [['Đề xuất mua sắm', ['Xem', 'Lập', 'Duyệt']], ['Gói thầu', ['Xem', 'Lập']], ['Hợp đồng', ['Xem', 'Lập']]],
-    QLSX: [['Dự án sản xuất', ['Xem', 'Thêm', 'Sửa']], ['Kế hoạch sản xuất', ['Xem', 'Lập', 'Duyệt']], ['Báo cáo sản xuất', ['Xem', 'Xuất']]],
+    LOG: [['Nhật ký hệ thống', [...XEM, 'Xuất file']]],
+    IAM: [['Người dùng', [...CRUD, 'Kích hoạt', 'Hủy kích hoạt', 'Xuất file', 'Nhập file']], ['Vai trò', CRUD], ['Nhóm quyền', CRUD], ['Đơn vị', CRUD]],
+    CAT: [['Danh mục', [...CRUD, 'Kích hoạt', 'Hủy kích hoạt', 'Xuất file', 'Nhập file']], ['Biểu mẫu e-form', [...CRUD, 'Kích hoạt', 'Hủy kích hoạt']]],
+    BPM: [['Quy trình', [...CRUD, 'Kích hoạt', 'Hủy kích hoạt']], ['Giám sát tiến trình', [...XEM, 'Xuất file']]],
+    HR: [['Nhân sự', [...XEM, 'Chỉnh sửa', 'Xuất file', 'Nhập file']], ['Bảng lương', [...XEM, 'Phê duyệt', 'Xuất file', 'Nhập file']]],
+    DTMS: [['Đề xuất mua sắm', [...CRUD, 'Lập đề xuất', 'Phê duyệt', 'Xuất file']], ['Gói thầu', [...CRUD, 'Phê duyệt', 'Xuất file']], ['Hợp đồng', [...CRUD, 'Phê duyệt', 'Xuất file']]],
+    QLSX: [['Dự án sản xuất', [...CRUD, 'Xuất file']], ['Kế hoạch sản xuất', [...CRUD, 'Lập đề xuất', 'Phê duyệt', 'Xuất file', 'Nhập file']], ['Báo cáo sản xuất', [...XEM, 'Xuất file']]],
   };
   const R = (id, code, name, mod, perms) => ({ id, code, name, mod, perms: perms || [], upd: 'system' });
   const ROLES = [
@@ -66,7 +70,12 @@
     R('r16', 'QLSX_KH', 'Kế hoạch sản xuất', 'QLSX', ['Kế hoạch sản xuất:Xem', 'Kế hoạch sản xuất:Lập']),
     R('r17', 'QLSX_BC', 'Xem báo cáo sản xuất', 'QLSX', ['Báo cáo sản xuất:Xem', 'Báo cáo sản xuất:Xuất']),
   ];
-  ROLES.forEach((r) => { if (!r.perms.length) r.perms = FEATURES[r.mod].flatMap(([f, acts]) => acts.map((a) => f + ':' + a)); });
+  const OLD = { Xem: XEM, Thêm: ['Thêm mới'], Sửa: ['Chỉnh sửa'], Xoá: ['Xóa'], Duyệt: ['Phê duyệt'], Lập: ['Lập đề xuất', 'Thêm mới'], Xuất: ['Xuất file'] };
+  ROLES.forEach((r) => {
+    const feats = FEATURES[r.mod];
+    if (!r.perms.length) { r.perms = feats.flatMap(([f, acts]) => acts.map((x) => f + ':' + x)); return; }
+    r.perms = [...new Set(r.perms.flatMap((p) => { const [f, x] = p.split(':'); const ok = (feats.find((y) => y[0] === f) || [0, []])[1]; const c = (OLD[x] || [x]).filter((y) => ok.includes(y)); return (x === 'Lập' ? c.slice(0, 1) : c).map((y) => f + ':' + y); }))];
+  });
   let roleSeq = 100;
   const role = (id) => ROLES.find((r) => r.id === id);
   const modName = (id) => (MODULES.find((m) => m.id === id) || {}).name || id;
@@ -267,6 +276,8 @@
 .nd-pick label{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #E2E2E5;cursor:pointer}
 .nd-pick label:last-child{border-bottom:0}
 .nd-pick .f{flex:1;min-width:0}
+.nd-mx th.c{white-space:nowrap;min-width:96px;font-size:13px}
+.nd-mx td.c{text-align:center}
 .nd-new{font-size:11px;font-weight:600;border-radius:6px;padding:0 6px;background:#FFF0F3;color:#C40026;margin-left:6px;vertical-align:middle}
 @media (max-width:1100px){.nd-split{grid-template-columns:minmax(0,1fr)}.nd-tree{max-height:320px}.nd-g4{grid-template-columns:repeat(2,minmax(0,1fr))}.nd-g3{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:700px){.nd-g4{grid-template-columns:minmax(0,1fr)}.nd-uhead{grid-template-columns:minmax(0,1fr)}.nd-pt-r,.nd-fx{grid-template-columns:minmax(0,1fr)}.nd-pt-r>div:first-child,.nd-fx>div:first-child{border-right:0}}`;
@@ -501,7 +512,7 @@
           <span class="nd-muted" style="font-size:13px">Quyền chức năng lấy từ các nhóm quyền đã gán: người dùng được làm thao tác gì (xem, thêm, sửa, xoá…) trong từng phân hệ.</span>
           <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th style="min-width:200px">Phân hệ</th><th style="min-width:200px">Nhóm quyền</th><th style="min-width:220px">Vai trò</th><th style="min-width:260px">Thao tác được phép</th></tr></thead><tbody>
           ${permRows.map((x, i) => `<tr><td class="ord">${i + 1}</td><td>${esc(modName(x.mid))}</td><td>${esc(x.g.name)}</td><td>${esc((role(x.r) || {}).name || x.r)}</td>
-            <td><div class="nd-chips">${[...new Set(((role(x.r) || {}).perms || []).map((p) => p.split(':')[1]))].map((a) => `<span class="nd-chip g">${esc(a)}</span>`).join('')}</div></td></tr>`).join('') || empty(5)}
+            <td><div class="nd-chips">${(() => { const got = new Set(((role(x.r) || {}).perms || []).map((p) => p.split(':')[1])); return ACTS.filter((a) => got.has(a)).map((a) => `<span class="nd-chip g">${esc(a)}</span>`).join(''); })()}</div></td></tr>`).join('') || empty(5)}
           </tbody></table></div></div>
       </div></div>`;
   }
@@ -548,7 +559,7 @@
     }
     const d = S.form.d;
     const info = { scr: 'SCR-ND-05', name: 'Thêm mới / Chỉnh sửa / Chi tiết vai trò',
-      notes: ['Như dev: Mã vai trò, Tên vai trò, Phân hệ; chọn Phân hệ thì hiện danh sách quyền (chức năng × thao tác) để tích chọn.', 'Mã vai trò và Phân hệ không sửa được sau khi tạo. Bấm Mã ở danh sách mở chế độ xem, có nút Chỉnh sửa.'],
+      notes: ['Như dev: Mã vai trò, Tên vai trò, Phân hệ; chọn Phân hệ thì hiện bảng quyền Chức năng × Thao tác để tích chọn. Thao tác chuẩn: Xem danh sách, Xem chi tiết, Thêm mới, Chỉnh sửa, Xóa, Phê duyệt, Lập đề xuất, Kích hoạt, Hủy kích hoạt, Xuất file, Nhập file; ô "–" là thao tác không áp dụng cho chức năng đó.', 'Mã vai trò và Phân hệ không sửa được sau khi tạo. Bấm Mã ở danh sách mở chế độ xem, có nút Chỉnh sửa.'],
       src: 'repo-web-iam /permission-management/roles/create' };
     const feats = d.mod ? FEATURES[d.mod] : null;
     const back = 'qlnd/vai-tro';
@@ -559,7 +570,9 @@
         <div class="nd-g3">${fld('Mã vai trò', inp(d.code, 'data-nd-f="code" placeholder="Nhập mã vai trò"', !isNew), true)}${fld('Tên vai trò', inp(d.name, 'data-nd-f="name" placeholder="Nhập tên vai trò"', view), true)}
           ${fld('Phân hệ', vSelect({ id: 'nd-r-fmod', options: MODULES.map((m) => ({ value: m.id, label: m.name })), value: d.mod, placeholder: 'Chọn phân hệ', disabled: !isNew, onChange: (v) => { d.mod = v; d.perms = []; rerender(); } }), true)}</div>
         <div class="nd-perm"><div class="nd-perm-h"><div class="t"><b>Phân quyền người dùng</b><span class="s">Phân chia quyền hạn truy cập theo từng phân hệ</span></div></div>
-          ${feats ? `<div class="nd-pt">${feats.map(([f, acts]) => `<div class="nd-fx"><div>${esc(f)}</div><div>${acts.map((a) => { const k = f + ':' + a; return `<label><input type="checkbox" class="nd-cb" data-nd-perm="${esc(k)}" ${d.perms.includes(k) ? 'checked' : ''} ${view ? 'disabled' : ''}>${esc(a)}</label>`; }).join('')}</div></div>`).join('')}</div>`
+          ${feats ? `<div class="vtable-vp"><table class="vtable nd-mx"><thead><tr><th style="min-width:200px">Chức năng</th>${ACTS.map((a) => `<th class="c">${esc(a)}</th>`).join('')}</tr></thead><tbody>
+            ${feats.map(([f, acts]) => `<tr><td>${esc(f)}</td>${ACTS.map((a) => { const k = f + ':' + a; return acts.includes(a) ? `<td class="c"><input type="checkbox" class="nd-cb" data-nd-perm="${esc(k)}" ${d.perms.includes(k) ? 'checked' : ''} ${view ? 'disabled' : ''} aria-label="${esc(f + ' - ' + a)}"></td>` : '<td class="c"><span class="dash">–</span></td>'; }).join('')}</tr>`).join('')}
+            </tbody></table></div>`
     : '<span class="nd-muted" style="font-size:14px">Bạn cần chọn phân hệ để hiển thị danh sách phân quyền.</span>'}</div>
       </div></div>`;
   }
