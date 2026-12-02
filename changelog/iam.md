@@ -2,6 +2,9 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
+## 2026-12-02 · Danh sách người dùng: cột Trạng thái
+- Thêm cột Trạng thái cuối bảng: Hoạt động / Khoá tài khoản.
+
 ## 2026-12-02 · Form người dùng: khối Phân quyền theo nhóm quyền; Đổi mật khẩu lên thanh nút
 - Gộp khối Nhóm quyền + Phân quyền hiệu lực thành "Phân quyền theo nhóm quyền": ô chọn Nhóm quyền, bảng STT · Phân hệ · Nhóm quyền · Vai trò · Thao tác được phép (áp dụng cả Thêm mới và Chỉnh sửa).
 - Chỉnh sửa người dùng Local: nút Đổi mật khẩu chuyển lên thanh nút trên cùng, cạnh Khoá tài khoản / Huỷ / Lưu; bỏ ô Mật khẩu trong form sửa.

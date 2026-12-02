@@ -378,7 +378,8 @@
       <td><span class="one">${esc(unit(u.unit).name)}</span></td>
       <td>${u.title ? esc(title(u.title).name) : '<span class="dash">-</span>'}</td>
       <td>${u.sci ? esc(SCI.find((x) => x.value === u.sci).label) : '<span class="dash">-</span>'}</td><td>${u.field ? esc(u.field) : '<span class="dash">-</span>'}</td>
-      <td><div class="nd-chips">${u.groups.map((g) => `<span class="nd-chip">${esc(grp(g).name)}</span>`).join('') || '<span class="dash">-</span>'}</div></td></tr>`).join('');
+      <td><div class="nd-chips">${u.groups.map((g) => `<span class="nd-chip">${esc(grp(g).name)}</span>`).join('') || '<span class="dash">-</span>'}</div></td>
+      <td>${u.st === 'ACTIVE' ? '<span class="tag green">Hoạt động</span>' : '<span class="tag red">Khoá tài khoản</span>'}</td></tr>`).join('');
     return `<div class="pg">
       <div class="pg-head"><div class="l"><h1 class="pg-title">Quản lý người dùng${infoBtn(info)}</h1></div>
         <div class="r"><button type="button" class="vbtn primary" data-go="qlnd/nguoi-dung/them-moi">${icon('add')} Thêm mới</button></div></div>
@@ -398,8 +399,8 @@
             <th class="c" style="width:44px"><input type="checkbox" class="nd-cb" data-nd-selall ${allOn ? 'checked' : ''} aria-label="Chọn tất cả"></th>
             <th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:220px">Họ và tên</th><th style="min-width:120px">Mã nhân viên</th>
             <th style="min-width:130px">Tên đăng nhập</th><th style="min-width:170px">Loại tài khoản</th><th style="min-width:200px">Email</th><th style="min-width:120px">Số điện thoại</th>
-            <th style="min-width:200px">Đơn vị</th><th style="min-width:160px">Chức danh</th><th style="min-width:180px">Chức danh khoa học</th><th style="min-width:170px">Lĩnh vực</th><th style="min-width:180px">Nhóm quyền</th></tr></thead>
-            <tbody>${body || empty(14)}</tbody></table></div>
+            <th style="min-width:200px">Đơn vị</th><th style="min-width:160px">Chức danh</th><th style="min-width:180px">Chức danh khoa học</th><th style="min-width:170px">Lĩnh vực</th><th style="min-width:180px">Nhóm quyền</th><th style="min-width:140px">Trạng thái</th></tr></thead>
+            <tbody>${body || empty(15)}</tbody></table></div>
           ${pager('nd-users', s, all.length)}
         </section>
       </div></div>`;
