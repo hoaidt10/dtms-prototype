@@ -488,7 +488,7 @@
     const sel = (sid, opts, val, ph, key, dis) => vSelect({ id: sid, options: opts, value: val, placeholder: ph, searchable: true, disabled: dis, onChange: (v) => { d[key] = v; if (key === 'unit') d.title = null; rerender(); } });
     const titleOpts = TITLES.filter((t) => t.unit === d.unit).map((t) => ({ value: t.id, label: t.name }));
     const unitOpts = UNITS.filter((u) => u.parent && rootOf(u.id) === 'NB').map((u) => ({ value: u.id, label: unitPath(u.id) }));
-    const permRows = d.groups.map(grp).filter(Boolean).flatMap((g) => grpMods(g).flatMap((mid) => grpRoles(g, mid).map((r) => ({ g, mid, r }))));
+    const permRows = d.groups.map(grp).filter((g) => g && g.st !== 'INACTIVE').flatMap((g) => grpMods(g).flatMap((mid) => grpRoles(g, mid).map((r) => ({ g, mid, r }))));
     const fields = sso ? `<div class="nd-uhead"><span class="nd-av lg">${esc((d.name.split(' ').pop() || '').charAt(0).toUpperCase())}</span><div class="nd-g3">
         ${fld('Họ và tên', inp(d.name, '', true))}${fld('Mã nhân viên', inp(d.code, '', true))}${fld('Email', inp(d.email, '', true))}
         ${fld('Số điện thoại', inp(d.phone, '', true))}${fld('Đơn vị', inp(unit(d.unit).name, '', true))}${fld('Chức danh', sel('nd-u-title', titleOpts, d.title, 'Chọn chức danh', 'title'), true)}
@@ -562,9 +562,10 @@
     }
     const d = S.form.d;
     const info = { scr: 'SCR-ND-05', name: 'Thêm mới / Chỉnh sửa / Chi tiết vai trò',
-      notes: ['Như dev: Mã vai trò, Tên vai trò, Phân hệ; chọn Phân hệ thì hiện bảng quyền Chức năng × Thao tác để tích chọn. Thao tác chuẩn: Xem danh sách, Xem chi tiết, Thêm mới, Chỉnh sửa, Xóa, Phê duyệt, Lập đề xuất, Kích hoạt, Hủy kích hoạt, Xuất file, Nhập file; ô "–" là thao tác không áp dụng cho chức năng đó.', 'Mã vai trò và Phân hệ không sửa được sau khi tạo. Bấm Mã ở danh sách mở chế độ xem, có nút Chỉnh sửa.'],
+      notes: ['Như dev: Mã vai trò, Tên vai trò, Phân hệ; chọn Phân hệ thì hiện bảng quyền Chức năng × Thao tác để tích chọn. Thao tác chuẩn: Xem danh sách, Xem chi tiết, Thêm mới, Chỉnh sửa, Xóa, Phê duyệt, Lập đề xuất, Kích hoạt, Hủy kích hoạt, Xuất file, Nhập file; ô "–" là thao tác không áp dụng cho chức năng đó.', 'Tích <b>Toàn quyền</b> để chọn / bỏ chọn mọi thao tác áp dụng được của phân hệ; tự bật khi đã tích đủ.', 'Mã vai trò và Phân hệ không sửa được sau khi tạo. Bấm Mã ở danh sách mở chế độ xem, có nút Chỉnh sửa.'],
       src: 'repo-web-iam /permission-management/roles/create' };
     const feats = d.mod ? FEATURES[d.mod] : null;
+    const allKeys = feats ? feats.flatMap(([f, acts]) => acts.map((a) => f + ':' + a)) : [];
     const back = 'qlnd/vai-tro';
     const t = isNew ? 'Thêm mới vai trò' : view ? 'Chi tiết vai trò' : 'Chỉnh sửa vai trò';
     return `<div class="pg">
@@ -572,7 +573,8 @@
       <div class="nd-form"><h2>Thông tin vai trò</h2>
         <div class="nd-g3">${fld('Mã vai trò', inp(d.code, 'data-nd-f="code" placeholder="Nhập mã vai trò"', !isNew), true)}${fld('Tên vai trò', inp(d.name, 'data-nd-f="name" placeholder="Nhập tên vai trò"', view), true)}
           ${fld('Phân hệ', vSelect({ id: 'nd-r-fmod', options: MODULES.map((m) => ({ value: m.id, label: m.name })), value: d.mod, placeholder: 'Chọn phân hệ', disabled: !isNew, onChange: (v) => { d.mod = v; d.perms = []; rerender(); } }), true)}</div>
-        <div class="nd-perm"><div class="nd-perm-h"><div class="t"><b>Phân quyền người dùng</b><span class="s">Phân chia quyền hạn truy cập theo từng phân hệ</span></div></div>
+        <div class="nd-perm"><div class="nd-perm-h"><div class="t"><b>Phân quyền người dùng</b><span class="s">Phân chia quyền hạn truy cập theo từng phân hệ</span></div>
+          ${feats ? `<label class="nd-tog" style="cursor:pointer"><input type="checkbox" class="nd-cb" data-nd-rfull ${allKeys.every((k) => d.perms.includes(k)) ? 'checked' : ''} ${view ? 'disabled' : ''}>Toàn quyền</label>` : ''}</div>
           ${feats ? `<div class="vtable-vp"><table class="vtable nd-mx"><thead><tr><th style="min-width:200px">Chức năng</th>${ACTS.map((a) => `<th class="c">${esc(a)}</th>`).join('')}</tr></thead><tbody>
             ${feats.map(([f, acts]) => `<tr><td>${esc(f)}</td>${ACTS.map((a) => { const k = f + ':' + a; return acts.includes(a) ? `<td class="c"><input type="checkbox" class="nd-cb" data-nd-perm="${esc(k)}" ${d.perms.includes(k) ? 'checked' : ''} ${view ? 'disabled' : ''} aria-label="${esc(f + ' - ' + a)}"></td>` : '<td class="c"><span class="dash">–</span></td>'; }).join('')}</tr>`).join('')}
             </tbody></table></div>`
@@ -594,7 +596,7 @@
       q: ['P-IAM-03'], src: 'Chưa có trên dev — khuôn iam-role-management + iam-unit-management-title-editor' };
     const body = all.slice(from, from + s.size).map((g, i) => `<tr><td class="ord">${from + i + 1}</td>
       <td class="c">${actIcons(`data-go="qlnd/nhom-quyen/${g.id}"`, `data-nd-gdel="${g.id}" title="Xoá"`)}</td>
-      <td><button type="button" class="nd-code" data-go="qlnd/nhom-quyen/${g.id}">${esc(g.code)}</button></td><td>${esc(g.name)}</td>
+      <td><button type="button" class="nd-code" data-go="qlnd/nhom-quyen/${g.id}">${esc(g.code)}</button></td><td>${esc(g.name)}${g.st === 'INACTIVE' ? ' <span class="tag red">Vô hiệu</span>' : ''}</td>
       <td>${g.full ? '<span class="tag red">Toàn quyền</span>' : `<div class="nd-chips">${grpMods(g).map((id) => `<span class="nd-chip g">${esc(modName(id))}</span>`).join('')}</div>`}</td>
       <td>${g.full ? '<span class="nd-muted">Vai trò quản trị của mọi phân hệ</span>' : `<div class="nd-chips">${grpMods(g).flatMap((mid) => grpRoles(g, mid)).map((r) => `<span class="nd-chip">${esc((role(r) || {}).name || r)}</span>`).join('')}</div>`}</td>
       <td>${esc(g.upd)}</td><td>${g.time}</td></tr>`).join('');
@@ -623,7 +625,7 @@
   function groupForm(id) {
     const isNew = id === 'them-moi';
     if (!S.form || S.form.kind !== 'group' || S.form.key !== id) {
-      const src = isNew ? { id: null, code: '', name: '', desc: '', full: false, mods: {} } : grp(id);
+      const src = isNew ? { id: null, code: '', name: '', desc: '', full: false, mods: {}, st: 'ACTIVE' } : grp(id);
       if (!src) return groupList();
       S.form = { kind: 'group', key: id, d: Object.assign(JSON.parse(JSON.stringify(src)), { members: isNew ? [] : members(id).map((u) => u.id) }) };
     }
@@ -631,10 +633,12 @@
     const info = { scr: 'SCR-ND-07', name: 'Thêm mới / Chỉnh sửa nhóm quyền',
       notes: ['Khối phân quyền giống "Phân quyền theo chức danh" của dev: bật phân hệ, chọn vai trò; <b>Toàn quyền</b> cấp vai trò quản trị mặc định của mọi phân hệ, kể cả phân hệ thêm sau.',
         'Nhóm quyền là tham chiếu: lưu là áp dụng ngay cho mọi thành viên.',
+        'Chỉnh sửa có nút <b>Vô hiệu</b> (đổi thành Kích hoạt khi nhóm đang vô hiệu), áp dụng khi bấm Lưu. Nhóm vô hiệu vẫn giữ thành viên và cấu hình nhưng thành viên không nhận quyền.',
         'Khối Thành viên có ở cả Thêm mới và Chỉnh sửa: thêm người dùng SSO và hệ thống trong cùng một lần; lọc theo đơn vị / chức danh / loại tài khoản rồi "Chọn tất cả". Thành viên thêm / gỡ được áp dụng khi bấm Lưu.'],
       q: ['P-IAM-02', 'P-IAM-03'], src: 'Chưa có trên dev — khuôn iam-unit-management-title-editor' };
     return `<div class="pg">
-      ${formHead(isNew ? 'Thêm mới nhóm quyền' : 'Chỉnh sửa nhóm quyền', info, 'qlnd/nhom-quyen', saveBtns('qlnd/nhom-quyen', 'data-nd-gsave'))}
+      ${formHead(isNew ? 'Thêm mới nhóm quyền' : 'Chỉnh sửa nhóm quyền', info, 'qlnd/nhom-quyen', (isNew ? '' : `<button type="button" class="vbtn secondary sm" data-nd-gst>${d.st === 'INACTIVE' ? 'Kích hoạt' : 'Vô hiệu'}</button>`) + saveBtns('qlnd/nhom-quyen', 'data-nd-gsave'))}
+      ${!isNew && d.st === 'INACTIVE' ? `<div class="nd-note warn">${icon('info')}<span>Nhóm quyền đang vô hiệu: thành viên không nhận quyền của nhóm. Bấm Kích hoạt rồi Lưu để dùng lại.</span></div>` : ''}
       <div class="nd-form"><h2>Thông tin nhóm quyền</h2>
         <div class="nd-g3">${fld('Mã nhóm quyền', inp(d.code, 'data-nd-f="code" placeholder="Nhập mã nhóm quyền"', !isNew), true)}${fld('Tên nhóm quyền', inp(d.name, 'data-nd-f="name" placeholder="Nhập tên nhóm quyền"'), true)}
           ${fld('Mô tả', inp(d.desc, 'data-nd-f="desc" placeholder="Nhập mô tả"'))}</div>
@@ -807,6 +811,7 @@
       confirmDel('nhóm quyền', g.name, () => { GROUPS.splice(GROUPS.indexOf(g), 1); USERS.forEach((u) => { u.groups = u.groups.filter((x) => x !== g.id); }); TITLES.forEach((x) => { x.groups = x.groups.filter((y) => y !== g.id); }); });
       return;
     }
+    if (t.closest('[data-nd-gst]') && S.form) { const d = S.form.d; d.st = d.st === 'INACTIVE' ? 'ACTIVE' : 'INACTIVE'; rerender(); return; }
     if (t.closest('[data-nd-lock]') && S.form) { const d = S.form.d; d.st = d.st === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'; rerender(); return; }
     if (t.closest('[data-nd-full]') && S.form) { const d = S.form.d; d.full = !d.full; rerender(); return; }
     if ((b = t.closest('[data-nd-mod]')) && S.form && !b.disabled) { const d = S.form.d; const mid = b.dataset.ndMod; if (d.mods[mid] !== undefined) delete d.mods[mid]; else d.mods[mid] = []; rerender(); return; }
@@ -842,7 +847,16 @@
     if (t.matches('[data-nd-unit]')) { const id = t.dataset.ndUnit; if (t.checked) S.u.units.add(id); else S.u.units.delete(id); S.u.page = 1; rerender(); return; }
     if (t.matches('[data-nd-sel]')) { const id = +t.dataset.ndSel; if (t.checked) S.u.sel.add(id); else S.u.sel.delete(id); rerender(); return; }
     if (t.matches('[data-nd-selall]')) { const all = userFiltered(); const from = (S.u.page - 1) * S.u.size; all.slice(from, from + S.u.size).forEach((u) => (t.checked ? S.u.sel.add(u.id) : S.u.sel.delete(u.id))); rerender(); return; }
-    if (t.matches('[data-nd-perm]') && S.form) { const d = S.form.d; const k = t.dataset.ndPerm; if (t.checked) d.perms.push(k); else d.perms = d.perms.filter((x) => x !== k); }
+    if (t.matches('[data-nd-perm]') && S.form) {
+      const d = S.form.d; const k = t.dataset.ndPerm; if (t.checked) d.perms.push(k); else d.perms = d.perms.filter((x) => x !== k);
+      const fb = document.querySelector('[data-nd-rfull]'); if (fb) fb.checked = [...document.querySelectorAll('[data-nd-perm]')].every((x) => x.checked);
+      return;
+    }
+    if (t.matches('[data-nd-rfull]') && S.form) {
+      const d = S.form.d; const keys = [...document.querySelectorAll('[data-nd-perm]')].map((x) => x.dataset.ndPerm);
+      d.perms = t.checked ? [...new Set(d.perms.concat(keys))] : d.perms.filter((x) => !keys.includes(x));
+      document.querySelectorAll('[data-nd-perm]').forEach((x) => { x.checked = t.checked; }); return;
+    }
   });
   document.addEventListener('input', (e) => {
     if (!on()) return;

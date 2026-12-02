@@ -2,6 +2,10 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
+## 2026-12-02 · Toàn quyền ở form vai trò; Vô hiệu nhóm quyền
+- Form vai trò (Thêm mới / Chỉnh sửa): tích Toàn quyền để chọn / bỏ mọi thao tác áp dụng được của phân hệ; tự bật khi đã tích đủ.
+- Chỉnh sửa nhóm quyền: nút Vô hiệu / Kích hoạt (áp dụng khi Lưu). Nhóm vô hiệu có nhãn ở danh sách, thành viên không nhận quyền của nhóm.
+
 ## 2026-12-02 · Danh sách người dùng theo đơn vị cùng cột với Danh sách người dùng
 - Dùng chung bộ cột (Họ và tên … Trạng thái); màn đơn vị bỏ cột chọn, cột Thao tác và các nút Thêm mới / Gán / Gỡ nhóm quyền.
 
