@@ -127,16 +127,16 @@
   const U = (o) => Object.assign({ groups: [], direct: {}, st: 'ACTIVE', rank: '', degree: '', sci: '', field: '', dob: '', sex: '' }, o);
   const USERS = [
     U({ id: 1, code: '490112', name: 'Nguyễn Văn Hùng', user: 'hungnv12', type: 'SSO', email: 'hungnv12@vht.example', phone: '0912000678', unit: 'M1-GD', title: 't1', sex: 'Nam', field: 'Cơ khí chế tạo' }),
-    U({ id: 2, code: '490387', name: 'Trần Thị Mai Anh', user: 'anhttm8', type: 'SSO', email: 'anhttm8@vht.example', phone: '0983000104', unit: 'KHSX', title: 't3', sex: 'Nữ', degree: 'Thạc sĩ', direct: { HR: ['r10'] } }),
-    U({ id: 3, code: '491005', name: 'Lê Quang Huy', user: 'huylq3', type: 'SSO', email: 'huylq3@vht.example', phone: '0868000221', unit: 'KHSX', title: 't4', sex: 'Nam' }),
+    U({ id: 2, code: '490387', name: 'Trần Thị Mai Anh', user: 'anhttm8', type: 'SSO', email: 'anhttm8@vht.example', phone: '0983000104', unit: 'KHSX', title: 't3', sex: 'Nữ', degree: 'Thạc sĩ', direct: { HR: ['r10'] }, sci: 'NCVC', field: 'Quản lý sản xuất' }),
+    U({ id: 3, code: '491005', name: 'Lê Quang Huy', user: 'huylq3', type: 'SSO', email: 'huylq3@vht.example', phone: '0868000221', unit: 'KHSX', title: 't4', sex: 'Nam', field: 'Quản lý sản xuất' }),
     U({ id: 4, code: 'ADM001', name: 'Quản trị viên hệ thống', user: 'admin.vht', type: 'SYSTEM', email: 'admin@vht.example', phone: '0900000001', unit: 'NB-VH', title: 't9', groups: ['g1'] }),
-    U({ id: 5, code: 'SX0021', name: 'Phạm Minh Tuấn', user: 'tuanpm.sx', type: 'SYSTEM', email: 'tuanpm.sx@vht.example', phone: '0934000012', unit: 'NB-X2', title: 't10', groups: ['g2'], sex: 'Nam' }),
+    U({ id: 5, code: 'SX0021', name: 'Phạm Minh Tuấn', user: 'tuanpm.sx', type: 'SYSTEM', email: 'tuanpm.sx@vht.example', phone: '0934000012', unit: 'NB-X2', title: 't10', groups: ['g2'], sex: 'Nam', field: 'Cơ khí chế tạo' }),
     U({ id: 6, code: 'SX0034', name: 'Đỗ Thu Hà', user: 'hadt.sx', type: 'SYSTEM', email: 'hadt.sx@vht.example', phone: '0977000455', unit: 'NB-X2-TK', title: 't11', sex: 'Nữ' }),
     U({ id: 7, code: '492230', name: 'Vũ Đức Long', user: 'longvd2', type: 'SSO', email: 'longvd2@vht.example', phone: '0396000870', unit: 'DTMS', title: 't5', sex: 'Nam' }),
     U({ id: 8, code: 'LD0101', name: 'Hoàng Anh Đức', user: 'ducha', type: 'SYSTEM', email: 'ducha@vht.example', phone: '0911000222', unit: 'NB-DT', title: null, groups: ['g4'], sex: 'Nam' }),
-    U({ id: 9, code: '493118', name: 'Bùi Thanh Tâm', user: 'tambt5', type: 'SSO', email: 'tambt5@vht.example', phone: '0901000660', unit: 'CNTT', title: 't8', groups: ['g1'], field: 'Công nghệ thông tin' }),
+    U({ id: 9, code: '493118', name: 'Bùi Thanh Tâm', user: 'tambt5', type: 'SSO', email: 'tambt5@vht.example', phone: '0901000660', unit: 'CNTT', title: 't8', groups: ['g1'], field: 'Công nghệ thông tin', sci: 'NCV' }),
     U({ id: 10, code: 'SX0050', name: 'Ngô Văn Khải', user: 'khainv.sx', type: 'SYSTEM', email: 'khainv.sx@vht.example', phone: '0915000908', unit: 'NB-X2', title: 't10', st: 'INACTIVE', sex: 'Nam' }),
-    U({ id: 11, code: '494402', name: 'Đặng Thị Lan Phương', user: 'phuongdtl7', type: 'SSO', email: 'phuongdtl7@vht.example', phone: '0838000117', unit: 'M2-GD', title: 't2', sex: 'Nữ', degree: 'Tiến sĩ', field: 'Điện tử' }),
+    U({ id: 11, code: '494402', name: 'Đặng Thị Lan Phương', user: 'phuongdtl7', type: 'SSO', email: 'phuongdtl7@vht.example', phone: '0838000117', unit: 'M2-GD', title: 't2', sex: 'Nữ', degree: 'Tiến sĩ', field: 'Điện tử', sci: 'NCVC' }),
     U({ id: 12, code: '495013', name: 'Phan Văn Nam', user: 'nampv4', type: 'SSO', email: 'nampv4@vht.example', phone: '0868000331', unit: 'DTMS', title: 't6', groups: ['g4'], sex: 'Nam' }),
     U({ id: 13, code: '495870', name: 'Trịnh Văn Sơn', user: 'sontv9', type: 'SSO', email: 'sontv9@vht.example', phone: '0977000880', unit: 'KSNB', title: 't7', sex: 'Nam' }),
     U({ id: 14, code: '496031', name: 'Mai Thị Thu Trang', user: 'trangmtt', type: 'SSO', email: 'trangmtt@vht.example', phone: '0989000431', unit: 'M2-CK', title: 't12', sex: 'Nữ' }),
@@ -377,6 +377,7 @@
       <td>${esc(u.email)}</td><td>${esc(u.phone)}</td>
       <td><span class="one">${esc(unit(u.unit).name)}</span></td>
       <td>${u.title ? esc(title(u.title).name) : '<span class="dash">-</span>'}</td>
+      <td>${u.sci ? esc(SCI.find((x) => x.value === u.sci).label) : '<span class="dash">-</span>'}</td><td>${u.field ? esc(u.field) : '<span class="dash">-</span>'}</td>
       <td><div class="nd-chips">${u.groups.map((g) => `<span class="nd-chip">${esc(grp(g).name)}</span>`).join('') || '<span class="dash">-</span>'}</div></td></tr>`).join('');
     return `<div class="pg">
       <div class="pg-head"><div class="l"><h1 class="pg-title">Quản lý người dùng${infoBtn(info)}</h1></div>
@@ -397,8 +398,8 @@
             <th class="c" style="width:44px"><input type="checkbox" class="nd-cb" data-nd-selall ${allOn ? 'checked' : ''} aria-label="Chọn tất cả"></th>
             <th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:220px">Họ và tên</th><th style="min-width:120px">Mã nhân viên</th>
             <th style="min-width:130px">Tên đăng nhập</th><th style="min-width:170px">Loại tài khoản</th><th style="min-width:200px">Email</th><th style="min-width:120px">Số điện thoại</th>
-            <th style="min-width:200px">Đơn vị</th><th style="min-width:160px">Chức danh</th><th style="min-width:180px">Nhóm quyền</th></tr></thead>
-            <tbody>${body || empty(12)}</tbody></table></div>
+            <th style="min-width:200px">Đơn vị</th><th style="min-width:160px">Chức danh</th><th style="min-width:180px">Chức danh khoa học</th><th style="min-width:170px">Lĩnh vực</th><th style="min-width:180px">Nhóm quyền</th></tr></thead>
+            <tbody>${body || empty(14)}</tbody></table></div>
           ${pager('nd-users', s, all.length)}
         </section>
       </div></div>`;
@@ -571,6 +572,7 @@
       <td class="c">${actIcons(`data-go="qlnd/nhom-quyen/${g.id}"`, `data-nd-gdel="${g.id}" title="Xoá"`)}</td>
       <td><button type="button" class="nd-code" data-go="qlnd/nhom-quyen/${g.id}">${esc(g.code)}</button></td><td>${esc(g.name)}</td>
       <td>${g.full ? '<span class="tag red">Toàn quyền</span>' : `<div class="nd-chips">${grpMods(g).map((id) => `<span class="nd-chip g">${esc(modName(id))}</span>`).join('')}</div>`}</td>
+      <td>${g.full ? '<span class="nd-muted">Vai trò quản trị của mọi phân hệ</span>' : `<div class="nd-chips">${grpMods(g).flatMap((mid) => grpRoles(g, mid)).map((r) => `<span class="nd-chip">${esc((role(r) || {}).name || r)}</span>`).join('')}</div>`}</td>
       <td>${esc(g.upd)}</td><td>${g.time}</td></tr>`).join('');
     return `<div class="pg">
       <div class="pg-head"><div class="l"><h1 class="pg-title">Danh sách nhóm quyền${infoBtn(info)}</h1></div>
@@ -578,8 +580,8 @@
       <section class="nd-card">
         <div class="nd-card-h"><h2></h2>${search('data-nd-gkw', s, 'Tìm kiếm theo Mã, tên nhóm quyền')}<button type="button" class="vbtn secondary sm" data-nd-adv>Tìm kiếm nâng cao</button></div>
         <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:130px">Mã nhóm quyền</th>
-          <th style="min-width:200px">Tên nhóm quyền</th><th style="min-width:300px">Phân hệ</th><th style="min-width:130px">Người cập nhật</th><th style="min-width:150px">Thời gian cập nhật</th></tr></thead>
-          <tbody>${body || empty(7)}</tbody></table></div>
+          <th style="min-width:200px">Tên nhóm quyền</th><th style="min-width:300px">Phân hệ</th><th style="min-width:300px">Vai trò</th><th style="min-width:130px">Người cập nhật</th><th style="min-width:150px">Thời gian cập nhật</th></tr></thead>
+          <tbody>${body || empty(8)}</tbody></table></div>
         ${pager('nd-groups', s, all.length)}
       </section></div>`;
   }

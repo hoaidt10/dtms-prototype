@@ -2,6 +2,10 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
+## 2026-12-02 · Thêm cột Chức danh khoa học, Lĩnh vực (người dùng) và Vai trò (nhóm quyền)
+- Danh sách người dùng: thêm cột Chức danh khoa học, Lĩnh vực (form thêm / sửa đã có hai trường này).
+- Danh sách nhóm quyền: thêm cột Vai trò (nhóm Toàn quyền ghi "Vai trò quản trị của mọi phân hệ").
+
 ## 2026-12-02 · Danh sách nhóm quyền: bỏ cột Thành viên
 - Hoàn tác thay đổi "chức danh không mang quyền" (giữ gắn nhóm quyền / vai trò theo chức danh, tuỳ chọn).
 - Bảng danh sách nhóm quyền bỏ cột Thành viên; thành viên xem trong form nhóm quyền.
