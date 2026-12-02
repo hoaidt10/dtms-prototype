@@ -2,12 +2,6 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
-## 2026-12-02 · Chức danh không mang quyền
-- Chốt: chức danh (Giám đốc, Trưởng phòng…) tách khỏi Vai trò và Nhóm quyền.
-- Danh sách chức danh: bỏ cột Nhóm quyền, Vai trò; thêm cột Người đứng đầu đơn vị. Form chức danh: bỏ khối Nhóm quyền và Phân quyền theo chức danh, thêm công tắc Người đứng đầu đơn vị.
-- Nhánh Viettel High Tech: chức danh đồng bộ từ Nhân sự, chỉ xem (khoá Thêm mới, bỏ Sửa / Xoá, không có nút ⋮). Nhánh nội bộ giữ Thêm / Sửa / Xoá.
-- Phân quyền hiệu lực của người dùng = Nhóm quyền + Vai trò gán lẻ (bỏ nguồn Chức danh). Thêm điểm chưa chốt P-IAM-05.
-
 ## 2026-12-01 · Bỏ nhãn "Mới" trên các trường / cột thêm so với dev
 
 ## 2026-12-01 · Thêm / sửa đơn vị: chọn Đơn vị cha, không bắt buộc
