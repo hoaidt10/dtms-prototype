@@ -664,10 +664,9 @@
     const info = { scr: 'SCR-ND-08', name: 'Quản lý đơn vị',
       notes: ['Trái là <b>Cây tổ chức đơn vị</b> như dev (nút + thêm đơn vị gốc; nút ⋮ của đơn vị nội bộ: Thêm đơn vị con / Chỉnh sửa / Xoá). Nhánh Viettel High Tech đồng bộ từ SSO: không thêm / sửa / xoá.',
         'Đổi so với dev (02/12/2026): phải là <b>Danh sách người dùng theo đơn vị</b> đang chọn (gồm đơn vị con), thay cho Danh sách chức danh; bỏ Thêm mới / Chỉnh sửa / Xoá chức danh ở màn này.',
-        'Bấm mã nhân viên hoặc biểu tượng sửa để mở form người dùng.'],
+        'Bấm mã nhân viên để mở form người dùng.'],
       q: ['P-IAM-04'], src: 'repo-web-iam /unit-management/list' };
     const body = all.slice(from, from + s.size).map((x, i) => `<tr><td class="ord">${from + i + 1}</td>
-      <td class="c">${actIcons(`data-go="qlnd/nguoi-dung/${x.id}"`, '')}</td>
       <td><div class="nd-name"><span class="nd-av">${esc(ini(x.name))}</span><span>${esc(x.name)}</span></div></td>
       <td><button type="button" class="nd-code" data-go="qlnd/nguoi-dung/${x.id}">${esc(x.code)}</button></td><td>${esc(x.user)}</td><td>${typeTag(x.type)}</td>
       <td><span class="one">${esc(unit(x.unit).name)}</span></td><td>${x.title ? esc(title(x.title).name) : '<span class="dash">-</span>'}</td>
@@ -679,9 +678,9 @@
           <div class="pg-head"><div class="l"><h1 class="pg-title">Danh sách người dùng theo đơn vị${infoBtn(info)}</h1></div></div>
           <section class="nd-card">
             <div class="nd-card-h"><h2>${esc(u ? u.name : '')}</h2>${search('data-nd-tkw', s, 'Tìm kiếm theo Mã nhân viên, Họ và tên, Email')}</div>
-            <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th class="c" style="width:70px">Thao tác</th><th style="min-width:220px">Họ và tên</th><th style="min-width:120px">Mã nhân viên</th>
+            <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th style="min-width:220px">Họ và tên</th><th style="min-width:120px">Mã nhân viên</th>
               <th style="min-width:130px">Tên đăng nhập</th><th style="min-width:170px">Loại tài khoản</th><th style="min-width:200px">Đơn vị</th><th style="min-width:160px">Chức danh</th><th style="min-width:180px">Nhóm quyền</th></tr></thead>
-              <tbody>${body || empty(9)}</tbody></table></div>
+              <tbody>${body || empty(8)}</tbody></table></div>
             ${pager('nd-unit-users', s, all.length)}
           </section></div></div></div>`;
   }
