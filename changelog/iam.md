@@ -2,6 +2,12 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
+## 2026-12-02 · Tìm kiếm nâng cao cho vai trò, nhóm quyền, người dùng theo đơn vị
+- Quản lý vai trò: Mã vai trò, Tên vai trò, Phân hệ, Thuộc nhóm quyền (bỏ ô Phân hệ trên thanh công cụ).
+- Quản lý nhóm quyền: Mã nhóm quyền, Tên nhóm quyền, Phân hệ, Vai trò.
+- Quản lý người dùng: thêm điều kiện Đơn vị (chọn nhiều, gồm đơn vị con).
+- Danh sách người dùng theo đơn vị: tìm kiếm nâng cao như Danh sách người dùng, bỏ Đơn vị.
+
 ## 2026-12-02 · Danh sách người dùng: cột Trạng thái
 - Thêm cột Trạng thái cuối bảng: Hoạt động / Khoá tài khoản.
 
