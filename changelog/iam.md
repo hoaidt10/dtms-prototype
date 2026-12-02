@@ -2,6 +2,10 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
+## 2026-12-02 · Toàn quyền dạng công tắc; popup xác nhận Vô hiệu nhóm quyền
+- Form vai trò: Toàn quyền đổi sang công tắc giống form nhóm quyền.
+- Vô hiệu / Kích hoạt nhóm quyền: popup xác nhận theo khuôn dev (Không / Có), đồng ý là áp dụng ngay.
+
 ## 2026-12-02 · Toàn quyền ở form vai trò; Vô hiệu nhóm quyền
 - Form vai trò (Thêm mới / Chỉnh sửa): tích Toàn quyền để chọn / bỏ mọi thao tác áp dụng được của phân hệ; tự bật khi đã tích đủ.
 - Chỉnh sửa nhóm quyền: nút Vô hiệu / Kích hoạt (áp dụng khi Lưu). Nhóm vô hiệu có nhãn ở danh sách, thành viên không nhận quyền của nhóm.
