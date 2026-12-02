@@ -2,6 +2,10 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
+## 2026-12-02 · Loại tài khoản: SSO, AD, Local
+- Dữ liệu mẫu và bộ lọc dùng 3 loại tài khoản SSO / AD / Local (thay "Người dùng hệ thống"); AD + Local là người dùng hệ thống (tạo tay, sửa toàn bộ, xoá được).
+- Thêm mới người dùng: chọn Loại tài khoản AD hoặc Local; Local nhập mật khẩu, AD xác thực qua Active Directory (không có mật khẩu).
+
 ## 2026-12-02 · Quản lý đơn vị: Danh sách người dùng theo đơn vị thay Danh sách chức danh
 - Khối phải là danh sách người dùng của đơn vị đang chọn (gồm đơn vị con): Họ và tên, Mã nhân viên, Tên đăng nhập, Loại tài khoản, Đơn vị, Chức danh, Nhóm quyền; không có cột Thao tác, bấm mã nhân viên mở form người dùng.
 - Bỏ danh sách, Thêm mới / Chỉnh sửa / Xoá chức danh và mục ⋮ Thêm mới chức danh. Đơn vị nhánh SSO không còn nút ⋮.

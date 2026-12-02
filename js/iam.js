@@ -128,13 +128,13 @@
     U({ id: 1, code: '490112', name: 'Nguyễn Văn Hùng', user: 'hungnv12', type: 'SSO', email: 'hungnv12@vht.example', phone: '0912000678', unit: 'M1-GD', title: 't1', sex: 'Nam', field: 'Cơ khí chế tạo' }),
     U({ id: 2, code: '490387', name: 'Trần Thị Mai Anh', user: 'anhttm8', type: 'SSO', email: 'anhttm8@vht.example', phone: '0983000104', unit: 'KHSX', title: 't3', sex: 'Nữ', degree: 'Thạc sĩ', direct: { HR: ['r10'] }, sci: 'NCVC', field: 'Quản lý sản xuất' }),
     U({ id: 3, code: '491005', name: 'Lê Quang Huy', user: 'huylq3', type: 'SSO', email: 'huylq3@vht.example', phone: '0868000221', unit: 'KHSX', title: 't4', sex: 'Nam', field: 'Quản lý sản xuất' }),
-    U({ id: 4, code: 'ADM001', name: 'Quản trị viên hệ thống', user: 'admin.vht', type: 'SYSTEM', email: 'admin@vht.example', phone: '0900000001', unit: 'NB-VH', title: 't9', groups: ['g1'] }),
-    U({ id: 5, code: 'SX0021', name: 'Phạm Minh Tuấn', user: 'tuanpm.sx', type: 'SYSTEM', email: 'tuanpm.sx@vht.example', phone: '0934000012', unit: 'NB-X2', title: 't10', groups: ['g2'], sex: 'Nam', field: 'Cơ khí chế tạo' }),
-    U({ id: 6, code: 'SX0034', name: 'Đỗ Thu Hà', user: 'hadt.sx', type: 'SYSTEM', email: 'hadt.sx@vht.example', phone: '0977000455', unit: 'NB-X2-TK', title: 't11', sex: 'Nữ' }),
+    U({ id: 4, code: 'ADM001', name: 'Quản trị viên hệ thống', user: 'admin.vht', type: 'LOCAL', email: 'admin@vht.example', phone: '0900000001', unit: 'NB-VH', title: 't9', groups: ['g1'] }),
+    U({ id: 5, code: 'SX0021', name: 'Phạm Minh Tuấn', user: 'tuanpm.sx', type: 'AD', email: 'tuanpm.sx@vht.example', phone: '0934000012', unit: 'NB-X2', title: 't10', groups: ['g2'], sex: 'Nam', field: 'Cơ khí chế tạo' }),
+    U({ id: 6, code: 'SX0034', name: 'Đỗ Thu Hà', user: 'hadt.sx', type: 'AD', email: 'hadt.sx@vht.example', phone: '0977000455', unit: 'NB-X2-TK', title: 't11', sex: 'Nữ' }),
     U({ id: 7, code: '492230', name: 'Vũ Đức Long', user: 'longvd2', type: 'SSO', email: 'longvd2@vht.example', phone: '0396000870', unit: 'DTMS', title: 't5', sex: 'Nam' }),
-    U({ id: 8, code: 'LD0101', name: 'Hoàng Anh Đức', user: 'ducha', type: 'SYSTEM', email: 'ducha@vht.example', phone: '0911000222', unit: 'NB-DT', title: null, groups: ['g4'], sex: 'Nam' }),
+    U({ id: 8, code: 'LD0101', name: 'Hoàng Anh Đức', user: 'ducha', type: 'LOCAL', email: 'ducha@vht.example', phone: '0911000222', unit: 'NB-DT', title: null, groups: ['g4'], sex: 'Nam' }),
     U({ id: 9, code: '493118', name: 'Bùi Thanh Tâm', user: 'tambt5', type: 'SSO', email: 'tambt5@vht.example', phone: '0901000660', unit: 'CNTT', title: 't8', groups: ['g1'], field: 'Công nghệ thông tin', sci: 'NCV' }),
-    U({ id: 10, code: 'SX0050', name: 'Ngô Văn Khải', user: 'khainv.sx', type: 'SYSTEM', email: 'khainv.sx@vht.example', phone: '0915000908', unit: 'NB-X2', title: 't10', st: 'INACTIVE', sex: 'Nam' }),
+    U({ id: 10, code: 'SX0050', name: 'Ngô Văn Khải', user: 'khainv.sx', type: 'AD', email: 'khainv.sx@vht.example', phone: '0915000908', unit: 'NB-X2', title: 't10', st: 'INACTIVE', sex: 'Nam' }),
     U({ id: 11, code: '494402', name: 'Đặng Thị Lan Phương', user: 'phuongdtl7', type: 'SSO', email: 'phuongdtl7@vht.example', phone: '0838000117', unit: 'M2-GD', title: 't2', sex: 'Nữ', degree: 'Tiến sĩ', field: 'Điện tử', sci: 'NCVC' }),
     U({ id: 12, code: '495013', name: 'Phan Văn Nam', user: 'nampv4', type: 'SSO', email: 'nampv4@vht.example', phone: '0868000331', unit: 'DTMS', title: 't6', groups: ['g4'], sex: 'Nam' }),
     U({ id: 13, code: '495870', name: 'Trịnh Văn Sơn', user: 'sontv9', type: 'SSO', email: 'sontv9@vht.example', phone: '0977000880', unit: 'KSNB', title: 't7', sex: 'Nam' }),
@@ -144,10 +144,11 @@
   const SCI = [{ value: 'NCV', label: 'Nghiên cứu viên' }, { value: 'NCVC', label: 'Nghiên cứu viên chính' }];
   const FIELDS = ['Cơ khí chế tạo', 'Điện tử', 'Công nghệ thông tin', 'Quản lý sản xuất'].map((x) => ({ value: x, label: x }));
   const byId = (id) => USERS.find((u) => String(u.id) === String(id));
-  const TYPE = { SSO: 'SSO', SYSTEM: 'Người dùng hệ thống' };
-  const COUNTS = { SSO: 2401, SYSTEM: 286 };
-  const typeTag = (t) => `<span class="tag ${t === 'SSO' ? 'blue' : ''}">${TYPE[t]}</span>`;
-  const split = (list) => { const s = list.filter((u) => u.type === 'SSO').length; const h = list.length - s; return [s ? `${s} SSO` : '', h ? `${h} hệ thống` : ''].filter(Boolean).join(' · ') || '0'; };
+  /* 3 loại tài khoản: SSO (đồng bộ), AD (xác thực qua Active Directory), Local (tài khoản nội bộ, mật khẩu do hệ thống quản lý). AD + Local là người dùng hệ thống. */
+  const TYPE = { SSO: 'SSO', AD: 'AD', LOCAL: 'Local' };
+  const TYPE_OPTS = Object.keys(TYPE).map((k) => ({ value: k, label: TYPE[k] }));
+  const typeTag = (t) => `<span class="tag ${t === 'SSO' ? 'blue' : t === 'AD' ? 'amber' : ''}">${TYPE[t]}</span>`;
+  const split = (list) => Object.keys(TYPE).map((k) => { const n = list.filter((u) => u.type === k).length; return n ? `${n} ${TYPE[k]}` : ''; }).filter(Boolean).join(' · ') || '0';
   const members = (gid) => USERS.filter((u) => u.groups.includes(gid));
   const rerender = () => window.App.render();
   const go = (h) => { location.hash = '#/' + h; };
@@ -343,7 +344,7 @@
       <div class="nd-g3">${txt('code', 'Mã nhân viên', 'Nhập mã nhân viên')}${txt('user', 'Tên đăng nhập', 'Nhập tên đăng nhập')}${txt('name', 'Họ và tên', 'Nhập họ và tên')}
         ${txt('email', 'Email', 'Nhập email')}${txt('phone', 'Số điện thoại', 'Nhập số điện thoại')}${sel('nd-adv-field', 'field', 'Lĩnh vực', FIELDS, 'Chọn lĩnh vực')}
         ${sel('nd-adv-sci', 'sci', 'Chức danh khoa học', SCI, 'Chọn chức danh')}
-        ${sel('nd-adv-type', 'type', 'Loại tài khoản', [{ value: 'SSO', label: 'SSO' }, { value: 'SYSTEM', label: 'Người dùng hệ thống' }], 'Chọn loại tài khoản')}
+        ${sel('nd-adv-type', 'type', 'Loại tài khoản', TYPE_OPTS, 'Chọn loại tài khoản')}
         ${sel('nd-adv-grp', 'groups', 'Nhóm quyền', GROUPS.map((g) => ({ value: g.id, label: g.name })).concat([{ value: '-', label: 'Chưa có nhóm quyền' }]), 'Chọn nhóm quyền', true)}</div>
       <div class="nd-adv-acts"><button type="button" class="vbtn secondary sm" data-nd-adv-reset>Làm mới</button><button type="button" class="vbtn primary sm" data-nd-adv-go>Tìm kiếm</button></div></div>`;
   }
@@ -355,21 +356,21 @@
     const info = {
       scr: 'SCR-ND-01', name: 'Quản lý người dùng',
       notes: [
-        'Gộp 2 menu <b>Người dùng SSO</b> và <b>Người dùng hệ thống</b> thành một (dev: cùng bảng <code>users</code>, cùng API <code>POST /users/search</code>, khác tham số <code>typeSearch</code>). Hai loại tài khoản: SSO (đồng bộ, chỉ sửa vài trường) và Người dùng hệ thống (tạo tay, sửa toàn bộ).',
+        'Gộp 2 menu <b>Người dùng SSO</b> và <b>Người dùng hệ thống</b> thành một (dev: cùng bảng <code>users</code>, cùng API <code>POST /users/search</code>, khác tham số <code>typeSearch</code>). Ba loại tài khoản: SSO (đồng bộ, chỉ sửa vài trường), AD và Local (người dùng hệ thống: tạo tay, sửa toàn bộ; Local có mật khẩu riêng, AD xác thực qua Active Directory).',
         'Gộp để <b>gán nhóm quyền một lần cho cả hai loại</b>: lọc → tích chọn → <b>Gán nhóm quyền</b> (nút luôn trên thanh công cụ). Dev phải vào từng menu, mở từng người.',
         'Tìm kiếm nâng cao như dev (Mã nhân viên, Tên đăng nhập, Họ và tên, Email, Số điện thoại, Lĩnh vực, Chức danh khoa học), thêm <b>Loại tài khoản</b> và <b>Nhóm quyền</b> (có "Chưa có nhóm quyền" để tìm người chưa được cấp).',
         'Cây đơn vị: nhánh Viettel High Tech (đồng bộ SSO) và Đơn vị nội bộ; chọn Loại tài khoản thì chỉ hiện nhánh tương ứng.',
-        'Thêm mới chỉ tạo Người dùng hệ thống; Xoá chỉ có ở người dùng hệ thống (như dev).',
+        'Thêm mới chỉ tạo người dùng hệ thống (chọn AD hoặc Local); Xoá chỉ có ở AD / Local (như dev).',
       ],
       q: ['P-IAM-01', 'P-IAM-04'], src: 'repo-web-iam /identification/users/sso/list, /identification/users/system/list',
     };
-    const root = s.a.type === 'SSO' ? 'VHT' : s.a.type === 'SYSTEM' ? 'NB' : null;
+    const root = s.a.type === 'SSO' ? 'VHT' : s.a.type ? 'NB' : null;
     const allOn = rows.length && rows.every((u) => s.sel.has(u.id));
     const nAdv = ['code', 'user', 'name', 'email', 'phone'].filter((k) => s.a[k]).length + ['field', 'sci', 'type'].filter((k) => s.a[k]).length + (s.a.groups.length ? 1 : 0);
     const body = rows.map((u, i) => `<tr class="${s.sel.has(u.id) ? 'nd-sel' : ''}">
       <td class="c"><input type="checkbox" class="nd-cb" data-nd-sel="${u.id}" ${s.sel.has(u.id) ? 'checked' : ''} aria-label="Chọn ${esc(u.name)}"></td>
       <td class="ord">${from + i + 1}</td>
-      <td class="c">${actIcons(`data-go="qlnd/nguoi-dung/${u.id}"`, u.type === 'SYSTEM' ? `data-nd-udel="${u.id}" title="Xoá"` : '')}</td>
+      <td class="c">${actIcons(`data-go="qlnd/nguoi-dung/${u.id}"`, u.type !== 'SSO' ? `data-nd-udel="${u.id}" title="Xoá"` : '')}</td>
       <td><div class="nd-name"><span class="nd-av">${esc(ini(u.name))}</span><span>${esc(u.name)}</span></div></td>
       <td><button type="button" class="nd-code" data-go="qlnd/nguoi-dung/${u.id}">${esc(u.code)}</button></td>
       <td>${esc(u.user)}</td><td>${typeTag(u.type)}</td>
@@ -454,7 +455,7 @@
     // Theo: repo-web-iam iam-sso-user-edit (SSO) + iam-system-user-create (hệ thống) — một form, khoá trường theo loại tài khoản
     const isNew = id === 'them-moi';
     if (!S.form || S.form.kind !== 'user' || S.form.key !== id) {
-      const src = isNew ? U({ id: null, code: '', name: '', user: '', type: 'SYSTEM', email: '', phone: '', unit: null, title: null }) : byId(id);
+      const src = isNew ? U({ id: null, code: '', name: '', user: '', type: 'LOCAL', email: '', phone: '', unit: null, title: null }) : byId(id);
       if (!src) return userList();
       S.form = { kind: 'user', key: id, d: JSON.parse(JSON.stringify(src)) };
     }
@@ -462,7 +463,7 @@
     const info = {
       scr: 'SCR-ND-03', name: isNew ? 'Thêm mới người dùng' : 'Chỉnh sửa người dùng',
       notes: [
-        'Một form cho cả hai loại tài khoản. SSO: trường đồng bộ (Họ và tên, Mã nhân viên, Email, Số điện thoại, Đơn vị, Học hàm, Học vị) chỉ đọc nền xám như dev; sửa được Chức danh, Chức danh khoa học, Lĩnh vực. Người dùng hệ thống: sửa toàn bộ, có Tài khoản / Mật khẩu.',
+        'Một form cho cả ba loại tài khoản. SSO: trường đồng bộ (Họ và tên, Mã nhân viên, Email, Số điện thoại, Đơn vị, Học hàm, Học vị) chỉ đọc nền xám như dev; sửa được Chức danh, Chức danh khoa học, Lĩnh vực. AD / Local (người dùng hệ thống): sửa toàn bộ; chọn loại khi thêm mới; Local có Mật khẩu, AD xác thực qua Active Directory.',
         'Khối <b>Nhóm quyền</b> (mới) gán nhóm cho người dùng. Khối <b>Phân quyền hiệu lực</b> thay "Phân quyền theo chức danh" của dev: hợp của Nhóm quyền + Chức danh + Vai trò gán lẻ, ghi rõ nguồn.',
         'Đổi so với dev: vai trò không chép vào user khi lưu (<code>roleIds</code>) mà tính theo tham chiếu — sửa chức danh / nhóm quyền là cập nhật ngay.',
       ],
@@ -479,8 +480,9 @@
         ${fld('Lĩnh vực', sel('nd-u-field', FIELDS, d.field, 'Chọn lĩnh vực', 'field'))}
       </div></div>`
       : `<div class="nd-g4">
+        ${fld('Loại tài khoản', isNew ? sel('nd-u-type', TYPE_OPTS.filter((o) => o.value !== 'SSO'), d.type, 'Chọn loại tài khoản', 'type') : inp(TYPE[d.type], '', true), true)}
         ${fld('Mã nhân viên', inp(d.code, 'data-nd-f="code" placeholder="Nhập mã nhân viên"'), true)}${fld('Tài khoản', inp(d.user, 'data-nd-f="user" placeholder="Nhập tài khoản"', !isNew), true)}
-        ${isNew ? fld('Mật khẩu', '<input class="nd-in" type="password" placeholder="Nhập mật khẩu">', true) : fld('Mật khẩu', '<div><button type="button" class="vbtn secondary sm" data-nd-pw>Đổi mật khẩu</button></div>')}
+        ${d.type === 'AD' ? fld('Mật khẩu', inp('Xác thực qua Active Directory', '', true)) : isNew ? fld('Mật khẩu', '<input class="nd-in" type="password" placeholder="Nhập mật khẩu">', true) : fld('Mật khẩu', '<div><button type="button" class="vbtn secondary sm" data-nd-pw>Đổi mật khẩu</button></div>')}
         ${fld('Họ và tên', inp(d.name, 'data-nd-f="name" placeholder="Nhập họ và tên"'), true)}
         ${fld('Email', inp(d.email, 'data-nd-f="email" placeholder="Nhập Email"'), true)}${fld('Số điện thoại', inp(d.phone, 'data-nd-f="phone" placeholder="Nhập số điện thoại"'), true)}
         ${fld('Giới tính', sel('nd-u-sex', [{ value: 'Nam', label: 'Nam' }, { value: 'Nữ', label: 'Nữ' }], d.sex, 'Chọn giới tính', 'sex'))}${fld('Ngày sinh', inp(d.dob, 'data-nd-f="dob" placeholder="DD/MM/YYYY"'))}
@@ -488,7 +490,7 @@
         ${fld('Chức danh khoa học', sel('nd-u-sci', SCI, d.sci, 'Chọn chức danh', 'sci'))}
         ${fld('Lĩnh vực', sel('nd-u-field', FIELDS, d.field, 'Chọn lĩnh vực', 'field'))}
       </div>`;
-    const tTitle = isNew ? 'Thêm mới người dùng hệ thống' : (sso ? 'Chỉnh sửa người dùng SSO' : 'Chỉnh sửa người dùng hệ thống');
+    const tTitle = isNew ? 'Thêm mới người dùng hệ thống' : (sso ? 'Chỉnh sửa người dùng SSO' : 'Chỉnh sửa người dùng hệ thống (' + TYPE[d.type] + ')');
     return `<div class="pg">
       ${formHead(tTitle, info, listPath(d.type), `${!isNew && !sso ? `<button type="button" class="vbtn secondary sm" data-nd-lock>${d.st === 'ACTIVE' ? 'Khoá tài khoản' : 'Mở khoá'}</button>` : ''}${saveBtns(listPath(d.type), 'data-nd-usave')}`)}
       <div class="nd-form"><h2>${sso ? 'Thông tin người dùng' : 'Thông tin chung'}</h2>${fields}
@@ -564,7 +566,7 @@
     const all = GROUPS.filter((g) => !kw || norm(g.code + ' ' + g.name).includes(kw)); const from = pg(s, all.length);
     const info = { scr: 'SCR-ND-06', name: 'Danh sách nhóm quyền',
       notes: ['<b>Nhóm quyền</b> (mới) gói vai trò của nhiều phân hệ. Gán 1 nhóm = có quyền trên mọi phân hệ trong nhóm, không phải gán lặp ở từng phân hệ.',
-        'Thành viên gồm cả người dùng SSO và Người dùng hệ thống: gán nhóm "QL sản xuất" một lần cho cả hai loại tài khoản.',
+        'Thành viên gồm cả người dùng SSO, AD và Local: gán nhóm "QL sản xuất" một lần cho cả ba loại tài khoản.',
         'Khuôn danh sách / form theo màn Vai trò và Chức danh của dev.'],
       q: ['P-IAM-03'], src: 'Chưa có trên dev — khuôn iam-role-management + iam-unit-management-title-editor' };
     const body = all.slice(from, from + s.size).map((g, i) => `<tr><td class="ord">${from + i + 1}</td>
@@ -638,7 +640,7 @@
         <div class="nd-muted">Nhóm quyền: <b>${esc(d.name || 'Nhóm quyền mới')}</b></div>
         <div class="nd-g3">${fld('Đơn vị', vSelect({ id: 'nd-m-unit', options: UNITS.map((u) => ({ value: u.id, label: u.parent ? unitPath(u.id) : u.name })), value: st.unit, placeholder: 'Tất cả đơn vị', clear: true, searchable: true, onChange: (v) => { st.unit = v; draw(); } }))}
           ${fld('Chức danh', vSelect({ id: 'nd-m-title', options: [...new Set(TITLES.map((t) => t.name))].map((n) => ({ value: n, label: n })), value: st.title, placeholder: 'Tất cả chức danh', clear: true, onChange: (v) => { st.title = v; draw(); } }))}
-          ${fld('Loại tài khoản', vSelect({ id: 'nd-m-type', options: [{ value: 'ALL', label: 'Tất cả' }, { value: 'SSO', label: 'SSO' }, { value: 'SYSTEM', label: 'Người dùng hệ thống' }], value: st.type, onChange: (v) => { st.type = v || 'ALL'; draw(); } }))}</div>
+          ${fld('Loại tài khoản', vSelect({ id: 'nd-m-type', options: [{ value: 'ALL', label: 'Tất cả' }].concat(TYPE_OPTS), value: st.type, onChange: (v) => { st.type = v || 'ALL'; draw(); } }))}</div>
         <label class="vsearch h36" style="width:100%">${icon('search')}<input data-kw placeholder="Tìm kiếm theo Mã nhân viên, Họ và tên" value="${esc(st.kw)}"></label>
         <div class="nd-pick">${cand.length ? `<label style="background:#F0F1F2"><input type="checkbox" class="nd-cb" data-all ${cand.every((u) => st.pick.has(u.id)) ? 'checked' : ''}><span class="f"><b>Chọn tất cả (${cand.length})</b></span></label>` : ''}
           ${cand.map((u) => `<label><input type="checkbox" class="nd-cb" data-u="${u.id}" ${st.pick.has(u.id) ? 'checked' : ''}><span class="nd-av">${esc(ini(u.name))}</span><span class="f">${esc(u.name)}<div class="nd-muted">${esc(u.code)} · ${esc(unit(u.unit).name)}${u.title ? ' · ' + esc(title(u.title).name) : ''}</div></span>${typeTag(u.type)}</label>`).join('')
@@ -793,7 +795,7 @@
     /* Lưu các form */
     if (t.closest('[data-nd-usave]') && S.form) {
       const d = S.form.d;
-      if (d.type === 'SYSTEM' && !need(d, [['code', 'Mã nhân viên'], ['user', 'Tài khoản'], ['name', 'Họ và tên'], ['email', 'Email'], ['phone', 'Số điện thoại'], ['unit', 'Đơn vị'], ['title', 'Chức danh']])) return;
+      if (d.type !== 'SSO' && !need(d, [['code', 'Mã nhân viên'], ['user', 'Tài khoản'], ['name', 'Họ và tên'], ['email', 'Email'], ['phone', 'Số điện thoại'], ['unit', 'Đơn vị'], ['title', 'Chức danh']])) return;
       if (d.id == null) { d.id = userSeq++; USERS.unshift(d); toast('Thêm mới người dùng thành công'); } else { Object.assign(byId(d.id), d); toast('Cập nhật người dùng thành công'); }
       go(listPath(d.type)); return;
     }
