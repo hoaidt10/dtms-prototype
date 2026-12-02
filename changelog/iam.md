@@ -2,6 +2,9 @@
 
 > Mỗi PR một mục, mới nhất trên cùng.
 
+## 2026-12-02 · Danh sách người dùng theo đơn vị cùng cột với Danh sách người dùng
+- Dùng chung bộ cột (Họ và tên … Trạng thái); màn đơn vị bỏ cột chọn, cột Thao tác và các nút Thêm mới / Gán / Gỡ nhóm quyền.
+
 ## 2026-12-02 · Bộ thao tác chuẩn cho phân quyền
 - 11 thao tác: Xem danh sách, Xem chi tiết, Thêm mới, Chỉnh sửa, Xóa, Phê duyệt, Lập đề xuất, Kích hoạt, Hủy kích hoạt, Xuất file, Nhập file.
 - Form vai trò: khối Phân quyền người dùng thành bảng Chức năng × 11 thao tác; ô "–" là thao tác không áp dụng cho chức năng.

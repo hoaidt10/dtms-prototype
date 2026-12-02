@@ -367,6 +367,19 @@
     && (!a.units || !a.units.length || a.units.some((x) => desc(x).includes(u.unit)))
     && (!a.field || u.field === a.field) && (!a.sci || u.sci === a.sci) && (!a.type || u.type === a.type)
     && (!a.groups.length || a.groups.some((g) => (g === '-' ? !u.groups.length : u.groups.includes(g))));
+  /* Cột dùng chung: Danh sách người dùng và Danh sách người dùng theo đơn vị (màn đơn vị bỏ cột chọn, Thao tác và các nút). */
+  const userCells = (u) => `<td><div class="nd-name"><span class="nd-av">${esc(ini(u.name))}</span><span>${esc(u.name)}</span></div></td>
+      <td><button type="button" class="nd-code" data-go="qlnd/nguoi-dung/${u.id}">${esc(u.code)}</button></td>
+      <td>${esc(u.user)}</td><td>${typeTag(u.type)}</td>
+      <td>${esc(u.email)}</td><td>${esc(u.phone)}</td>
+      <td><span class="one">${esc(unit(u.unit).name)}</span></td>
+      <td>${u.title ? esc(title(u.title).name) : '<span class="dash">-</span>'}</td>
+      <td>${u.sci ? esc(SCI.find((x) => x.value === u.sci).label) : '<span class="dash">-</span>'}</td><td>${u.field ? esc(u.field) : '<span class="dash">-</span>'}</td>
+      <td><div class="nd-chips">${u.groups.map((g) => `<span class="nd-chip">${esc(grp(g).name)}</span>`).join('') || '<span class="dash">-</span>'}</div></td>
+      <td>${u.st === 'ACTIVE' ? '<span class="tag green">Hoạt động</span>' : '<span class="tag red">Khoá tài khoản</span>'}</td>`;
+  const USER_TH = `<th style="min-width:220px">Họ và tên</th><th style="min-width:120px">Mã nhân viên</th>
+            <th style="min-width:130px">Tên đăng nhập</th><th style="min-width:170px">Loại tài khoản</th><th style="min-width:200px">Email</th><th style="min-width:120px">Số điện thoại</th>
+            <th style="min-width:200px">Đơn vị</th><th style="min-width:160px">Chức danh</th><th style="min-width:180px">Chức danh khoa học</th><th style="min-width:170px">Lĩnh vực</th><th style="min-width:180px">Nhóm quyền</th><th style="min-width:140px">Trạng thái</th>`;
   function userFiltered() {
     const s = S.u; const a = advA('u'); const kw = norm(s.kw.trim());
     const units = s.units.size ? new Set([...s.units].flatMap(desc)) : null;
@@ -394,15 +407,7 @@
       <td class="c"><input type="checkbox" class="nd-cb" data-nd-sel="${u.id}" ${s.sel.has(u.id) ? 'checked' : ''} aria-label="Chọn ${esc(u.name)}"></td>
       <td class="ord">${from + i + 1}</td>
       <td class="c">${actIcons(`data-go="qlnd/nguoi-dung/${u.id}"`, u.type !== 'SSO' ? `data-nd-udel="${u.id}" title="Xoá"` : '')}</td>
-      <td><div class="nd-name"><span class="nd-av">${esc(ini(u.name))}</span><span>${esc(u.name)}</span></div></td>
-      <td><button type="button" class="nd-code" data-go="qlnd/nguoi-dung/${u.id}">${esc(u.code)}</button></td>
-      <td>${esc(u.user)}</td><td>${typeTag(u.type)}</td>
-      <td>${esc(u.email)}</td><td>${esc(u.phone)}</td>
-      <td><span class="one">${esc(unit(u.unit).name)}</span></td>
-      <td>${u.title ? esc(title(u.title).name) : '<span class="dash">-</span>'}</td>
-      <td>${u.sci ? esc(SCI.find((x) => x.value === u.sci).label) : '<span class="dash">-</span>'}</td><td>${u.field ? esc(u.field) : '<span class="dash">-</span>'}</td>
-      <td><div class="nd-chips">${u.groups.map((g) => `<span class="nd-chip">${esc(grp(g).name)}</span>`).join('') || '<span class="dash">-</span>'}</div></td>
-      <td>${u.st === 'ACTIVE' ? '<span class="tag green">Hoạt động</span>' : '<span class="tag red">Khoá tài khoản</span>'}</td></tr>`).join('');
+      ${userCells(u)}</tr>`).join('');
     return `<div class="pg">
       <div class="pg-head"><div class="l"><h1 class="pg-title">Quản lý người dùng${infoBtn(info)}</h1></div>
         <div class="r"><button type="button" class="vbtn primary" data-go="qlnd/nguoi-dung/them-moi">${icon('add')} Thêm mới</button></div></div>
@@ -420,9 +425,7 @@
           ${s.units.size ? `<div class="nd-segs"><span class="nd-muted">Đang lọc ${s.units.size} đơn vị · <button type="button" class="nd-code" data-nd-uclear>Bỏ lọc</button></span></div>` : ''}
           <div class="vtable-vp"><table class="vtable"><thead><tr>
             <th class="c" style="width:44px"><input type="checkbox" class="nd-cb" data-nd-selall ${allOn ? 'checked' : ''} aria-label="Chọn tất cả"></th>
-            <th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:220px">Họ và tên</th><th style="min-width:120px">Mã nhân viên</th>
-            <th style="min-width:130px">Tên đăng nhập</th><th style="min-width:170px">Loại tài khoản</th><th style="min-width:200px">Email</th><th style="min-width:120px">Số điện thoại</th>
-            <th style="min-width:200px">Đơn vị</th><th style="min-width:160px">Chức danh</th><th style="min-width:180px">Chức danh khoa học</th><th style="min-width:170px">Lĩnh vực</th><th style="min-width:180px">Nhóm quyền</th><th style="min-width:140px">Trạng thái</th></tr></thead>
+            <th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th>${USER_TH}</tr></thead>
             <tbody>${body || empty(15)}</tbody></table></div>
           ${pager('nd-users', s, all.length)}
         </section>
@@ -688,13 +691,9 @@
     const info = { scr: 'SCR-ND-08', name: 'Quản lý đơn vị',
       notes: ['Trái là <b>Cây tổ chức đơn vị</b> như dev (nút + thêm đơn vị gốc; nút ⋮ của đơn vị nội bộ: Thêm đơn vị con / Chỉnh sửa / Xoá). Nhánh Viettel High Tech đồng bộ từ SSO: không thêm / sửa / xoá.',
         'Đổi so với dev (02/12/2026): phải là <b>Danh sách người dùng theo đơn vị</b> đang chọn (gồm đơn vị con), thay cho Danh sách chức danh; bỏ Thêm mới / Chỉnh sửa / Xoá chức danh ở màn này.',
-        'Bấm mã nhân viên để mở form người dùng. Tìm kiếm nâng cao như Danh sách người dùng, bỏ Đơn vị (đã chọn trên cây).'],
+        'Bảng giống Danh sách người dùng, bỏ cột chọn, cột Thao tác và các nút (Thêm mới, Gán / Gỡ nhóm quyền). Bấm mã nhân viên để mở form người dùng. Tìm kiếm nâng cao như Danh sách người dùng, bỏ Đơn vị (đã chọn trên cây).'],
       q: ['P-IAM-04'], src: 'repo-web-iam /unit-management/list' };
-    const body = all.slice(from, from + s.size).map((x, i) => `<tr><td class="ord">${from + i + 1}</td>
-      <td><div class="nd-name"><span class="nd-av">${esc(ini(x.name))}</span><span>${esc(x.name)}</span></div></td>
-      <td><button type="button" class="nd-code" data-go="qlnd/nguoi-dung/${x.id}">${esc(x.code)}</button></td><td>${esc(x.user)}</td><td>${typeTag(x.type)}</td>
-      <td><span class="one">${esc(unit(x.unit).name)}</span></td><td>${x.title ? esc(title(x.title).name) : '<span class="dash">-</span>'}</td>
-      <td><div class="nd-chips">${x.groups.map((g) => `<span class="nd-chip">${esc(grp(g).name)}</span>`).join('') || '<span class="dash">-</span>'}</div></td></tr>`).join('');
+    const body = all.slice(from, from + s.size).map((x, i) => `<tr><td class="ord">${from + i + 1}</td>${userCells(x)}</tr>`).join('');
     return `<div class="pg">
       <div class="nd-split">
         <aside class="nd-tree"><div class="nd-tree-h"><h2>Cây tổ chức đơn vị</h2><button type="button" class="nd-plus" data-nd-uadd title="Thêm đơn vị gốc">${SVG.plus}Thêm đơn vị</button></div><div class="nd-tree-b">${tree(s, 'menu')}</div></aside>
@@ -703,9 +702,8 @@
           <section class="nd-card">
             <div class="nd-card-h"><h2>${esc(u ? u.name : '')}</h2>${s.adv ? '' : search('data-nd-tkw', s, 'Tìm kiếm theo Mã nhân viên, Họ và tên, Email')}${advBtn('t')}</div>
             ${s.adv ? advPanel('t') : ''}
-            <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th style="min-width:220px">Họ và tên</th><th style="min-width:120px">Mã nhân viên</th>
-              <th style="min-width:130px">Tên đăng nhập</th><th style="min-width:170px">Loại tài khoản</th><th style="min-width:200px">Đơn vị</th><th style="min-width:160px">Chức danh</th><th style="min-width:180px">Nhóm quyền</th></tr></thead>
-              <tbody>${body || empty(8)}</tbody></table></div>
+            <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th>${USER_TH}</tr></thead>
+              <tbody>${body || empty(13)}</tbody></table></div>
             ${pager('nd-unit-users', s, all.length)}
           </section></div></div></div>`;
   }
