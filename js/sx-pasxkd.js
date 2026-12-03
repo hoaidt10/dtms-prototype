@@ -208,9 +208,9 @@
     const info = { scr: 'SX-23', name: 'Chi tiết phương án sản xuất kinh doanh', uc: 'CDS-BT-03COP COP2 B1.1–B1.4',
       notes: ['Tab <b>Hoàn thiện đầu vào</b>: B1.1 người / đơn vị cung cấp, nguồn, hạn, trạng thái (việc thiếu giữ "Đang chuẩn bị", không mất nhiệm vụ); B1.2 hồ sơ theo cấu hình × lô, chỉ "Tiếp nhận đủ" khi đủ BOM / hồ sơ kỹ thuật / định mức / chỉ tiêu cùng phiên bản; B1.3 phạm vi VHT / VMC / thuê ngoài, chỉ chốt khi có đầu mối + điều kiện bàn giao; B1.4 chi phí có căn cứ, hiệu lực, leadtime dài, chênh lệch với giá trị dự toán.',
         'Sửa được khi Đang chuẩn bị / Trả lại (người lập); người được giao ở B1.1 cập nhật dòng của mình. Chờ phê duyệt / Đã phê duyệt: chỉ xem.',
-        'Góp ý 27/11: không còn nút Lập dự án sản xuất ở màn này — lập dự án ở menu <b>Dự án sản xuất › Thêm mới</b>, chọn phương án đã phê duyệt; sản phẩm phải có trong Kho sản phẩm sẵn sàng sản xuất. Phương án không bắt buộc gắn nhiệm vụ.'], q: [] };
+        'Góp ý 27/11: không còn nút Lập dự án sản xuất ở màn này — lập dự án ở menu <b>Dự án sản xuất › Thêm mới</b>, chọn phương án đã phê duyệt; sản phẩm phải có trong Kho sản phẩm sẵn sàng sản xuất. Phương án không bắt buộc gắn nhiệm vụ.', 'Góp ý 03/12: nút <b>Gửi duyệt</b> chỉ hiện khi đủ 4/4 nội dung đầu vào (100%); <b>Phê duyệt</b> / Trả lại hiện cho Ban Giám đốc Khối khi Chờ phê duyệt. Màn này không cảnh báo Kho sản phẩm sẵn sàng sản xuất — kiểm tra ở Thêm mới dự án.'], q: [] };
     const right = (canDelPa(x) ? `<button type="button" class="vbtn secondary" data-sxpa-del="${c}">${icon('del')} Xoá</button>` : '') + (ed ? `<button type="button" class="vbtn secondary" data-sxpa-edit="${c}">${icon('edit')} Chỉnh sửa</button>` : '')
-      + (ed ? `<button type="button" class="vbtn primary" data-sxpa-submit="${c}" ${r.ready ? '' : 'disabled title="Chưa đủ 4 nội dung đầu vào"'}>Trình phê duyệt</button>` : '')
+      + (ed && r.ready ? `<button type="button" class="vbtn primary" data-sxpa-submit="${c}">Gửi duyệt</button>` : '')
       + (x.status === 'SUBMITTED' && isApprover() ? `<button type="button" class="vbtn secondary" data-sxpa-return="${c}">Trả lại</button><button type="button" class="vbtn primary" data-sxpa-approve="${c}">Phê duyệt</button>` : '');
     /* Góp ý 27/11: bỏ nút Lập dự án sản xuất ở màn này — lập dự án ở menu Dự án sản xuất › Thêm mới (chọn PASXKD đã phê duyệt). */
     const lastRet = x.status === 'RETURNED' ? x.hist.slice().reverse().find((h) => h[2] === 'Trả lại') : null;
@@ -218,7 +218,6 @@
       lastRet ? `<div class="hd-alert error">${icon('info')}<span>Ban Giám đốc Khối trả lại ngày ${esc(dmy(lastRet[0]))}: ${esc(lastRet[3])}</span></div>` : '',
       ed && !r.ready ? `<div class="hd-alert warning">${icon('info')}<span>Chưa đủ căn cứ để trình: ${r.okN}/4 nội dung đầu vào đủ. Xem tab Hoàn thiện đầu vào.</span></div>` : '',
       x.status === 'SUBMITTED' ? `<div class="hd-alert info">${icon('info')}<span>Đang chờ Ban Giám đốc Khối phê duyệt${x.submittedAt ? ` (trình ngày ${esc(dmy(x.submittedAt))})` : ''}.</span></div>` : '',
-      x.status === 'APPROVED' && !p ? `<div class="hd-alert ${pr && window.SxCg.ready(pr.code) ? 'info' : 'warning'}">${icon('info')}<span>${pr && window.SxCg.ready(pr.code) ? 'Phương án đã phê duyệt — lập dự án ở menu Dự án sản xuất › Thêm mới.' : `Phương án đã phê duyệt nhưng sản phẩm ${esc(x.product)} chưa có trong Kho sản phẩm sẵn sàng sản xuất — chưa lập được dự án.`}</span></div>` : '',
     ].join('');
     const tInfo = () => k.card('Thông tin chung', `<div class="ginfo c3">
       ${k.kv('Số phương án', esc(x.no))}${k.kv('Tên phương án', esc(x.title), 'span2')}
@@ -252,7 +251,7 @@
     const tiles = SEC.map(([code, name]) => { const s = r.sec[code]; return `<div class="sxpa-tile ${s.ok ? 'ok' : ''}"><div class="t">${esc(name)}</div><div class="v">${s.pct}%</div>
       <div class="bar"><span style="width:${s.pct}%"></span></div><div class="m">${s.ok ? 'Đủ căn cứ' : `${s.miss.length} điểm thiếu`}</div></div>`; }).join('');
     const miss = SEC.flatMap(([code]) => r.sec[code].miss.map((m) => `<li><b>${code.replace('B1', 'B1.')}</b> ${esc(m)}</li>`));
-    const gate = r.ready ? `<div class="hd-alert success">${icon('info')}<span>Đủ 4 nội dung đầu vào${ed ? ' — có thể trình phê duyệt' : ''}.</span></div>`
+    const gate = r.ready ? `<div class="hd-alert success">${icon('info')}<span>Đủ 4 nội dung đầu vào${ed ? ' — có thể gửi duyệt' : ''}.</span></div>`
       : `<div class="hd-alert warning">${icon('info')}<span><b>Chưa đủ căn cứ để trình phương án</b> — ${miss.length} điểm còn thiếu:<ul class="sxpa-miss">${miss.slice(0, 8).join('')}${miss.length > 8 ? `<li>… và ${miss.length - 8} điểm khác</li>` : ''}</ul></span></div>`;
     const top = `<section class="vcard pad24" data-sxpa-sum><div class="vcard-h"><h3>Mức độ đủ căn cứ</h3><span class="cap">${r.okN}/4 nội dung đủ căn cứ</span></div>
       <div class="sxpa-tiles">${tiles}</div><div class="hd-alerts">${gate}</div></section>`;
@@ -318,7 +317,7 @@
     const n = Math.max(0, ...all().map((y) => Number(y.code.slice(-3)) || 0)) + 1, codeN = 'PAKD-2026-' + String(n).padStart(3, '0');
     const rec = Object.assign({ code: codeN, no: `${n}/PASXKD-VHT`, nv: v.nv || null, status: 'DRAFT', pm: pid(), created: today(), date: today() }, data);
     U.created.unshift(rec); addHist(codeN, 'Lập phương án sản xuất kinh doanh', v.nv ? `Từ nhiệm vụ ${v.nv}` : ''); persist();
-    toast('<b>Thành công</b><br>Đã lập phương án. Hoàn thiện đầu vào B1.1–B1.4 rồi trình phê duyệt.');
+    toast('<b>Thành công</b><br>Đã lập phương án. Hoàn thiện đầu vào B1.1–B1.4 rồi gửi duyệt.');
     window.Thau.kit.setTab('pa:' + codeN, 'dv');
     location.hash = '#/' + href(rec);
   }
