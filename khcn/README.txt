@@ -11,7 +11,7 @@ hoặc "python3 -m http.server" trong thư mục này):
   Cau-hinh-vai-tro.html    Cấu hình dữ liệu theo vai trò
 
   vai-tro/index.html       Chọn vai trò: mỗi vai trò một file HTML, mở Dashboard của vai trò kèm danh sách tour khoanh khối
-  _runtime/                Thư viện chạy giao diện (bắt buộc đi kèm)
+  runtime/                Thư viện chạy giao diện (bắt buộc đi kèm)
   assets/                  Logo, ảnh, icon (bắt buộc đi kèm)
 
 Hướng dẫn theo vai trò: nút "Hướng dẫn" màu đỏ ở góc dưới bên phải mọi màn hình.
