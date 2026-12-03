@@ -87,9 +87,11 @@
           <td>${ip.length ? `<a class="link" data-btp-ipqc="${esc(p.code)}|${esc(it.key)}" title="Xem kết quả IPQC của hạng mục">${ip.length} lần kiểm tra</a><div class="faint">Gần nhất ${esc(dmy(last.at))} · ${num(last.ok)}/${num(last.n)} đạt</div>` : k.dash}</td>
           <td class="c">${last ? (last.kq === 'DAT' ? badge('Đạt', 'success') : badge('Không đạt', 'error')) : k.dash}</td>`;
       });
-    return `<div data-sx-btp>
-      <section class="vcard pad24" data-btp-prog><div class="vcard-h"><h3>Tiến độ</h3><span class="cap">${esc(KIND[p.model] || '')}</span></div>${alerts}${note}${prog}</section>
-      <section class="vcard pad24" data-btp-qual><div class="vcard-h"><h3>Chất lượng</h3><span class="cap">Số lỗi, tỷ lệ đạt theo trạm đo; kết quả kiểm soát chất lượng công đoạn</span></div>${qual}</section></div>`;
+    /* Góp ý VHT Khối 2 (03/12): Kết quả sản xuất (sản lượng ngày, lũy kế / tổng dự án), Tổng hợp lỗi IPQC / OQC (trong ngày, lũy kế), Tiến độ IQC — SxKq; nguồn VMMS (Khối 1) / MES đối tác (Khối 2, 3). */
+    const kq = window.SxKq ? window.SxKq.prodBlocks(p) : '', iqc = window.SxKq ? window.SxKq.iqcBlock(p) : '';
+    return `<div data-sx-btp>${kq}
+      <section class="vcard pad24" data-btp-prog><div class="vcard-h"><h3>Tiến độ theo hạng mục</h3><span class="cap">${esc(KIND[p.model] || '')}</span></div>${alerts}${note}${prog}</section>
+      <section class="vcard pad24" data-btp-qual><div class="vcard-h"><h3>Chất lượng theo hạng mục</h3><span class="cap">Số lỗi, tỷ lệ đạt theo trạm đo; kết quả kiểm soát chất lượng công đoạn</span></div>${qual}</section>${iqc}</div>`;
   }
   /* Kết quả IPQC của một hạng mục (bấm ô IPQC). */
   function ipqcDlg(code, key) {

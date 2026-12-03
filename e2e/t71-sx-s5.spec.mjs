@@ -6,7 +6,7 @@ import { fresh } from './helpers.mjs';
 test.describe.configure({ timeout: 120000 });
 const BA = /SCR-|SX-\d\d\b|UC-|task 0|Prototype|minh hoạ|GIẢ LẬP/;
 const as = async (page, pid, hash) => { await page.evaluate(([p, h]) => { Flow.setPersona(p); location.hash = h; App.render(); }, [pid, hash]); };
-const row = (page, text) => page.locator('[data-sx-btp] section').first().locator('tbody tr', { hasText: text });
+const row = (page, text) => page.locator('[data-btp-prog]').locator('tbody tr', { hasText: text });
 const ok = (page) => page.locator('.vmodal #ok').click();
 const tab = async (page) => { await page.locator('[data-ttab="btp"]').click(); await expect(page.locator('[data-sx-btp]')).toBeVisible(); };
 
@@ -14,7 +14,7 @@ test('Gia công theo lô (DA-003, vai Nhà máy): lấy số từ trạm đo, nh
   await fresh(page, '#/sx/du-an');
   await as(page, 'sxnm', '#/sx/du-an/DA-SX-2026-003');
   await tab(page);
-  await expect(page.locator('[data-sx-btp] section').first().locator('tbody tr')).toHaveCount(6);
+  await expect(page.locator('[data-btp-prog] tbody tr')).toHaveCount(6);
   await expect(row(page, 'Lô 5')).toContainText('12.000');
   await expect(row(page, 'Lô 5')).toContainText('Chậm tiến độ');
   await expect(row(page, 'Lô 1').locator('[data-btp-up]')).toHaveCount(0); // lô đã xong

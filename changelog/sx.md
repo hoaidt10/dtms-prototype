@@ -9,6 +9,11 @@
 
 ## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
+## 2026-12-03 · Chi tiết dự án: góp ý VHT Khối 2 — kết quả sản xuất, IQC, nhập kho, xuất hàng, VTLK; tab Dữ liệu MES
+- Tab Dữ liệu VMMS chỉ hiện ở dự án Khối 1; dự án Khối 2, 3 hiện tab **Dữ liệu MES** (`js/sx-mes.js`: đơn vị sản xuất, lệnh sản xuất, sản lượng theo ngày, đo kiểm IPQC / OQC theo trạm, IQC) — kết nối MES đối tác GIẢ LẬP.
+- Tiến độ và chất lượng: thêm **Kết quả sản xuất** (sản lượng hôm nay, lũy kế / tổng dự án, 7 ngày gần nhất), **Tổng hợp lỗi đo kiểm IPQC / OQC** (trong ngày, lũy kế), **Tiến độ IQC** theo lô hàng về; nguồn VMMS (Khối 1) / MES đối tác (Khối 2, 3).
+- Nghiệm thu sản phẩm: thêm **Nhập kho về VHT theo lô giao hàng** (gom theo hợp đồng sản xuất với đối tác / VMC), **Xuất hàng / kế hoạch giao hàng thành phẩm**, **Tiến độ VTLK** theo hợp đồng mua sắm (đã giao / dự kiến / bị chậm).
+- Số liệu chung ở `js/sx-ket-qua.js` (SxKq, dữ liệu mẫu DA-001, DA-003, DA-005). Treo: kế hoạch giao hàng thành phẩm lấy từ Kho hay lập ở QLSX.
 
 ## 2026-11-30 · Bỏ link Lập đề xuất ở bảng Nhu cầu vật tư và banner ở chi tiết danh mục
 - Bảng Nhu cầu vật tư: cột Đề xuất mua sắm chỉ hiện đề xuất đã lập. Chi tiết danh mục: bỏ banner "Danh mục đã được phê duyệt…" kèm nút. Lập đề xuất mua sắm còn ở icon Thao tác (bảng danh mục) và nút đầu màn chi tiết.

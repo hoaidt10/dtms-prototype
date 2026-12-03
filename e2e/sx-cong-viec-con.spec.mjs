@@ -140,7 +140,12 @@ test('Mục 4: chi tiết dự án — Tiến độ và chất lượng (Từ VM
   // Tiến độ và chất lượng: một bảng, có Số lỗi / Tỷ lệ đạt / IPQC; không còn Nhật ký sản lượng, Trạm đo, Định mức, nút Cập nhật.
   await page.locator('[data-ttab="btp"]').click();
   const btp = page.locator('[data-sx-btp]');
-  await expect(btp.locator('table')).toHaveCount(2); // góp ý 27/11: bảng Tiến độ + bảng Chất lượng
+  await expect(btp.locator('[data-btp-prog] table, [data-btp-qual] table')).toHaveCount(2); // góp ý 27/11: bảng Tiến độ + bảng Chất lượng
+  // Góp ý VHT Khối 2 (03/12): Kết quả sản xuất, Tổng hợp lỗi IPQC / OQC, Tiến độ IQC — Khối 2 nguồn MES đối tác.
+  await expect(btp.locator('[data-kq-prod]')).toContainText('Lũy kế đến hiện tại');
+  await expect(btp.locator('[data-kq-prod]')).toContainText('MES đối tác');
+  await expect(btp.locator('[data-kq-err]')).toContainText('Thiếu thiếc chân chip MT7981');
+  await expect(btp.locator('[data-kq-iqc]')).toContainText('IQC-2026-1110');
   await expect(btp.locator('[data-btp-qual] thead')).toContainText('Tỷ lệ đạt');
   await expect(btp.locator('[data-sxnt-ipqc-new]')).toHaveCount(0); // bỏ Thêm mới
   await expect(btp).not.toContainText('Nhật ký sản lượng');
@@ -151,13 +156,25 @@ test('Mục 4: chi tiết dự án — Tiến độ và chất lượng (Từ VM
   // Nghiệm thu sản phẩm: một bảng gồm OQC và các lô.
   await page.locator('[data-ttab="nt"]').click();
   const nt = page.locator('[data-sx-nt]');
-  await expect(nt.locator('table')).toHaveCount(1);
+  await expect(nt.locator('[data-sx-nt-main] table')).toHaveCount(1);
+  // Góp ý VHT Khối 2 (03/12): nhập kho theo lô / hợp đồng sản xuất, xuất hàng, tiến độ VTLK theo hợp đồng mua sắm.
+  await expect(nt.locator('[data-kq-lot]')).toContainText('HĐ-2026-0024');
+  await expect(nt.locator('[data-kq-ship]')).toContainText('PXK-2026-0874');
+  await expect(nt.locator('[data-kq-vtlk]')).toContainText('Bị chậm');
   await expect(nt).toContainText('Đánh giá chất lượng xuất xưởng (OQC)');
   await expect(nt).toContainText('NT-2026-001');
   await nt.locator('[data-sxnt-oqc-view]').first().click();
   await expect(page.locator('.vmodal')).toContainText('Nội dung đánh giá');
   await page.locator('.vmodal [data-close]').last().click();
-  // Dữ liệu VMMS: thêm Đơn vị sản xuất, Trạm đo, Định mức vật tư, IQC.
+  // Góp ý 03/12: dự án Khối 2 ẩn Dữ liệu VMMS, hiện Dữ liệu MES (đối tác sản xuất).
+  await expect(page.locator('[data-ttab="vmms"]')).toHaveCount(0);
+  await page.locator('[data-ttab="mes"]').click();
+  for (const part of ['dv', 'lsx', 'sl', 'dk', 'iqc']) await expect(page.locator(`[data-mes-part$="|${part}"]`)).toHaveCount(1);
+  await page.locator('[data-mes-part$="|dk"]').click();
+  await expect(page.locator('[data-mes-body="dk"]')).toContainText('HP-AOI-01');
+  // Dự án Khối 1: hiện Dữ liệu VMMS, ẩn Dữ liệu MES; Đơn vị sản xuất, Trạm đo, Định mức vật tư, IQC.
+  await as(page, 'qt', '#/sx/du-an/DA-SX-2026-001');
+  await expect(page.locator('[data-ttab="mes"]')).toHaveCount(0);
   await page.locator('[data-ttab="vmms"]').click();
   for (const part of ['dv', 'tram', 'dm', 'iqc']) await expect(page.locator(`[data-vmms-part$="|${part}"]`)).toHaveCount(1);
   await page.locator('[data-vmms-part$="|dv"]').click();
