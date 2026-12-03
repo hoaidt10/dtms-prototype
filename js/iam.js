@@ -634,7 +634,7 @@
     const hasUnits = () => Object.values(st.objs).some((o) => o.units.length);
     const cand = () => { const ids = new Set(Object.values(st.objs).flatMap((o) => o.units.flatMap((u) => (o.sub ? desc(u) : [u])))); return USERS.filter((u) => ids.has(u.unit) && u.id !== d.id); };
     const draw = (focus) => {
-      const nm = esc(d.name || 'Người dùng');
+      const nm = esc(d.name || 'người dùng này');
       const parts = [fld('Phân hệ', vSelect({ id: 'nd-ds-mod', options: MODULES.filter((x) => OBJS[x.id]).map((x) => ({ value: x.id, label: x.name })), value: st.mod, placeholder: 'Chọn phân hệ',
         onChange: (v) => { if (v !== st.mod) { st.mod = v; st.objs = {}; st.users = []; st.rec = null; } draw(); } }), true),
       fld('Kiểu phân quyền dữ liệu', `<div class="nd-kind">${[['SCOPE', 'Theo phạm vi', 'Lọc theo Đơn vị, Đối tượng, Người dùng'], ['REC', 'Theo bản ghi cụ thể', 'Chọn từng bản ghi']].map(([k, t, s]) => `<label class="${st.kind === k ? 'on' : ''}"><input type="radio" name="nd-ds-kind" value="${k}" data-kind ${st.kind === k ? 'checked' : ''}><span><b>${t}</b><small>${s}</small></span></label>`).join('')}</div>`, true)];
