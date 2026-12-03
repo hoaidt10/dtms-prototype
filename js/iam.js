@@ -132,13 +132,47 @@
   ];
   const title = (id) => TITLES.find((t) => t.id === id);
 
-  const U = (o) => Object.assign({ groups: [], direct: {}, st: 'ACTIVE', rank: '', degree: '', sci: '', field: '', dob: '', sex: '' }, o);
+  /* Phân quyền dữ liệu (03/12/2026): đối tượng quản lý theo phân hệ — [mã, tên, mô tả "thấy gì", nhãn đơn vị của đối tượng]. */
+  const OBJS = {
+    DTMS: [['dxms', 'Đề xuất mua sắm', 'Thấy đề xuất cùng yêu cầu báo giá, rà soát tồn kho của đề xuất', 'Đơn vị đề xuất'],
+      ['goi', 'Gói thầu', 'Thấy gói thầu và hồ sơ lựa chọn nhà thầu của gói', 'Đơn vị thực hiện'],
+      ['hd', 'Hợp đồng', 'Thấy hợp đồng, phụ lục và thanh toán của hợp đồng', 'Đơn vị quản lý']],
+    QLSX: [['da', 'Dự án sản xuất', 'Thấy dự án và PASXKD, kế hoạch của dự án', 'Đơn vị chủ trì'],
+      ['khsx', 'Kế hoạch sản xuất', 'Thấy kế hoạch và lệnh sản xuất', 'Đơn vị lập'],
+      ['bcsx', 'Báo cáo sản xuất', 'Thấy báo cáo sản xuất của đơn vị', 'Đơn vị báo cáo']],
+    HR: [['ns', 'Nhân sự', 'Thấy hồ sơ nhân sự', 'Đơn vị công tác'], ['bl', 'Bảng lương', 'Thấy bảng lương và chi phí nhân công', 'Đơn vị']],
+  };
+  const obj = (mid, oid) => (OBJS[mid] || []).find((o) => o[0] === oid) || [oid, oid, '', 'Đơn vị'];
+  /* Bản ghi mẫu cho kiểu "Theo bản ghi cụ thể". */
+  const RECS = {
+    dxms: [['DX-2026-014', 'Mua máy đo phổ cho Phòng thí nghiệm'], ['DX-2026-021', 'Mua linh kiện RF lô 3'], ['DX-2026-033', 'Thuê dịch vụ hiệu chuẩn thiết bị']],
+    goi: [['GT-2026-007', 'Gói thầu cung cấp linh kiện RF'], ['GT-2026-012', 'Gói thầu thiết bị đo lường']],
+    hd: [['HD-2026-031', 'Hợp đồng cung cấp linh kiện RF'], ['HD-2026-044', 'Hợp đồng hiệu chuẩn thiết bị']],
+    da: [['DA-SX-2026-01', 'Sản xuất loạt 0 thiết bị thu phát'], ['DA-SX-2026-04', 'Sản xuất anten mảng pha'], ['DA-SX-2026-09', 'Sản xuất khối nguồn']],
+    khsx: [['KH-2026-Q4-M1', 'Kế hoạch sản xuất Q4 nhà máy M1'], ['KH-2026-Q4-M2', 'Kế hoạch sản xuất Q4 nhà máy M2']],
+    bcsx: [['BC-2026-11-M1', 'Báo cáo sản xuất tháng 11 nhà máy M1'], ['BC-2026-11-M2', 'Báo cáo sản xuất tháng 11 nhà máy M2']],
+    ns: [['NS-M1', 'Hồ sơ nhân sự nhà máy M1'], ['NS-M2', 'Hồ sơ nhân sự nhà máy M2']],
+    bl: [['BL-2026-11', 'Bảng lương tháng 11/2026'], ['BL-2026-10', 'Bảng lương tháng 10/2026']],
+  };
+  /* 3 lựa chọn Người dùng (03/12/2026: "thuộc phòng ban" đổi thành "được chọn" — chọn đích danh từng người). */
+  const WHO = [
+    { value: 'OWN', label: 'Dữ liệu do chính người dùng tạo', hint: 'Chỉ bản ghi do người dùng đang cấu hình tạo, trong các đơn vị đã chọn.' },
+    { value: 'ALL', label: 'Dữ liệu của tất cả người dùng', hint: 'Mọi bản ghi trong các đơn vị đã chọn, kể cả của người vào đơn vị sau này.' },
+    { value: 'PICK', label: 'Dữ liệu của người dùng được chọn', hint: 'Chỉ bản ghi do những người được chọn bên dưới tạo, trong các đơn vị đã chọn.' },
+  ];
+  const DS = (mod, objs, who, users) => ({ mod, kind: 'SCOPE', objs, who, users: users || [], rec: null });
+  const U = (o) => Object.assign({ groups: [], direct: {}, scopes: [], st: 'ACTIVE', rank: '', degree: '', sci: '', field: '', dob: '', sex: '' }, o);
   const USERS = [
-    U({ id: 1, code: '490112', name: 'Nguyễn Văn Hùng', user: 'hungnv12', type: 'SSO', email: 'hungnv12@vht.example', phone: '0912000678', unit: 'M1-GD', title: 't1', sex: 'Nam', field: 'Cơ khí chế tạo' }),
+    U({ id: 1, code: '490112', name: 'Nguyễn Văn Hùng', user: 'hungnv12', type: 'SSO', email: 'hungnv12@vht.example', phone: '0912000678', unit: 'M1-GD', title: 't1', sex: 'Nam', field: 'Cơ khí chế tạo',
+      scopes: [DS('QLSX', { da: { units: ['M1'], sub: true }, khsx: { units: ['M1'], sub: true } }, 'ALL'),
+        DS('QLSX', { bcsx: { units: ['M2-CK'], sub: false } }, 'PICK', [14]),
+        DS('HR', { bl: { units: ['M1'], sub: true } }, 'ALL'),
+        { mod: 'DTMS', kind: 'REC', objs: {}, who: null, users: [], rec: { obj: 'hd', ids: ['HD-2026-031'] } }] }),
     U({ id: 2, code: '490387', name: 'Trần Thị Mai Anh', user: 'anhttm8', type: 'SSO', email: 'anhttm8@vht.example', phone: '0983000104', unit: 'KHSX', title: 't3', sex: 'Nữ', degree: 'Thạc sĩ', direct: { HR: ['r10'] }, sci: 'NCVC', field: 'Quản lý sản xuất' }),
     U({ id: 3, code: '491005', name: 'Lê Quang Huy', user: 'huylq3', type: 'SSO', email: 'huylq3@vht.example', phone: '0868000221', unit: 'KHSX', title: 't4', sex: 'Nam', field: 'Quản lý sản xuất' }),
     U({ id: 4, code: 'ADM001', name: 'Quản trị viên hệ thống', user: 'admin.vht', type: 'LOCAL', email: 'admin@vht.example', phone: '0900000001', unit: 'NB-VH', title: 't9', groups: ['g1'] }),
-    U({ id: 5, code: 'SX0021', name: 'Phạm Minh Tuấn', user: 'tuanpm.sx', type: 'AD', email: 'tuanpm.sx@vht.example', phone: '0934000012', unit: 'NB-X2', title: 't10', groups: ['g2'], sex: 'Nam', field: 'Cơ khí chế tạo' }),
+    U({ id: 5, code: 'SX0021', name: 'Phạm Minh Tuấn', user: 'tuanpm.sx', type: 'AD', email: 'tuanpm.sx@vht.example', phone: '0934000012', unit: 'NB-X2', title: 't10', groups: ['g2'], sex: 'Nam', field: 'Cơ khí chế tạo',
+      scopes: [DS('QLSX', { khsx: { units: ['NB-X2'], sub: true } }, 'PICK', [6])] }),
     U({ id: 6, code: 'SX0034', name: 'Đỗ Thu Hà', user: 'hadt.sx', type: 'AD', email: 'hadt.sx@vht.example', phone: '0977000455', unit: 'NB-X2-TK', title: 't11', sex: 'Nữ' }),
     U({ id: 7, code: '492230', name: 'Vũ Đức Long', user: 'longvd2', type: 'SSO', email: 'longvd2@vht.example', phone: '0396000870', unit: 'DTMS', title: 't5', sex: 'Nam' }),
     U({ id: 8, code: 'LD0101', name: 'Hoàng Anh Đức', user: 'ducha', type: 'LOCAL', email: 'ducha@vht.example', phone: '0911000222', unit: 'NB-DT', title: null, groups: ['g4'], sex: 'Nam' }),
@@ -276,6 +310,21 @@
 .nd-pick label{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #E2E2E5;cursor:pointer}
 .nd-pick label:last-child{border-bottom:0}
 .nd-pick .f{flex:1;min-width:0}
+.nd-chip.b{background:#EEF3FF;color:#1D4ED8}
+.nd-ds-c>div+div{margin-top:6px}
+.nd-kind{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.nd-kind label{display:flex;gap:10px;align-items:flex-start;border:1px solid #C6C6C9;border-radius:12px;padding:12px 14px;cursor:pointer}
+.nd-kind label.on{border-color:#EE0033;background:#FFF0F3}
+.nd-kind input{accent-color:#EE0033;margin:3px 0 0;width:16px;height:16px;flex:none}
+.nd-kind b{display:block;font-size:14px}
+.nd-kind small{display:block;font-size:13px;color:#76777A}
+.nd-objs{display:flex;flex-direction:column;gap:10px}
+.nd-ck{display:inline-flex;gap:8px;align-items:center;cursor:pointer;font-size:14px}
+.nd-obj-u{margin:8px 0 4px 24px;padding:12px;border:1px solid #E2E2E5;border-radius:12px;display:flex;flex-direction:column;gap:8px;background:#FAFAFB}
+.nd-dsu{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #E2E2E5;border-radius:12px;background:#FAFAFB}
+.nd-dsu .nd-pick{background:#fff}
+.nd-pick-h{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;background:#F0F1F2;border-bottom:1px solid #E2E2E5;font-size:13px;position:sticky;top:0}
+.nd-pick-h b{color:#EE0033;font-weight:600}
 .nd-mx th.c{white-space:nowrap;min-width:96px;font-size:13px}
 .nd-mx td.c{text-align:center}
 .nd-new{font-size:11px;font-weight:600;border-radius:6px;padding:0 6px;background:#FFF0F3;color:#C40026;margin-left:6px;vertical-align:middle}
@@ -481,6 +530,7 @@
         'Một form cho cả ba loại tài khoản. SSO: trường đồng bộ (Họ và tên, Mã nhân viên, Email, Số điện thoại, Đơn vị, Học hàm, Học vị) chỉ đọc nền xám như dev; sửa được Chức danh, Chức danh khoa học, Lĩnh vực. AD / Local (người dùng hệ thống): sửa toàn bộ; chọn loại khi thêm mới; Local có Mật khẩu, AD xác thực qua Active Directory.',
         'Khối <b>Phân quyền theo nhóm quyền</b> (thay "Phân quyền theo chức danh" của dev): chọn nhóm quyền, bảng bên dưới liệt kê Phân hệ · Nhóm quyền · Vai trò · Thao tác được phép của từng nhóm đã gán.',
         'Người dùng Local: nút <b>Đổi mật khẩu</b> ở thanh nút trên cùng (cạnh Khoá tài khoản / Huỷ / Lưu). AD không có mật khẩu (xác thực qua Active Directory).',
+        'Khối <b>Phân quyền dữ liệu</b> (03/12/2026): phạm vi mặc định đi theo nhóm quyền, khối này chỉ cấp thêm cho riêng người dùng. Nút <b>Thêm phạm vi dữ liệu</b>: Phân hệ, Kiểu (Theo phạm vi / Theo bản ghi cụ thể), Đối tượng quản lý (mỗi đối tượng một đơn vị riêng, có Gồm đơn vị con), Người dùng (Dữ liệu do chính người dùng tạo / của tất cả người dùng / của người dùng được chọn). Chọn "người dùng được chọn" thì tìm và tích từng người, không có Chọn tất cả (muốn cả đơn vị thì dùng "tất cả người dùng"). Dòng ở phân hệ người dùng chưa có vai trò hiện Không hiệu lực.',
         'Đổi so với dev: vai trò không chép vào user khi lưu (<code>roleIds</code>) mà tính theo tham chiếu — sửa chức danh / nhóm quyền là cập nhật ngay.',
       ],
       q: ['P-IAM-01'], src: 'repo-web-iam /identification/users/sso/edit/:id, /identification/users/system/create',
@@ -517,7 +567,120 @@
           ${permRows.map((x, i) => `<tr><td class="ord">${i + 1}</td><td>${esc(modName(x.mid))}</td><td>${esc(x.g.name)}</td><td>${esc((role(x.r) || {}).name || x.r)}</td>
             <td><div class="nd-chips">${(() => { const got = new Set(((role(x.r) || {}).perms || []).map((p) => p.split(':')[1])); return ACTS.filter((a) => got.has(a)).map((a) => `<span class="nd-chip g">${esc(a)}</span>`).join(''); })()}</div></td></tr>`).join('') || empty(5)}
           </tbody></table></div></div>
+        ${dataBlock(d)}
       </div></div>`;
+  }
+
+  /* ---------- Phân quyền dữ liệu của người dùng (03/12/2026) ----------
+     Phạm vi mặc định đi theo nhóm quyền; khối này chỉ khai báo phạm vi cấp thêm cho riêng người dùng (ngoại lệ).
+     Một dòng = Phân hệ + Đối tượng (mỗi đối tượng có đơn vị riêng) + Người dùng (AND); các dòng cộng dồn (OR). */
+  const userRoles = (d, mid) => {
+    const t = title(d.title) || {};
+    const gs = d.groups.concat(t.groups || []).map(grp).filter((g) => g && g.st !== 'INACTIVE');
+    return [...new Set(gs.flatMap((g) => (grpMods(g).includes(mid) ? grpRoles(g, mid) : [])).concat((t.mods || {})[mid] || [], (d.direct || {})[mid] || []))];
+  };
+  const roleActs = (rids) => { const got = new Set(rids.flatMap((r) => ((role(r) || {}).perms || []).map((p) => p.split(':')[1]))); return ACTS.filter((a) => got.has(a)); };
+  const unitOptsAll = () => UNITS.map((u) => ({ value: u.id, label: u.parent ? unitPath(u.id) : u.name }));
+  function dataBlock(d) {
+    const { badge } = window.UI;
+    const rows = (d.scopes || []).map((x, i) => {
+      const sc = x.kind === 'SCOPE'; const ok = userRoles(d, x.mod).length;
+      const units = sc ? Object.keys(x.objs).map((oid) => { const o = x.objs[oid]; return `<div><span class="nd-muted" style="font-size:13px">${esc(obj(x.mod, oid)[3])}:</span> ${o.units.map((u) => esc((unit(u) || {}).name || u)).join(', ')}${o.sub ? ' <span class="nd-chip b">Gồm đơn vị con</span>' : ''}</div>`; }).join('') : '<span class="dash">–</span>';
+      const objs = sc ? Object.keys(x.objs).map((oid) => { const o = obj(x.mod, oid); return `<div><b>${esc(o[1])}</b><div class="nd-muted">${esc(o[2])}</div></div>`; }).join('')
+        : `<div><b>${esc(obj(x.mod, x.rec.obj)[1])}</b><div class="nd-muted">${x.rec.ids.length} bản ghi: ${x.rec.ids.map(esc).join(', ')}</div></div>`;
+      const who = sc ? `${esc((WHO.find((w) => w.value === x.who) || {}).label || '')}${x.who === 'PICK' ? `<div class="nd-chips" style="margin-top:4px">${x.users.map(byId).filter(Boolean).map((u) => `<span class="nd-chip g">${esc(u.name)}</span>`).join('')}</div>` : ''}` : '<span class="dash">–</span>';
+      return `<tr><td class="ord">${i + 1}</td><td class="c">${actIcons(`data-nd-dsedit="${i}"`, `data-nd-dsdel="${i}" title="Xoá"`)}</td>
+        <td>${esc(modName(x.mod))}</td><td>${sc ? 'Theo phạm vi' : 'Theo bản ghi cụ thể'}</td><td class="nd-ds-c">${units}</td><td class="nd-ds-c">${objs}</td><td>${who}</td>
+        <td class="c">${ok ? badge('Hiệu lực', 'success') : `<span title="Người dùng chưa có vai trò ở phân hệ ${esc(modName(x.mod))}">${badge('Không hiệu lực', 'default')}</span>`}</td></tr>`;
+    }).join('');
+    return `<div class="nd-perm" style="background:#fff;padding:16px 0 0;border-top:1px solid #E2E2E5;border-radius:0">
+      <div class="nd-card-h"><b style="font-size:16px;line-height:24px;flex:1">Phân quyền dữ liệu</b><button type="button" class="vbtn secondary sm" data-nd-dsadd>${icon('add')} Thêm phạm vi dữ liệu</button></div>
+      <span class="nd-muted" style="font-size:13px">Quyết định người dùng thấy bản ghi nào; thao tác trên bản ghi thấy được (sửa, xoá, xử lý…) theo nhóm quyền ở khối trên. Phạm vi mặc định đi theo nhóm quyền; chỉ thêm dòng ở đây khi người dùng cần quyền dữ liệu riêng. Các trường trong một dòng kết hợp theo điều kiện AND, các dòng kết hợp theo điều kiện OR.</span>
+      <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:150px">Phân hệ</th><th style="min-width:130px">Kiểu phân quyền</th>
+        <th style="min-width:280px">Đơn vị (gồm đơn vị con)</th><th style="min-width:240px">Đối tượng quản lý</th><th style="min-width:220px">Người dùng</th><th class="c" style="min-width:140px">Trạng thái</th></tr></thead>
+        <tbody>${rows || empty(8)}</tbody></table></div></div>`;
+  }
+  function scopeDialog(idx) {
+    const d = S.form.d; const isNew = idx == null;
+    const st = isNew ? { mod: null, kind: 'SCOPE', objs: {}, who: null, users: [], rec: null } : JSON.parse(JSON.stringify(d.scopes[idx]));
+    const ui = { ukw: '', rkw: '' };
+    const m = vModal({ title: isNew ? 'Thêm phạm vi dữ liệu' : 'Chỉnh sửa phạm vi dữ liệu', size: 'md', body: '<div data-nd-ds></div>',
+      actions: '<button type="button" class="vbtn secondary" data-close>Huỷ</button><button type="button" class="vbtn primary" data-nd-ds-ok>Lưu</button>' });
+    const box = m.el.querySelector('[data-nd-ds]');
+    const hasUnits = () => Object.values(st.objs).some((o) => o.units.length);
+    const cand = () => { const ids = new Set(Object.values(st.objs).flatMap((o) => o.units.flatMap((u) => (o.sub ? desc(u) : [u])))); return USERS.filter((u) => ids.has(u.unit) && u.id !== d.id); };
+    const draw = (focus) => {
+      const nm = esc(d.name || 'Người dùng');
+      const parts = [fld('Phân hệ', vSelect({ id: 'nd-ds-mod', options: MODULES.filter((x) => OBJS[x.id]).map((x) => ({ value: x.id, label: x.name })), value: st.mod, placeholder: 'Chọn phân hệ',
+        onChange: (v) => { if (v !== st.mod) { st.mod = v; st.objs = {}; st.users = []; st.rec = null; } draw(); } }), true),
+      fld('Kiểu phân quyền dữ liệu', `<div class="nd-kind">${[['SCOPE', 'Theo phạm vi', 'Lọc theo Đơn vị, Đối tượng, Người dùng'], ['REC', 'Theo bản ghi cụ thể', 'Chọn từng bản ghi']].map(([k, t, s]) => `<label class="${st.kind === k ? 'on' : ''}"><input type="radio" name="nd-ds-kind" value="${k}" data-kind ${st.kind === k ? 'checked' : ''}><span><b>${t}</b><small>${s}</small></span></label>`).join('')}</div>`, true)];
+      if (!st.mod) parts.push('<span class="nd-muted" style="font-size:13px">Chọn phân hệ để khai báo đối tượng quản lý.</span>');
+      else if (st.kind === 'SCOPE') {
+        parts.push(`<div class="nd-f"><label>Đối tượng quản lý<span class="req">*</span></label><div class="nd-objs">${OBJS[st.mod].map(([oid, name, ds, ul]) => { const o = st.objs[oid]; return `<div class="nd-obj">
+            <label class="nd-ck"><input type="checkbox" class="nd-cb" data-obj="${oid}" ${o ? 'checked' : ''}><b>${esc(name)}</b></label><div class="nd-muted" style="margin-left:24px">${esc(ds)}</div>
+            ${o ? `<div class="nd-obj-u">${fld(esc(ul), vSelect({ id: 'nd-ds-u-' + oid, multi: true, searchable: true, options: unitOptsAll(), value: o.units, placeholder: 'Chọn đơn vị', onChange: (v) => { o.units = v; draw(); } }), true)}
+              <label class="nd-ck"><input type="checkbox" class="nd-cb" data-sub="${oid}" ${o.sub ? 'checked' : ''}>Gồm đơn vị con</label></div>` : ''}</div>`; }).join('')}</div>
+          <span class="nd-muted" style="font-size:12px">Chọn một hoặc nhiều đối tượng; đối tượng được chọn khai báo đơn vị riêng ngay bên dưới.</span></div>`);
+        const w = WHO.find((x) => x.value === st.who);
+        parts.push(`<div class="nd-f"><label>Người dùng<span class="req">*</span></label>${vSelect({ id: 'nd-ds-who', options: WHO.map((x) => ({ value: x.value, label: x.label })), value: st.who, placeholder: 'Chọn dữ liệu người dùng',
+          onChange: (v) => { st.who = v; if (v !== 'PICK') st.users = []; draw(); } })}${w ? `<span class="nd-muted" style="font-size:12px">${esc(w.hint)}</span>` : ''}</div>`);
+        if (st.who === 'PICK') {
+          const all = cand(); st.users = st.users.filter((id) => all.some((u) => u.id === id));
+          const kw = norm(ui.ukw.trim()); const list = all.filter((u) => !kw || norm([u.name, u.code, u.email].join(' ')).includes(kw));
+          parts.push(`<div class="nd-dsu"><div class="nd-f"><label>Người dùng được chọn<span class="req">*</span></label>
+            <label class="vsearch h36" style="width:100%">${icon('search')}<input data-ukw placeholder="Tìm theo họ tên, mã nhân viên, email" value="${esc(ui.ukw)}"></label></div>
+            <div class="nd-pick"><div class="nd-pick-h"><span>Người dùng trong đơn vị đã chọn</span><b>Đã chọn ${st.users.length}</b></div>
+            ${!hasUnits() ? '<p class="nd-muted" style="padding:12px;margin:0">Chọn đối tượng và đơn vị trước để hiện danh sách người dùng.</p>'
+    : list.map((u) => `<label><input type="checkbox" class="nd-cb" data-u="${u.id}" ${st.users.includes(u.id) ? 'checked' : ''}><span class="nd-av">${esc(ini(u.name))}</span><span class="f">${esc(u.name)}<div class="nd-muted">${esc(u.code)} · ${esc(unit(u.unit).name)}</div></span>${typeTag(u.type)}</label>`).join('')
+      || '<p class="nd-muted" style="padding:12px;margin:0">Không có người dùng phù hợp.</p>'}</div>
+            <span class="nd-muted" style="font-size:12px">Bắt buộc chọn ít nhất 1 người dùng. Muốn thấy dữ liệu của mọi người trong đơn vị đã chọn, dùng lựa chọn <b>Dữ liệu của tất cả người dùng</b>.</span></div>`);
+        }
+        parts.push('<span class="nd-muted" style="font-size:12px">Bản ghi khớp dòng khi thuộc một đối tượng đã chọn và thoả Đơn vị của đối tượng đó, Người dùng (điều kiện AND); các dòng kết hợp theo điều kiện OR.</span>');
+      } else {
+        const rec = st.rec || (st.rec = { obj: null, ids: [] });
+        parts.push(fld('Đối tượng quản lý', vSelect({ id: 'nd-ds-robj', options: OBJS[st.mod].map((o) => ({ value: o[0], label: o[1] })), value: rec.obj, placeholder: 'Chọn đối tượng',
+          onChange: (v) => { if (v !== rec.obj) { rec.obj = v; rec.ids = []; } draw(); } }), true));
+        if (rec.obj) {
+          const kw = norm(ui.rkw.trim()); const list = (RECS[rec.obj] || []).filter((r) => !kw || norm(r.join(' ')).includes(kw));
+          parts.push(`<div class="nd-dsu"><label class="vsearch h36" style="width:100%">${icon('search')}<input data-rkw placeholder="Tìm theo mã, tên bản ghi" value="${esc(ui.rkw)}"></label>
+            <div class="nd-pick"><div class="nd-pick-h"><span>Bản ghi</span><b>Đã chọn ${rec.ids.length}</b></div>
+            ${list.map(([c, n]) => `<label><input type="checkbox" class="nd-cb" data-r="${esc(c)}" ${rec.ids.includes(c) ? 'checked' : ''}><span class="f"><b>${esc(c)}</b><div class="nd-muted">${esc(n)}</div></span></label>`).join('') || '<p class="nd-muted" style="padding:12px;margin:0">Không có bản ghi phù hợp.</p>'}</div></div>`);
+        }
+      }
+      if (st.mod) {
+        const rs = userRoles(d, st.mod);
+        parts.push(rs.length ? `<div class="nd-note">${icon('info')}<span>Phạm vi chỉ quyết định ${nm} thấy bản ghi nào. Trên bản ghi thấy được, ${nm} làm được thao tác theo vai trò trong nhóm quyền của phân hệ ${esc(modName(st.mod))}: <b>${roleActs(rs).map(esc).join(', ')}</b>.</span></div>`
+          : `<div class="nd-note warn">${icon('info')}<span>${nm} chưa có vai trò ở phân hệ ${esc(modName(st.mod))}: dòng phạm vi lưu được nhưng ở trạng thái Không hiệu lực cho tới khi được gán nhóm quyền có vai trò của phân hệ này.</span></div>`);
+      }
+      box.innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">${parts.join('')}</div>`;
+      if (focus) { const i = box.querySelector(focus); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+    };
+    box.addEventListener('input', (e) => {
+      if (e.target.matches('[data-ukw]')) { ui.ukw = e.target.value; draw('[data-ukw]'); }
+      if (e.target.matches('[data-rkw]')) { ui.rkw = e.target.value; draw('[data-rkw]'); }
+    });
+    box.addEventListener('change', (e) => {
+      const t = e.target;
+      if (t.matches('[data-kind]')) { st.kind = t.value; st.objs = {}; st.who = null; st.users = []; st.rec = null; }
+      else if (t.matches('[data-obj]')) { if (t.checked) st.objs[t.dataset.obj] = { units: [], sub: true }; else delete st.objs[t.dataset.obj]; }
+      else if (t.matches('[data-sub]')) st.objs[t.dataset.sub].sub = t.checked;
+      else if (t.matches('[data-u]')) { const id = +t.dataset.u; st.users = t.checked ? st.users.concat(id) : st.users.filter((x) => x !== id); }
+      else if (t.matches('[data-r]')) { const c = t.dataset.r; st.rec.ids = t.checked ? st.rec.ids.concat(c) : st.rec.ids.filter((x) => x !== c); }
+      else return;
+      draw();
+    });
+    m.el.querySelector('[data-nd-ds-ok]').onclick = () => {
+      const miss = !st.mod ? 'Phân hệ'
+        : st.kind === 'SCOPE' ? (!Object.keys(st.objs).length ? 'Đối tượng quản lý' : Object.keys(st.objs).find((k) => !st.objs[k].units.length) ? obj(st.mod, Object.keys(st.objs).find((k) => !st.objs[k].units.length))[3] + ' của ' + obj(st.mod, Object.keys(st.objs).find((k) => !st.objs[k].units.length))[1]
+          : !st.who ? 'Người dùng' : st.who === 'PICK' && !st.users.length ? 'ít nhất 1 người dùng được chọn' : null)
+          : !st.rec || !st.rec.obj ? 'Đối tượng quản lý' : !st.rec.ids.length ? 'ít nhất 1 bản ghi' : null;
+      if (miss) { toast('Vui lòng chọn ' + miss, 'warn'); return; }
+      if (st.kind === 'SCOPE') st.rec = null; else { st.objs = {}; st.who = null; st.users = []; }
+      if (!d.scopes) d.scopes = [];
+      if (isNew) d.scopes.push(st); else d.scopes[idx] = st;
+      m.close(); toast(`${isNew ? 'Đã thêm' : 'Đã cập nhật'} phạm vi dữ liệu. Bấm Lưu để áp dụng.`, 'info'); rerender();
+    };
+    draw();
   }
 
   /* ================= SCR-ND-04/05 Quản lý vai trò: danh sách + Thêm mới / Chỉnh sửa / Xem ================= */
@@ -827,6 +990,9 @@
     if (t.closest('[data-nd-full]') && S.form) { const d = S.form.d; d.full = !d.full; rerender(); return; }
     if ((b = t.closest('[data-nd-mod]')) && S.form && !b.disabled) { const d = S.form.d; const mid = b.dataset.ndMod; if (d.mods[mid] !== undefined) delete d.mods[mid]; else d.mods[mid] = []; rerender(); return; }
     if (t.closest('[data-nd-addmem]') && S.form) { memberDialog(); return; }
+    if (t.closest('[data-nd-dsadd]') && S.form) { scopeDialog(null); return; }
+    if ((b = t.closest('[data-nd-dsedit]')) && S.form) { scopeDialog(+b.dataset.ndDsedit); return; }
+    if ((b = t.closest('[data-nd-dsdel]')) && S.form) { const i = +b.dataset.ndDsdel; const x = S.form.d.scopes[i]; confirmDel('phạm vi dữ liệu', `${modName(x.mod)} · dòng ${i + 1}`, () => S.form.d.scopes.splice(i, 1)); return; }
     if ((b = t.closest('[data-nd-mrm]')) && S.form) { const uid = +b.dataset.ndMrm; S.form.d.members = S.form.d.members.filter((x) => x !== uid); rerender(); return; }
     /* Lưu các form */
     if (t.closest('[data-nd-usave]') && S.form) {
