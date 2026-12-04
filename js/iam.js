@@ -353,6 +353,15 @@
 .nd-dsm .nd-obj-u{margin-left:26px}
 .nd-mx th.c{white-space:nowrap;min-width:96px;font-size:13px}
 .nd-mx td.c{text-align:center}
+.nd-fc{background:#fff;border:1px solid #E2E2E5;border-radius:8px;overflow:hidden}
+.nd-fc-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.nd-fc-h b{font-size:14px;font-weight:700;line-height:20px}
+.nd-fc-h b small{font-size:13px;font-weight:400;color:#76777A;margin-left:8px}
+.nd-fc-b{background:#F3F4F6;padding:6px 16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:24px}
+@media (max-width:1100px){.nd-fc-b{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.nd-fc-b{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nd-fc-b label{display:flex;align-items:center;gap:10px;min-height:36px;font-size:14px;line-height:20px;cursor:pointer}
+.nd-fc-b label:has(:disabled){cursor:default}
 .nd-new{font-size:11px;font-weight:600;border-radius:6px;padding:0 6px;background:#FFF0F3;color:#C40026;margin-left:6px;vertical-align:middle}
 @media (max-width:1100px){.nd-split{grid-template-columns:minmax(0,1fr)}.nd-tree{max-height:320px}.nd-g4{grid-template-columns:repeat(2,minmax(0,1fr))}.nd-g3{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:700px){.nd-g4{grid-template-columns:minmax(0,1fr)}.nd-uhead{grid-template-columns:minmax(0,1fr)}.nd-pt-r,.nd-fx{grid-template-columns:minmax(0,1fr)}.nd-pt-r>div:first-child,.nd-fx>div:first-child{border-right:0}}`;
@@ -752,7 +761,7 @@
     }
     const d = S.form.d;
     const info = { scr: 'SCR-ND-05', name: 'Thêm mới / Chỉnh sửa / Chi tiết vai trò',
-      notes: ['Như dev: Mã vai trò, Tên vai trò, Phân hệ; chọn Phân hệ thì hiện bảng quyền Chức năng × Thao tác để tích chọn. Thao tác chuẩn: Xem danh sách, Xem chi tiết, Thêm mới, Chỉnh sửa, Xóa, Phê duyệt, Lập đề xuất, Kích hoạt, Hủy kích hoạt, Xuất file, Nhập file; ô "–" là thao tác không áp dụng cho chức năng đó.', 'Công tắc <b>Toàn quyền</b> (giống form nhóm quyền): bật là chọn mọi thao tác áp dụng được của phân hệ, tắt là bỏ hết; tự bật khi đã tích đủ.', 'Mã vai trò và Phân hệ không sửa được sau khi tạo. Bấm Mã ở danh sách mở chế độ xem, có nút Chỉnh sửa.'],
+      notes: ['Như dev: Mã vai trò, Tên vai trò, Phân hệ; chọn Phân hệ thì hiện mỗi chức năng của phân hệ thành một thẻ, trong thẻ là các thao tác áp dụng được cho chức năng đó để tích chọn. Thao tác chuẩn: Xem danh sách, Xem chi tiết, Thêm mới, Chỉnh sửa, Xóa, Phê duyệt, Lập đề xuất, Kích hoạt, Hủy kích hoạt, Xuất file, Nhập file; thẻ chỉ hiện thao tác áp dụng cho chức năng đó (theo cấu hình chức năng của phân hệ).', 'Công tắc <b>Toàn quyền</b> ở đầu khối: chọn / bỏ mọi thao tác của cả phân hệ. Công tắc <b>Toàn quyền</b> ở mỗi thẻ: chọn / bỏ mọi thao tác của chức năng đó. Công tắc tự bật khi đã tích đủ.', 'Mã vai trò và Phân hệ không sửa được sau khi tạo. Bấm Mã ở danh sách mở chế độ xem, có nút Chỉnh sửa.'],
       src: 'repo-web-iam /permission-management/roles/create' };
     const feats = d.mod ? FEATURES[d.mod] : null;
     const allKeys = feats ? feats.flatMap(([f, acts]) => acts.map((a) => f + ':' + a)) : [];
@@ -765,9 +774,9 @@
           ${fld('Phân hệ', vSelect({ id: 'nd-r-fmod', options: MODULES.map((m) => ({ value: m.id, label: m.name })), value: d.mod, placeholder: 'Chọn phân hệ', disabled: !isNew, onChange: (v) => { d.mod = v; d.perms = []; rerender(); } }), true)}</div>
         <div class="nd-perm"><div class="nd-perm-h"><div class="t"><b>Phân quyền người dùng</b><span class="s">Phân chia quyền hạn truy cập theo từng phân hệ</span></div>
           ${feats ? (() => { const on = allKeys.every((k) => d.perms.includes(k)); return `<div class="nd-tog"><button type="button" class="vswitch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-nd-rfull ${view ? 'disabled' : ''}><span></span></button>Toàn quyền</div>`; })() : ''}</div>
-          ${feats ? `<div class="vtable-vp"><table class="vtable nd-mx"><thead><tr><th style="min-width:200px">Chức năng</th>${ACTS.map((a) => `<th class="c">${esc(a)}</th>`).join('')}</tr></thead><tbody>
-            ${feats.map(([f, acts]) => `<tr><td>${esc(f)}</td>${ACTS.map((a) => { const k = f + ':' + a; return acts.includes(a) ? `<td class="c"><input type="checkbox" class="nd-cb" data-nd-perm="${esc(k)}" ${d.perms.includes(k) ? 'checked' : ''} ${view ? 'disabled' : ''} aria-label="${esc(f + ' - ' + a)}"></td>` : '<td class="c"><span class="dash">–</span></td>'; }).join('')}</tr>`).join('')}
-            </tbody></table></div>`
+          ${feats ? feats.map(([f, acts]) => { const ks = acts.map((x) => f + ':' + x); const n = ks.filter((k) => d.perms.includes(k)).length; const on = n === ks.length;
+            return `<div class="nd-fc" data-nd-fc="${esc(f)}"><div class="nd-fc-h"><b>${esc(f)}<small>${n}/${ks.length}</small></b><div class="nd-tog"><button type="button" class="vswitch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="Toàn quyền ${esc(f)}" data-nd-ffull="${esc(f)}" ${view ? 'disabled' : ''}><span></span></button>Toàn quyền</div></div>
+              <div class="nd-fc-b">${ACTS.filter((x) => acts.includes(x)).map((x) => { const k = f + ':' + x; return `<label><input type="checkbox" class="nd-cb" data-nd-perm="${esc(k)}" ${d.perms.includes(k) ? 'checked' : ''} ${view ? 'disabled' : ''}>${esc(x)}</label>`; }).join('')}</div></div>`; }).join('')
     : '<span class="nd-muted" style="font-size:14px">Bạn cần chọn phân hệ để hiển thị danh sách phân quyền.</span>'}</div>
       </div></div>`;
   }
@@ -1005,6 +1014,10 @@
       confirmDel('nhóm quyền', g.name, () => { GROUPS.splice(GROUPS.indexOf(g), 1); USERS.forEach((u) => { u.groups = u.groups.filter((x) => x !== g.id); }); TITLES.forEach((x) => { x.groups = x.groups.filter((y) => y !== g.id); }); });
       return;
     }
+    if ((b = t.closest('[data-nd-ffull]')) && S.form && !b.disabled) {
+      const d = S.form.d; const f = b.dataset.ndFfull; const acts = (FEATURES[d.mod].find((x) => x[0] === f) || [0, []])[1]; const keys = acts.map((a) => f + ':' + a); const on = !b.classList.contains('on');
+      d.perms = on ? [...new Set(d.perms.concat(keys))] : d.perms.filter((x) => !keys.includes(x)); rerender(); return;
+    }
     if ((b = t.closest('[data-nd-rfull]')) && S.form && !b.disabled) {
       const d = S.form.d; const keys = FEATURES[d.mod].flatMap(([f, acts]) => acts.map((a) => f + ':' + a)); const on = !b.classList.contains('on');
       d.perms = on ? [...new Set(d.perms.concat(keys))] : d.perms.filter((x) => !keys.includes(x)); rerender(); return;
@@ -1057,6 +1070,7 @@
     if (t.matches('[data-nd-selall]')) { const all = userFiltered(); const from = (S.u.page - 1) * S.u.size; all.slice(from, from + S.u.size).forEach((u) => (t.checked ? S.u.sel.add(u.id) : S.u.sel.delete(u.id))); rerender(); return; }
     if (t.matches('[data-nd-perm]') && S.form) {
       const d = S.form.d; const k = t.dataset.ndPerm; if (t.checked) d.perms.push(k); else d.perms = d.perms.filter((x) => x !== k);
+      const card = t.closest('[data-nd-fc]'); if (card) { const cbs = [...card.querySelectorAll('[data-nd-perm]')]; const n = cbs.filter((x) => x.checked).length; const sw = card.querySelector('[data-nd-ffull]'); sw.classList.toggle('on', n === cbs.length); sw.setAttribute('aria-checked', n === cbs.length); card.querySelector('.nd-fc-h small').textContent = n + '/' + cbs.length; }
       const fb = document.querySelector('[data-nd-rfull]'); if (fb) { const on = [...document.querySelectorAll('[data-nd-perm]')].every((x) => x.checked); fb.classList.toggle('on', on); fb.setAttribute('aria-checked', on); }
       return;
     }
