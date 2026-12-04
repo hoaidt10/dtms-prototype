@@ -44,7 +44,7 @@
   /* Chức năng của từng phân hệ và các thao tác áp dụng được (ô không áp dụng hiện "–"). */
   const FEATURES = {
     LOG: [['Nhật ký hệ thống', [...XEM, 'Xuất file']]],
-    IAM: [['Người dùng', [...CRUD, 'Kích hoạt', 'Hủy kích hoạt', 'Xuất file', 'Nhập file']], ['Vai trò', CRUD], ['Nhóm quyền', CRUD], ['Đơn vị', CRUD]],
+    IAM: [['Quản lý người dùng SSO', [...XEM, 'Chỉnh sửa']], ['Quản lý người dùng hệ thống', CRUD], ['Quản lý vai trò', CRUD], ['Quản lý nhóm quyền', CRUD], ['Quản lý đơn vị', CRUD]],
     CAT: [['Danh mục', [...CRUD, 'Kích hoạt', 'Hủy kích hoạt', 'Xuất file', 'Nhập file']], ['Biểu mẫu e-form', [...CRUD, 'Kích hoạt', 'Hủy kích hoạt']]],
     BPM: [['Quy trình', [...CRUD, 'Kích hoạt', 'Hủy kích hoạt']], ['Giám sát tiến trình', [...XEM, 'Xuất file']]],
     HR: [['Nhân sự', [...XEM, 'Chỉnh sửa', 'Xuất file', 'Nhập file']], ['Bảng lương', [...XEM, 'Phê duyệt', 'Xuất file', 'Nhập file']]],
@@ -57,7 +57,7 @@
     R('r1', 'LOG_ADMIN', 'Quản trị log', 'LOG', ['Nhật ký hệ thống:Xem', 'Nhật ký hệ thống:Xuất']),
     R('r2', 'LOG_VIEW', 'Xem log', 'LOG', ['Nhật ký hệ thống:Xem']),
     R('r3', 'IAM_ADMIN', 'Quản trị người dùng tập trung', 'IAM'),
-    R('r4', 'IAM_USER', 'Quản lý người dùng', 'IAM', ['Người dùng:Xem', 'Người dùng:Thêm', 'Người dùng:Sửa']),
+    R('r4', 'IAM_USER', 'Quản lý người dùng', 'IAM', ['Quản lý người dùng SSO:Xem', 'Quản lý người dùng hệ thống:Xem', 'Quản lý người dùng hệ thống:Thêm', 'Quản lý người dùng hệ thống:Sửa']),
     R('r5', 'CAT_ADMIN', 'Quản trị danh mục', 'CAT'),
     R('r6', 'CAT_VIEW', 'Xem danh mục', 'CAT', ['Danh mục:Xem']),
     R('r7', 'BPM_ADMIN', 'Quản trị quy trình', 'BPM'),
