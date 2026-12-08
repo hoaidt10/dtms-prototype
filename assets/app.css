@@ -541,6 +541,8 @@ table.vtable { width: 100%; border-spacing: 0; border-collapse: separate; color:
 /* Nút (i) cạnh tiêu đề và popover ghi chú BA (rule A2) — chỉ có ở prototype, ẩn khi ?capture=1. */
 .info-i { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 99px; background: transparent; color: #909094; cursor: pointer; flex-shrink: 0; }
 .info-i:hover { color: #EE0033; background: #FFE9ED; }
+/* 08/12/2026: ẩn nút (i) cạnh tên màn trên toàn prototype theo yêu cầu. Nút vẫn nằm trong DOM để công cụ góp ý (review.js) nhận ra mã màn. */
+.info-i { display: none !important; }
 .info-pop { position: fixed; z-index: 170; width: 440px; max-width: calc(100vw - 32px); max-height: 70vh; overflow: auto; background: #fff; border: 1px solid #E2E2E5; border-radius: 12px; box-shadow: var(--shadow-lg); font-size: 13px; font-weight: 400; color: var(--text); }
 .info-pop .ih { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #F0F1F2; background: var(--q-bg); border-radius: 12px 12px 0 0; color: #5925DC; }
 .info-pop .ib { padding: 8px 14px 12px; }

@@ -391,7 +391,7 @@
     };
     const btns = `<button type="button" class="vbtn secondary" data-sxnt-exp="${esc(p.code)}" title="Xuất Excel danh sách nghiệm thu sản phẩm">${icon('excel')} Xuất Excel</button>` + (canRequest(p) ? `<button type="button" class="vbtn secondary" data-sxnt-new="${esc(p.code)}">${icon('add')} Đề nghị nghiệm thu</button>` : '')
       + (canNtm(p) ? `<button type="button" class="vbtn secondary" data-sxnt-ntm-add="${esc(p.code)}">${icon('add')} Thêm thông tin nghiệm thu</button>` : '');
-    /* Góp ý VHT Khối 2 (03/12): nhập kho theo lô giao hàng / hợp đồng sản xuất, xuất hàng / kế hoạch giao, tiến độ VTLK theo hợp đồng mua sắm — SxKq. */
+    /* Góp ý VHT Khối 2 (03/12): nhập kho theo lô giao hàng / hợp đồng sản xuất, xuất hàng / kế hoạch giao — SxKq. Góp ý 08/12: tab đổi tên Nghiệm thu sản phẩm (OQC); tiến độ VTLK chuyển sang tab Tiến độ và chất lượng. */
     const kq = window.SxKq ? window.SxKq.ntBlocks(p) : '';
     return `<div data-sx-nt>${kq}<section class="vcard pad24" data-sx-nt-main><div class="vcard-h"><h3>Nghiệm thu sản phẩm</h3><div class="row">${btns}</div></div>
       ${window.SxChung.table([['Thao tác', 130, 'c'], ['Nội dung nghiệm thu', 360], ['Cấp nghiệm thu', 200], ['Số lượng / kết quả', 200], ['Ngày', 150], ['Hồ sơ', 260], ['Tình trạng', 170, 'c']], rows, (r) => { const h = cells(r), i = h.lastIndexOf('<td class="c"><div class="acts">'); return h.slice(i) + h.slice(0, i); })}</section></div>`;

@@ -1,10 +1,8 @@
 /* Phân hệ Quản lý sản xuất — Kết quả sản xuất & giao hàng theo dự án (góp ý VHT Khối 2, 03/12/2026).
-   Khối dùng chung cho tab Tiến độ và chất lượng (sx-btp.js) và Nghiệm thu sản phẩm (sx-nghiem-thu.js):
-   - Kết quả sản xuất: sản lượng trong ngày, lũy kế so với tổng dự án; tổng hợp lỗi đo kiểm IPQC / OQC trong ngày và lũy kế dự án.
-   - Tiến độ IQC theo lô hàng về.
-   - Nhập kho thành phẩm về VHT theo lô giao hàng của hợp đồng sản xuất (với đối tác sản xuất / VMC).
-   - Xuất hàng so với kế hoạch giao hàng thành phẩm.
-   - Tiến độ vật tư linh kiện (VTLK) theo hợp đồng mua sắm: đã giao / dự kiến giao / bị chậm.
+   Khối dùng chung cho tab Tiến độ và chất lượng (sx-btp.js) và Nghiệm thu sản phẩm (OQC) (sx-nghiem-thu.js):
+   - Tab Tiến độ và chất lượng: kết quả sản xuất (sản lượng trong ngày, lũy kế so với tổng dự án); tổng hợp lỗi đo kiểm IPQC trong ngày và lũy kế dự án;
+     tiến độ IQC theo lô hàng về; tiến độ vật tư linh kiện (VTLK) theo hợp đồng mua sắm: đã giao / dự kiến giao / bị chậm (góp ý 08/12: chuyển từ tab Nghiệm thu).
+   - Tab Nghiệm thu sản phẩm (OQC): nhập kho thành phẩm về VHT theo lô giao hàng của hợp đồng sản xuất (với đối tác sản xuất / VMC); xuất hàng so với kế hoạch giao hàng thành phẩm.
    Nguồn số liệu sản xuất, đo kiểm, IQC theo khối: Khối 1 = VMMS; Khối 2, 3 = MES của đối tác sản xuất (kết nối MES làm sau — GIẢ LẬP, coi như MES có đủ dữ liệu).
    Nhập / xuất kho: hệ thống Quản lý kho; hợp đồng mua sắm, lịch giao: ĐTMS. Dữ liệu mẫu hư cấu, chỉ xem. */
 (function () {
@@ -87,17 +85,17 @@
   const matName = (c) => (Object.values(D.sxMbom || {}).flat().find((m) => m.code === c) || {}).name || MAT[c] || c;
 
   /* ---------- Khung hiển thị ---------- */
-  const tiles = (l) => `<div class="kq-tiles">${l.map(([t, n, d, c]) => `<div class="kq-tile"><span class="t">${esc(t)}</span><span class="n num ${c || ''}">${n}</span>${d ? `<span class="d">${d}</span>` : ''}</div>`).join('')}</div>`;
+  const tiles = (l) => `<div class="kq-tiles${l.length === 3 ? ' n3' : ''}">${l.map(([t, n, d, c]) => `<div class="kq-tile"><span class="t">${esc(t)}</span><span class="n num ${c || ''}">${n}</span>${d ? `<span class="d">${d}</span>` : ''}</div>`).join('')}</div>`;
   const bar = (v) => `<div class="kq-bar" title="${esc(String(v).replace('.', ','))}%"><i style="width:${Math.min(100, v)}%"></i></div>`;
   const card = (title, cap, body, attr) => `<section class="vcard pad24" ${attr || ''}><div class="vcard-h"><h3>${esc(title)}</h3>${cap ? `<span class="cap">${cap}</span>` : ''}</div>${body}</section>`;
   const empty = (t) => `<p class="faint">${esc(t)}</p>`;
   const CSS = `<style data-kq-css>
-    .kq-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+    .kq-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px} .kq-tiles.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
     .kq-tile{border:1px solid var(--n200,#E4E7EC);border-radius:10px;padding:12px 16px;background:#fff;display:flex;flex-direction:column;gap:2px}
     .kq-tile .t{font-size:13px;color:var(--n500,#667085)} .kq-tile .n{font-size:22px;font-weight:600;line-height:30px} .kq-tile .d{font-size:12px;color:var(--n500,#667085)}
     .kq-bar{height:6px;border-radius:3px;background:var(--n200,#E4E7EC);overflow:hidden;margin-top:6px} .kq-bar i{display:block;height:100%;background:#E5002D}
     .kq-sub{font-weight:600;margin:20px 0 8px} .kq-src{display:inline-block;padding:0 8px;border-radius:12px;font-size:12px;line-height:20px;background:#EEF3FF;color:#2E5BDB;margin-left:8px;font-weight:500}
-    @media (max-width:1150px){.kq-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>`;
+    @media (max-width:1150px){.kq-tiles,.kq-tiles.n3{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>`;
   const srcTag = (p) => `<span class="kq-src">Nguồn: ${esc(srcText(p))}</span>`;
 
   /* ---------- Tab Tiến độ và chất lượng: Kết quả sản xuất + Tổng hợp lỗi + Tiến độ IQC ---------- */
@@ -117,13 +115,14 @@
     const dayTb = window.SxChung.table([['Ngày', 120], ['Kế hoạch ngày', 130, 'r'], ['Sản lượng đạt', 130, 'r'], ['So kế hoạch ngày', 140, 'r'], ['Số lỗi', 100, 'r'], ['Lũy kế đạt', 130, 'r'], ['Lũy kế / tổng dự án', 170, 'r']], rows,
       (r) => `<td class="num">${esc(dmy(r.date))}</td><td class="r num">${r.plan ? num(r.plan) : k.dash}</td><td class="r num${r.ok < r.plan ? ' t-err' : ''}">${num(r.ok)}</td>
         <td class="r num">${r.plan ? pct(r.ok, r.plan, 0) : k.dash}</td><td class="r num${r.ng ? ' t-err' : ''}">${num(r.ng)}</td><td class="r num">${num(r.cum)}</td><td class="r num">${pct(r.cum, p.qty)}</td>`, null, 'kq-day:' + p.code);
-    const errs = d.err.slice().sort((a, b) => b[5] - a[5]), sumDay = errs.reduce((a, x) => a + x[4], 0), sumAll = errs.reduce((a, x) => a + x[5], 0);
-    const foot = `<tfoot><tr><td></td><td colspan="3"><b>Tổng cộng</b></td><td class="r num"><b>${num(sumDay)}</b></td><td class="r num"><b>${num(sumAll)}</b></td><td class="r num"><b>100%</b></td><td class="r num"><b>${pct(sumAll, d.total.ok + d.total.ng, 2)}</b></td></tr></tfoot>`;
-    const errTb = k.table([['Lỗi', 320], ['Loại kiểm', 100, 'c'], ['Công đoạn / trạm đo', 260], ['Trong ngày', 110, 'r'], ['Lũy kế dự án', 120, 'r'], ['Tỷ trọng', 100, 'r'], ['Tỷ lệ lỗi / sản lượng', 160, 'r']], errs,
-      (e) => `<td>${NC(e[1], e[0])}</td><td class="c">${badge(e[2], e[2] === 'OQC' ? 'info' : 'default')}</td><td>${k.clamp(e[3])}</td><td class="r num${e[4] ? ' t-err' : ''}">${num(e[4])}</td>
+    /* Góp ý 08/12: bảng chỉ còn lỗi IPQC (OQC thuộc tab Nghiệm thu sản phẩm (OQC)) — bỏ cột Loại kiểm. */
+    const errs = d.err.filter((e) => e[2] === 'IPQC').sort((a, b) => b[5] - a[5]), sumDay = errs.reduce((a, x) => a + x[4], 0), sumAll = errs.reduce((a, x) => a + x[5], 0);
+    const foot = `<tfoot><tr><td></td><td colspan="2"><b>Tổng cộng</b></td><td class="r num"><b>${num(sumDay)}</b></td><td class="r num"><b>${num(sumAll)}</b></td><td class="r num"><b>100%</b></td><td class="r num"><b>${pct(sumAll, d.total.ok + d.total.ng, 2)}</b></td></tr></tfoot>`;
+    const errTb = k.table([['Lỗi', 360], ['Công đoạn / trạm đo', 280], ['Trong ngày', 110, 'r'], ['Lũy kế dự án', 120, 'r'], ['Tỷ trọng', 100, 'r'], ['Tỷ lệ lỗi / sản lượng', 160, 'r']], errs,
+      (e) => `<td>${NC(e[1], e[0])}</td><td>${k.clamp(e[3])}</td><td class="r num${e[4] ? ' t-err' : ''}">${num(e[4])}</td>
         <td class="r num">${num(e[5])}</td><td class="r num">${pct(e[5], sumAll)}</td><td class="r num">${pct(e[5], d.total.ok + d.total.ng, 2)}</td>`, foot);
     return CSS + card('Kết quả sản xuất', `Ngày ${dmy(today())}${srcTag(p)}`, `${t}<div class="kq-sub">Sản lượng 7 ngày gần nhất</div>${dayTb}`, 'data-kq-prod')
-      + card('Tổng hợp lỗi đo kiểm (IPQC / OQC)', `Trong ngày ${dmy(today())} và lũy kế cả dự án${srcTag(p)}`, errTb, 'data-kq-err');
+      + card('Tổng hợp lỗi đo kiểm (IPQC)', `Trong ngày ${dmy(today())} và lũy kế cả dự án${srcTag(p)}`, errTb, 'data-kq-err');
   }
   const iqcSt = (r) => (r[8] && /Tạm dừng/.test(r[8]) ? ['Tạm dừng', 'error'] : r[5] === 0 ? ['Chờ IQC', 'default'] : r[5] < r[4] ? ['Đang kiểm', 'info'] : r[7] ? ['Đạt có điều kiện', 'warning'] : ['Hoàn thành', 'success']);
   function iqcBlock(p) {
@@ -143,7 +142,7 @@
     return card('Tiến độ IQC', `Kiểm tra vật tư đầu vào theo lô hàng về${srcTag(p)}`, t + tb, 'data-kq-iqc');
   }
 
-  /* ---------- Tab Nghiệm thu sản phẩm: Nhập kho theo lô / hợp đồng SX + Xuất hàng + Tiến độ VTLK ---------- */
+  /* ---------- Tab Nghiệm thu sản phẩm (OQC): Nhập kho theo lô / hợp đồng SX + Xuất hàng ---------- */
   const lotSt = (r) => (r[3] >= r[1] ? ['Đã nhập kho', 'success'] : r[3] > 0 ? ['Nhập một phần', 'info'] : today() > r[2] ? ['Chậm giao', 'error'] : ['Chưa đến hạn', 'default']);
   const shipSt = (r) => (r[4] >= r[3] ? ['Đã xuất đủ', 'success'] : today() > r[2] ? ['Chậm giao', 'error'] : r[4] > 0 ? ['Đang xuất', 'info'] : ['Chưa đến hạn', 'default']);
   const V = { open: {} };
@@ -153,13 +152,10 @@
     const lots = d.lots.flatMap((h) => h.rows.map((r) => ({ h, r, st: lotSt(r) })));
     const stocked = lots.reduce((a, x) => a + x.r[3], 0), shipped = d.ship.reduce((a, r) => a + r[4], 0), shipPlan = d.ship.reduce((a, r) => a + r[3], 0);
     const shipDue = d.ship.filter((r) => r[2] <= today()).reduce((a, r) => a + r[3], 0);
-    const vt = d.vtlk.flatMap((h) => h.rows.map((r) => ({ h, r, late: r[3] && today() > r[4] ? r[3] : 0 })));
-    const lateHd = d.vtlk.filter((h) => vt.some((x) => x.h === h && x.late)).length;
     const t = tiles([
       ['Đã nhập kho về VHT', `${num(stocked)} <small class="faint" style="font-size:13px;font-weight:400">/ ${num(p.qty)}</small>`, `${pct(stocked, p.qty)} tổng dự án${bar(stocked / p.qty * 100)}`],
       ['Lô giao chậm', num(lots.filter((x) => x.st[0] === 'Chậm giao').length), `${num(lots.filter((x) => x.st[0] === 'Đã nhập kho').length)} / ${num(lots.length)} lô đã nhập kho`, lots.some((x) => x.st[0] === 'Chậm giao') ? 't-err' : ''],
       ['Đã xuất hàng', `${num(shipped)} <small class="faint" style="font-size:13px;font-weight:400">/ ${num(shipPlan)}</small>`, `Kế hoạch đến hôm nay ${num(shipDue)}${bar(shipPlan ? shipped / shipPlan * 100 : 0)}`, shipped < shipDue ? 't-err' : ''],
-      ['Hợp đồng mua sắm có VTLK chậm', `${num(lateHd)} <small class="faint" style="font-size:13px;font-weight:400">/ ${num(d.vtlk.length)}</small>`, `${num(vt.filter((x) => x.late).length)} mặt hàng bị chậm`, lateHd ? 't-err' : ''],
     ]);
     /* 1. Nhập kho theo lô giao hàng, gom theo hợp đồng sản xuất. */
     const lotRows = d.lots.map((h) => {
@@ -184,7 +180,23 @@
       (r) => { const st = shipSt(r); return `<td>${esc(r[0])}</td><td>${k.clamp(r[1])}</td><td class="num">${esc(dmy(r[2]))}</td><td class="r num">${num(r[3])}</td><td class="r num">${num(r[4])}</td>
         <td class="r num${st[0] === 'Chậm giao' ? ' t-err' : ''}">${num(r[3] - r[4])}</td><td>${r[5] ? esc(r[5]) : k.dash}</td><td class="num">${r[6] ? esc(dmy(r[6])) : k.dash}</td><td class="c">${badge(...st)}</td>`; },
       `<tfoot><tr><td></td><td colspan="3"><b>Tổng cộng</b></td><td class="r num"><b>${num(shipPlan)}</b></td><td class="r num"><b>${num(shipped)}</b></td><td class="r num"><b>${num(shipPlan - shipped)}</b></td><td colspan="3"></td></tr></tfoot>`, 'kq-ship:' + p.code);
-    /* 3. Tiến độ VTLK theo hợp đồng mua sắm. */
+    return CSS + `<section class="vcard pad24" data-kq-nt><div class="vcard-h"><h3>Tổng hợp nhập kho, xuất hàng</h3><span class="cap">Ngày ${dmy(today())}</span></div>${t}</section>`
+      + card('Kết quả nhập kho về VHT theo lô giao hàng', 'Theo từng hợp đồng sản xuất với đối tác sản xuất / VMC · Nguồn: Quản lý kho (phiếu nhập kho)', lotTb, 'data-kq-lot')
+      + card('Xuất hàng / kế hoạch giao hàng thành phẩm', 'Nguồn: Quản lý kho (phiếu xuất kho)', shipTb, 'data-kq-ship');
+  }
+
+  /* ---------- Tab Tiến độ và chất lượng: Tiến độ VTLK theo hợp đồng mua sắm (góp ý 08/12: chuyển từ tab Nghiệm thu sản phẩm) ---------- */
+  function vtlkBlock(p) {
+    const k = K(), d = dataOf(p);
+    const cap = 'Theo từng hợp đồng mua sắm của dự án · Nguồn: ĐTMS (lịch giao), Quản lý kho (hàng về)';
+    if (!d || !d.vtlk.length) return card('Tiến độ vật tư linh kiện (VTLK)', cap, empty('Chưa có hợp đồng mua sắm vật tư linh kiện của dự án.'), 'data-kq-vtlk');
+    const vt = d.vtlk.flatMap((h) => h.rows.map((r) => ({ h, r, late: r[3] && today() > r[4] ? r[3] : 0 })));
+    const lateHd = d.vtlk.filter((h) => vt.some((x) => x.h === h && x.late)).length;
+    const t = tiles([
+      ['Hợp đồng mua sắm', num(d.vtlk.length), `${num(vt.length)} mặt hàng vật tư linh kiện`],
+      ['Mặt hàng đã giao đủ', `${num(vt.filter((x) => x.r[2] >= x.r[1]).length)} <small class="faint" style="font-size:13px;font-weight:400">/ ${num(vt.length)}</small>`, `${num(vt.filter((x) => x.r[2] < x.r[1] && !x.late).length)} mặt hàng đang giao`],
+      ['Hợp đồng có VTLK chậm', `${num(lateHd)} <small class="faint" style="font-size:13px;font-weight:400">/ ${num(d.vtlk.length)}</small>`, `${num(vt.filter((x) => x.late).length)} mặt hàng bị chậm`, lateHd ? 't-err' : ''],
+    ]);
     const vtRows = d.vtlk.map((h) => {
       const rs = vt.filter((x) => x.h === h);
       return { key: h.hd, h, n: rs.length, full: rs.filter((x) => x.r[2] >= x.r[1]).length, exp: rs.filter((x) => x.r[3] && !x.late).length, late: rs.filter((x) => x.late).length,
@@ -204,11 +216,8 @@
         { h: 'Số ngày chậm', w: 100, align: 'r', cell: (x) => (!x.children && x.late ? `<span class="num t-err">${lateDays(x.r[4])}</span>` : k.dash) },
         { h: 'Trạng thái', w: 140, align: 'c', cell: (x) => (x.children ? (x.late ? badge('Có vật tư chậm', 'error') : x.full === x.n ? badge('Đã giao đủ', 'success') : badge('Đang giao', 'info')) : badge(...vtSt(x))) },
       ] });
-    return CSS + `<section class="vcard pad24" data-kq-nt><div class="vcard-h"><h3>Tổng hợp nhập kho, xuất hàng</h3><span class="cap">Ngày ${dmy(today())}</span></div>${t}</section>`
-      + card('Kết quả nhập kho về VHT theo lô giao hàng', 'Theo từng hợp đồng sản xuất với đối tác sản xuất / VMC · Nguồn: Quản lý kho (phiếu nhập kho)', lotTb, 'data-kq-lot')
-      + card('Xuất hàng / kế hoạch giao hàng thành phẩm', 'Nguồn: Quản lý kho (phiếu xuất kho)', shipTb, 'data-kq-ship')
-      + card('Tiến độ vật tư linh kiện (VTLK)', 'Theo từng hợp đồng mua sắm của dự án · Nguồn: ĐTMS (lịch giao), Quản lý kho (hàng về)', vtTb, 'data-kq-vtlk');
+    return card('Tiến độ vật tư linh kiện (VTLK)', cap, t + vtTb, 'data-kq-vtlk');
   }
 
-  window.SxKq = { isMes, srcText, dataOf, prodBlocks, iqcBlock, ntBlocks, matName };
+  window.SxKq = { isMes, srcText, dataOf, prodBlocks, iqcBlock, vtlkBlock, ntBlocks, matName };
 })();

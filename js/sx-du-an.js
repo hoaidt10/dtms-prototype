@@ -507,7 +507,7 @@
       ${head({ title: o.title || 'Xem chi tiết dự án sản xuất', back: o.back || 'sx/du-an', lg: true, info: o.info || info, right })}
       ${o.bar || ''}
       ${alerts}
-      ${k.tabs('sx:' + p.code, [['info', 'Thông tin chung'], ['plan', 'Kế hoạch'], ['kh', 'Phê duyệt kế hoạch'], ['ns', 'Nhân sự'], ['cg', 'Hồ sơ chuyển giao'], ['m4', 'Điều kiện sản xuất'], ['ms', 'Mua sắm & hợp đồng'], ['btp', 'Tiến độ và chất lượng'], ['bt', 'Bất thường & thay đổi'], ['nt', 'Nghiệm thu sản phẩm']].concat(p.khoi === 'K1' ? [['vmms', 'Dữ liệu VMMS']] : [['mes', 'Dữ liệu MES']], [['docs', 'Tài liệu'], ['hist', 'Lịch sử']]),
+      ${k.tabs('sx:' + p.code, [['info', 'Thông tin chung'], ['plan', 'Kế hoạch'], ['kh', 'Phê duyệt kế hoạch'], ['ns', 'Nhân sự'], ['cg', 'Hồ sơ chuyển giao'], ['m4', 'Điều kiện sản xuất'], ['ms', 'Mua sắm & hợp đồng'], ['btp', 'Tiến độ và chất lượng'], ['bt', 'Bất thường & thay đổi'], ['nt', 'Nghiệm thu sản phẩm (OQC)']].concat(p.khoi === 'K1' ? [['vmms', 'Dữ liệu VMMS']] : [['mes', 'Dữ liệu MES']], [['docs', 'Tài liệu'], ['hist', 'Lịch sử']]),
     { info: tInfo, kh: tKh, plan: tPlan, ns: () => window.SxKh.tabStaff(p), cg: () => window.SxCg.projectCg(p), m4: () => window.SxCg.projectM4(p), ms: () => window.SxMs.projectTab(p), btp: () => window.SxBtp.projectTab(p), bt: () => window.SxBt.projectTab(p), nt: () => window.SxNt.projectTab(p), vmms: () => window.SxVmms.projectTab(p), mes: () => window.SxMes.projectTab(p), docs: tDocs, hist: tHist })}</div>`;
   }
   const T = { open: {} };

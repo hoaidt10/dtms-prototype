@@ -136,7 +136,7 @@ test('Mục 4: chi tiết dự án — Tiến độ và chất lượng (Từ VM
   const tabs = await page.locator('[data-ttab]').allInnerTexts();
   expect(tabs).toContain('Tiến độ và chất lượng'); // góp ý 27/11: bỏ chữ (Từ VMMS)
   expect(tabs.join('|')).not.toContain('Từ VMMS');
-  expect(tabs).toContain('Nghiệm thu sản phẩm');
+  expect(tabs).toContain('Nghiệm thu sản phẩm (OQC)'); // góp ý 08/12
   // Tiến độ và chất lượng: một bảng, có Số lỗi / Tỷ lệ đạt / IPQC; không còn Nhật ký sản lượng, Trạm đo, Định mức, nút Cập nhật.
   await page.locator('[data-ttab="btp"]').click();
   const btp = page.locator('[data-sx-btp]');
@@ -146,6 +146,10 @@ test('Mục 4: chi tiết dự án — Tiến độ và chất lượng (Từ VM
   await expect(btp.locator('[data-kq-prod]')).toContainText('MES đối tác');
   await expect(btp.locator('[data-kq-err]')).toContainText('Thiếu thiếc chân chip MT7981');
   await expect(btp.locator('[data-kq-iqc]')).toContainText('IQC-2026-1110');
+  // Góp ý 08/12: bảng lỗi chỉ IPQC; Tiến độ VTLK chuyển từ tab Nghiệm thu sang.
+  await expect(btp.locator('[data-kq-err] h3')).toHaveText('Tổng hợp lỗi đo kiểm (IPQC)');
+  await expect(btp.locator('[data-kq-err]')).not.toContainText('Trầy xước vỏ');
+  await expect(btp.locator('[data-kq-vtlk]')).toContainText('Bị chậm');
   await expect(btp.locator('[data-btp-qual] thead')).toContainText('Tỷ lệ đạt');
   await expect(btp.locator('[data-sxnt-ipqc-new]')).toHaveCount(0); // bỏ Thêm mới
   await expect(btp).not.toContainText('Nhật ký sản lượng');
@@ -160,7 +164,7 @@ test('Mục 4: chi tiết dự án — Tiến độ và chất lượng (Từ VM
   // Góp ý VHT Khối 2 (03/12): nhập kho theo lô / hợp đồng sản xuất, xuất hàng, tiến độ VTLK theo hợp đồng mua sắm.
   await expect(nt.locator('[data-kq-lot]')).toContainText('HĐ-2026-0024');
   await expect(nt.locator('[data-kq-ship]')).toContainText('PXK-2026-0874');
-  await expect(nt.locator('[data-kq-vtlk]')).toContainText('Bị chậm');
+  await expect(nt.locator('[data-kq-vtlk]')).toHaveCount(0); // góp ý 08/12: chuyển sang tab Tiến độ và chất lượng
   await expect(nt).toContainText('Đánh giá chất lượng xuất xưởng (OQC)');
   await expect(nt).toContainText('NT-2026-001');
   await nt.locator('[data-sxnt-oqc-view]').first().click();
