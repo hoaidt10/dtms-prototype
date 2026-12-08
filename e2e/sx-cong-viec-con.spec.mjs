@@ -144,11 +144,25 @@ test('Mục 4: chi tiết dự án — Tiến độ và chất lượng (Từ VM
   // Góp ý VHT Khối 2 (03/12): Kết quả sản xuất, Tổng hợp lỗi IPQC / OQC, Tiến độ IQC — Khối 2 nguồn MES đối tác.
   await expect(btp.locator('[data-kq-prod]')).toContainText('Lũy kế đến hiện tại');
   await expect(btp.locator('[data-kq-prod]')).toContainText('MES đối tác');
-  await expect(btp.locator('[data-kq-err]')).toContainText('Thiếu thiếc chân chip MT7981');
   await expect(btp.locator('[data-kq-iqc]')).toContainText('IQC-2026-1110');
-  // Góp ý 08/12: bảng lỗi chỉ IPQC; Tiến độ VTLK chuyển từ tab Nghiệm thu sang.
-  await expect(btp.locator('[data-kq-err] h3')).toHaveText('Tổng hợp lỗi đo kiểm (IPQC)');
-  await expect(btp.locator('[data-kq-err]')).not.toContainText('Trầy xước vỏ');
+  // Góp ý 08/12: sản lượng ngày gộp vào bảng Tiến độ theo hạng mục, lỗi IPQC theo loại gộp vào bảng Chất lượng theo hạng mục (hạng mục đang sản xuất mở sẵn);
+  // không còn bảng 7 ngày, bảng lỗi riêng; lỗi OQC không nằm ở tab này; Tiến độ VTLK chuyển từ tab Nghiệm thu sang.
+  await expect(btp.locator('[data-kq-err]')).toHaveCount(0);
+  await expect(btp).not.toContainText('Sản lượng 7 ngày gần nhất');
+  const lo5 = btp.locator('[data-btp-prog] tbody tr', { hasText: 'Lô 5' });
+  await expect(lo5).toContainText('12.000');
+  await expect(btp.locator('[data-btp-prog] tbody tr.child', { hasText: '16/11/2026' })).toContainText('1.050');
+  await expect(btp.locator('[data-btp-qual]')).toContainText('Thiếu thiếc chân chip MT7981');
+  await expect(btp.locator('[data-btp-qual]')).not.toContainText('Trầy xước vỏ');
+  // Lọc theo ngày: chỉ còn dòng ngày trong khoảng (Lô 2 đã xong: 01–03/07/2026 = 3 ngày làm việc), dòng tóm tắt đổi sang Trong kỳ.
+  await btp.locator('[data-btp-f$="|prog|from"]').fill('01/07/2026');
+  await btp.locator('[data-btp-f$="|prog|from"]').press('Tab');
+  await btp.locator('[data-btp-f$="|prog|to"]').fill('03/07/2026');
+  await btp.locator('[data-btp-f$="|prog|to"]').press('Tab');
+  await expect(btp.locator('[data-btp-prog] tbody tr.child')).toHaveCount(3);
+  await expect(btp.locator('[data-btp-prog] .btp-sum')).toContainText('Trong kỳ');
+  await btp.locator('[data-btp-fclear$="|prog"]').click();
+  await expect(btp.locator('[data-btp-prog] .btp-sum')).toContainText('Toàn bộ dự án');
   await expect(btp.locator('[data-kq-vtlk]')).toContainText('Bị chậm');
   await expect(btp.locator('[data-btp-qual] thead')).toContainText('Tỷ lệ đạt');
   await expect(btp.locator('[data-sxnt-ipqc-new]')).toHaveCount(0); // bỏ Thêm mới

@@ -1,6 +1,6 @@
 /* Phân hệ Quản lý sản xuất — Kết quả sản xuất & giao hàng theo dự án (góp ý VHT Khối 2, 03/12/2026).
    Khối dùng chung cho tab Tiến độ và chất lượng (sx-btp.js) và Nghiệm thu sản phẩm (OQC) (sx-nghiem-thu.js):
-   - Tab Tiến độ và chất lượng: kết quả sản xuất (sản lượng trong ngày, lũy kế so với tổng dự án); tổng hợp lỗi đo kiểm IPQC trong ngày và lũy kế dự án;
+   - Tab Tiến độ và chất lượng: ô chỉ số kết quả sản xuất (sản lượng, lỗi IPQC trong ngày / lũy kế — chi tiết theo ngày, theo loại lỗi ở 2 bảng theo hạng mục của sx-btp.js);
      tiến độ IQC theo lô hàng về; tiến độ vật tư linh kiện (VTLK) theo hợp đồng mua sắm: đã giao / dự kiến giao / bị chậm (góp ý 08/12: chuyển từ tab Nghiệm thu).
    - Tab Nghiệm thu sản phẩm (OQC): nhập kho thành phẩm về VHT theo lô giao hàng của hợp đồng sản xuất (với đối tác sản xuất / VMC); xuất hàng so với kế hoạch giao hàng thành phẩm.
    Nguồn số liệu sản xuất, đo kiểm, IQC theo khối: Khối 1 = VMMS; Khối 2, 3 = MES của đối tác sản xuất (kết nối MES làm sau — GIẢ LẬP, coi như MES có đủ dữ liệu).
@@ -99,30 +99,19 @@
   const srcTag = (p) => `<span class="kq-src">Nguồn: ${esc(srcText(p))}</span>`;
 
   /* ---------- Tab Tiến độ và chất lượng: Kết quả sản xuất + Tổng hợp lỗi + Tiến độ IQC ---------- */
+  /* Góp ý 08/12: khối Kết quả sản xuất chỉ còn ô chỉ số của cả dự án. Sản lượng theo ngày và lỗi IPQC theo loại xem trong 2 bảng theo hạng mục (sx-btp.js),
+     lọc được theo khoảng ngày; tổng các hạng mục khớp các ô dưới đây. Lỗi = lỗi đo kiểm IPQC trong sản xuất (OQC ở tab Nghiệm thu sản phẩm (OQC)). */
   function prodBlocks(p) {
-    const k = K(), d = dataOf(p);
+    const d = dataOf(p);
     if (!d) return CSS + card('Kết quả sản xuất', srcTag(p), empty('Chưa có số liệu sản xuất: số liệu đồng bộ khi dự án bắt đầu sản xuất.'), 'data-kq-prod');
-    const day = d.day.slice(), last = day[day.length - 1], winOk = day.reduce((a, x) => a + x[2], 0);
-    let cum = d.total.ok - winOk;
-    const rows = day.map((x) => { cum += x[2]; return { date: x[0], plan: x[1], ok: x[2], ng: x[3], cum }; }).reverse();
-    const cumPct = d.total.ok / p.qty * 100;
+    const last = d.day[d.day.length - 1], cumPct = d.total.ok / p.qty * 100;
     const t = tiles([
       ['Sản lượng hôm nay (đạt)', `${num(last[2])} <small class="faint" style="font-size:13px;font-weight:400">/ kế hoạch ${num(last[1])}</small>`, `Ngày ${dmy(last[0])} · ${pct(last[2], last[1], 0)} kế hoạch ngày`, last[2] < last[1] ? 't-err' : ''],
       ['Lũy kế đến hiện tại', `${num(d.total.ok)} <small class="faint" style="font-size:13px;font-weight:400">/ ${num(p.qty)} ${esc(p.unitName)}</small>`, `${pct(d.total.ok, p.qty)} tổng dự án${bar(cumPct)}`],
-      ['Lỗi phát sinh trong ngày', num(last[3]), `Tỷ lệ lỗi ${pct(last[3], last[2] + last[3])}`, last[3] ? 't-err' : ''],
-      ['Lỗi lũy kế cả dự án', num(d.total.ng), `Tỷ lệ lỗi ${pct(d.total.ng, d.total.ok + d.total.ng)}`, d.total.ng ? 't-err' : ''],
+      ['Lỗi IPQC trong ngày', num(last[3]), `Tỷ lệ lỗi ${pct(last[3], last[2] + last[3])}`, last[3] ? 't-err' : ''],
+      ['Lỗi IPQC lũy kế cả dự án', num(d.total.ng), `Tỷ lệ lỗi ${pct(d.total.ng, d.total.ok + d.total.ng)}`, d.total.ng ? 't-err' : ''],
     ]);
-    const dayTb = window.SxChung.table([['Ngày', 120], ['Kế hoạch ngày', 130, 'r'], ['Sản lượng đạt', 130, 'r'], ['So kế hoạch ngày', 140, 'r'], ['Số lỗi', 100, 'r'], ['Lũy kế đạt', 130, 'r'], ['Lũy kế / tổng dự án', 170, 'r']], rows,
-      (r) => `<td class="num">${esc(dmy(r.date))}</td><td class="r num">${r.plan ? num(r.plan) : k.dash}</td><td class="r num${r.ok < r.plan ? ' t-err' : ''}">${num(r.ok)}</td>
-        <td class="r num">${r.plan ? pct(r.ok, r.plan, 0) : k.dash}</td><td class="r num${r.ng ? ' t-err' : ''}">${num(r.ng)}</td><td class="r num">${num(r.cum)}</td><td class="r num">${pct(r.cum, p.qty)}</td>`, null, 'kq-day:' + p.code);
-    /* Góp ý 08/12: bảng chỉ còn lỗi IPQC (OQC thuộc tab Nghiệm thu sản phẩm (OQC)) — bỏ cột Loại kiểm. */
-    const errs = d.err.filter((e) => e[2] === 'IPQC').sort((a, b) => b[5] - a[5]), sumDay = errs.reduce((a, x) => a + x[4], 0), sumAll = errs.reduce((a, x) => a + x[5], 0);
-    const foot = `<tfoot><tr><td></td><td colspan="2"><b>Tổng cộng</b></td><td class="r num"><b>${num(sumDay)}</b></td><td class="r num"><b>${num(sumAll)}</b></td><td class="r num"><b>100%</b></td><td class="r num"><b>${pct(sumAll, d.total.ok + d.total.ng, 2)}</b></td></tr></tfoot>`;
-    const errTb = k.table([['Lỗi', 360], ['Công đoạn / trạm đo', 280], ['Trong ngày', 110, 'r'], ['Lũy kế dự án', 120, 'r'], ['Tỷ trọng', 100, 'r'], ['Tỷ lệ lỗi / sản lượng', 160, 'r']], errs,
-      (e) => `<td>${NC(e[1], e[0])}</td><td>${k.clamp(e[3])}</td><td class="r num${e[4] ? ' t-err' : ''}">${num(e[4])}</td>
-        <td class="r num">${num(e[5])}</td><td class="r num">${pct(e[5], sumAll)}</td><td class="r num">${pct(e[5], d.total.ok + d.total.ng, 2)}</td>`, foot);
-    return CSS + card('Kết quả sản xuất', `Ngày ${dmy(today())}${srcTag(p)}`, `${t}<div class="kq-sub">Sản lượng 7 ngày gần nhất</div>${dayTb}`, 'data-kq-prod')
-      + card('Tổng hợp lỗi đo kiểm (IPQC)', `Trong ngày ${dmy(today())} và lũy kế cả dự án${srcTag(p)}`, errTb, 'data-kq-err');
+    return CSS + card('Kết quả sản xuất', `Ngày ${dmy(today())}${srcTag(p)}`, t, 'data-kq-prod');
   }
   const iqcSt = (r) => (r[8] && /Tạm dừng/.test(r[8]) ? ['Tạm dừng', 'error'] : r[5] === 0 ? ['Chờ IQC', 'default'] : r[5] < r[4] ? ['Đang kiểm', 'info'] : r[7] ? ['Đạt có điều kiện', 'warning'] : ['Hoàn thành', 'success']);
   function iqcBlock(p) {

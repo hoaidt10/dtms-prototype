@@ -57,43 +57,182 @@
   /* Ai cập nhật: Giám đốc dự án; Sub PM với bán thành phẩm Khối 1; Nhà máy với dự án giao cho nhà máy mình (lô, mốc). */
   const canUpdate = (p, it) => RUN.includes(p.status) && (isAdmin() || p.pm === pid() || (pid() === 'sxsub' && /^BTP/.test(it.key) && p.khoi === 'K1') || (pid() === 'sxnm' && p.factory === 'NM-HP'));
 
-  /* ---------- Tab Tiến độ và chất lượng (Từ VMMS) — góp ý 26/11 mục 4 ----------
-     Một bảng theo hạng mục: tiến độ (mục tiêu, thực hiện, % so kế hoạch) + chất lượng (số lỗi, tỷ lệ đạt theo trạm đo VMMS / nhật ký; kết quả IPQC).
-     Bỏ Nhật ký sản lượng, Trạm đo, Định mức vật tư (Trạm đo, Định mức chuyển sang tab Dữ liệu VMMS). Số liệu đồng bộ từ VMMS — không có nút Cập nhật / Thêm mới
-     (mục 5: dữ liệu đồng bộ về không thêm mới ở dự án); IPQC vẫn thêm được (kiểm soát chất lượng công đoạn của QA). */
+  /* ---------- Tab Tiến độ và chất lượng — góp ý 26/11 mục 4, 27/11, 08/12 ----------
+     Góp ý 08/12: sản lượng phải gắn với hạng mục → gộp "Sản lượng 7 ngày gần nhất" vào bảng Tiến độ theo hạng mục (mở hạng mục xem sản lượng từng ngày);
+     gộp "Tổng hợp lỗi đo kiểm (IPQC)" vào bảng Chất lượng theo hạng mục (mở hạng mục xem lỗi theo loại). Hai bảng có lọc Từ ngày – Đến ngày, hiện đủ dữ liệu cả dự án.
+     Số liệu đồng bộ từ VMMS (Khối 1) / MES đối tác (Khối 2, 3) — chỉ xem, không có nút Cập nhật / Thêm mới. */
   const KIND = { VHT_TU_SX: 'Theo dõi theo từng bán thành phẩm (đơn vị: bộ)', VMC_TONG_THAU: 'Theo dõi theo mốc tổng của gói tổng thầu (% hoàn thành)', GIA_CONG: 'Theo dõi theo lô gia công' };
   const ipqcOf = (p, key) => (window.SxNt ? window.SxNt.ipqcAll() : []).filter((x) => x.project === p.code && x.item === key).sort((a, b) => (a.at < b.at ? 1 : -1));
-  /* Số lỗi / tỷ lệ đạt: trạm đo VMMS của hạng mục (lũy kế), không có trạm thì cộng nhật ký sản lượng. Mốc % (không có mục tiêu số lượng) không tính. */
-  function quality(p, it) {
-    if (it.target == null) return null;
-    const st = stations(p).find((s) => s.item === it.key);
-    const ok = st ? st.ok : it.r.done, ng = st ? st.ng : logsOf(p.code).filter((x) => x.item === it.key).reduce((a, x) => a + (x.ng || 0), 0);
-    return { ng, rate: ok + ng ? ok / (ok + ng) * 100 : null };
+
+  /* Sản lượng, lỗi theo ngày của từng hạng mục — GIẢ LẬP (P-250), dựng tất định từ dữ liệu mẫu:
+     - Hạng mục đã có nhật ký: số đạt / số lỗi mỗi lần ghi trải đều lên các ngày làm việc (trừ Chủ nhật) từ lần ghi trước đến ngày ghi.
+     - Hạng mục đang sản xuất: 7 ngày gần nhất lấy đúng số liệu ngày của VMMS / MES (SxKq), phần lũy kế trước đó trải đều từ ngày bắt đầu hạng mục —
+       nên tổng các hạng mục khớp ô "Lũy kế đến hiện tại" và "Lỗi IPQC lũy kế" của khối Kết quả sản xuất.
+     - Hạng mục mốc % không có sản lượng đơn vị: dòng con là các lần cập nhật % hoàn thành.
+     - Lỗi mỗi ngày chia theo loại lỗi IPQC của dự án theo tỷ trọng lũy kế (chia phần dư lớn nhất). */
+  const isWork = (t) => new Date(t).getDay() !== 0;
+  const day0 = (t) => ms(iso(t));
+  const workdays = (a, b) => { const l = []; for (let t = day0(a); t <= b; t = day0(t + DAY + 3600000)) if (isWork(t)) l.push(t); return l; };
+  const spread = (n, k) => Array.from({ length: k }, (_, i) => Math.round((i + 1) * n / k) - Math.round(i * n / k));
+  const perDay = (it, qty) => { const w = workdays(it.s, it.e).length; return w ? Math.max(1, Math.round(qty / w)) : 0; };
+  /* Chia lỗi theo loại: lần lượt từng lỗi của hạng mục, chọn loại theo tỷ trọng lũy kế (weighted round-robin) — tỷ trọng mỗi hạng mục sát tỷ trọng dự án. */
+  function splitErrs(rows, types) {
+    const W = types.reduce((a, e) => a + e[5], 0), cw = types.map(() => 0);
+    rows.forEach((r) => {
+      r.errs = {};
+      if (!W) return;
+      for (let n = 0; n < r.ng; n++) {
+        let m = 0;
+        types.forEach((e, i) => { cw[i] += e[5]; if (cw[i] > cw[m]) m = i; });
+        cw[m] -= W; r.errs[types[m][0]] = (r.errs[types[m][0]] || 0) + 1;
+      }
+    });
   }
+  function daily(p) {
+    const list = items(p), d = window.SxKq ? window.SxKq.dataOf(p) : null, logs = logsOf(p.code);
+    const types = d ? d.err.filter((e) => e[2] === 'IPQC') : [];
+    const lg = (key) => logs.filter((x) => x.item === key).sort((a, b) => (a.date < b.date ? -1 : 1));
+    const win = d ? d.day.map(([dt, plan, ok, ng]) => ({ t: ms(dt), plan, ok, ng })) : [];
+    const has = list.filter((it) => lg(it.key).length);
+    const act = win.length ? (has.filter((it) => it.r.pct < 100).pop() || has[has.length - 1] || list.find((it) => it.s <= win[win.length - 1].t && it.e >= win[0].t) || list[list.length - 1]) : null;
+    const out = [];
+    let oOk = 0, oNg = 0;
+    list.forEach((it) => {
+      if (it === act) return;
+      const l = lg(it.key);
+      if (it.target == null) { l.forEach((x) => out.push({ item: it.key, t: ms(x.date), pct: x.qty, note: x.note, log: true })); return; }
+      /* Lần ghi đầu: trải từ ngày bắt đầu kế hoạch, hoặc lùi đúng thời lượng kế hoạch nếu ngày ghi sớm hơn / quá sát ngày bắt đầu. */
+      let from = l.length ? Math.min(it.s, ms(l[0].date) - (it.e - it.s)) : it.s;
+      const pd = perDay(it, it.target);
+      l.forEach((x) => {
+        const end = ms(x.date), days = workdays(Math.min(from, end), end), oks = spread(x.qty, days.length), ngs = spread(x.ng || 0, days.length);
+        days.forEach((t, i) => out.push({ item: it.key, t, plan: t >= day0(it.s) && t <= it.e ? pd : 0, ok: oks[i], ng: ngs[i], note: i === days.length - 1 ? x.note : '' }));
+        from = end + DAY; oOk += x.qty; oNg += x.ng || 0;
+      });
+    });
+    if (act) {
+      const pctItem = act.target == null, unitTarget = pctItem ? p.qty : act.target;
+      const total = pctItem || !act.r.done ? Math.max(0, d.total.ok - oOk) : act.r.done, totalNg = Math.max(0, d.total.ng - oNg);
+      const wOk = win.reduce((a, w) => a + w.ok, 0), wNg = win.reduce((a, w) => a + w.ng, 0);
+      const pre = workdays(act.s, win[0].t - DAY), pOk = spread(Math.max(0, total - wOk), pre.length), pNg = spread(Math.max(0, totalNg - wNg), pre.length), pd = perDay(act, unitTarget);
+      pre.forEach((t, i) => out.push({ item: act.key, t, plan: t >= day0(act.s) && t <= act.e ? pd : 0, ok: pOk[i], ng: pNg[i], note: '' }));
+      win.forEach((w) => out.push({ item: act.key, t: w.t, plan: w.plan, ok: w.ok, ng: w.ng, note: '' }));
+      /* Mốc %: ghi chú và % hoàn thành của lần cập nhật gắn vào ngày tương ứng. */
+      lg(act.key).forEach((x) => {
+        const r = out.find((o) => o.item === act.key && o.t === ms(x.date));
+        if (r) { if (pctItem) r.pct = x.qty; r.note = x.note; } else if (pctItem) out.push({ item: act.key, t: ms(x.date), pct: x.qty, note: x.note, log: true });
+      });
+    }
+    const rows = out.filter((r) => r.t <= today()).sort((a, b) => a.t - b.t);
+    list.forEach((it) => splitErrs(rows.filter((r) => r.item === it.key && !r.log), types));
+    return { rows, types, act: act && act.key };
+  }
+
+  /* Lọc Từ ngày – Đến ngày của từng bảng (prog / qual), theo dự án; giá trị DD/MM/YYYY. Mở / thu hạng mục giữ theo dự án. */
+  const F = {}, OPEN = {};
+  const fOf = (code, t) => (F[code + '|' + t] = F[code + '|' + t] || { from: '', to: '' });
+  const rangeOf = (code, t) => { const f = fOf(code, t), a = fromDmy(f.from), b = fromDmy(f.to); return { a: a ? ms(a) : -Infinity, b: b ? ms(b) + DAY - 1 : Infinity, on: !!(a || b), bad: !!(a && b && a > b) }; };
+  const pctTxt = (a, b, dg) => (b ? (a / b * 100).toFixed(dg == null ? 1 : dg).replace('.', ',') + '%' : '-');
+  const openOf = (p, t, keys) => OPEN[p.code + '|' + t] || (OPEN[p.code + '|' + t] = new Set(keys));
+  function filterBar(p, t, summary) {
+    const f = fOf(p.code, t), r = rangeOf(p.code, t), at = (w) => `data-btp-f="${esc(p.code)}|${t}|${w}"`;
+    return `<div class="btp-f">${window.UI.vDateRange({ split: ['Từ ngày', 'Đến ngày'], err: r.bad ? 'Đến ngày phải sau hoặc bằng Từ ngày' : '', from: [at('from'), f.from], to: [at('to'), f.to] })}
+      ${r.on ? `<button type="button" class="vbtn secondary" data-btp-fclear="${esc(p.code)}|${t}">Xoá lọc</button>` : ''}<span class="cap btp-sum">${summary}</span></div>`;
+  }
+  const BTP_CSS = '<style data-btp-css>.btp-f{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}.btp-f .vfield{width:180px;margin:0}'
+    + '.btp-f .btp-sum{margin-left:auto;padding-bottom:8px}.btp-note{font-size:12px}</style>';
+
   function projectTab(p) {
-    /* Góp ý 27/11: bỏ chữ (Từ VMMS), bỏ Thêm mới (Thêm kết quả IPQC); tách 1 bảng Tiến độ và 1 bảng Chất lượng. */
     const k = K(), list = items(p), risk = list.filter((x) => x.st[0] === 'Có nguy cơ chậm');
     const alerts = risk.length ? `<div class="hd-alerts"><div class="hd-alert warning">${icon('info')}<span>${risk.length} hạng mục có nguy cơ chậm: ${esc(risk.map((x) => x.name).join('; '))}</span></div></div>` : '';
     const note = RUN.includes(p.status) ? '' : `<p class="cap">${p.status === 'DONE' ? 'Dự án đã hoàn thành.' : 'Dự án chưa bắt đầu sản xuất: số liệu cập nhật khi dự án chuyển Đang sản xuất.'}</p>`;
-    const prog = window.SxChung.table([['Hạng mục', 260], ['Phụ trách', 180], ['Kế hoạch', 130], ['Mục tiêu', 100, 'r'], ['Thực hiện', 100, 'r'], ['Hoàn thành', 110, 'r'], ['Kế hoạch đến hôm nay', 130, 'r'], ['Trạng thái', 150, 'c']], list,
-      (it) => `<td>${k.clamp(it.name)}</td><td>${k.clamp(it.who)}</td><td class="num">${esc(dmy(iso(it.s)))} –<br>${esc(dmy(iso(it.e)))}</td>
-        <td class="r num">${it.target == null ? '100%' : num(it.target)}</td><td class="r num">${it.target == null ? it.r.done + '%' : num(it.r.done)}</td><td class="r num">${it.r.pct}%</td><td class="r num">${it.exp}%</td>
-        <td class="c">${badge(...it.st)}</td>`);
-    const qual = window.SxChung.table([['Hạng mục', 260], ['Số đạt', 110, 'r'], ['Số lỗi', 100, 'r'], ['Tỷ lệ đạt', 110, 'r'], ['Kiểm soát chất lượng công đoạn (IPQC)', 260], ['Kết quả IPQC gần nhất', 160, 'c']], list,
-      (it) => {
-        const q = quality(p, it), ip = ipqcOf(p, it.key), last = ip[0];
-        return `<td>${k.clamp(it.name)}</td><td class="r num">${q ? num(it.r.done) : k.dash}</td><td class="r num${q && q.ng ? ' t-err' : ''}">${q ? num(q.ng) : k.dash}</td>
-          <td class="r num">${q && q.rate != null ? q.rate.toFixed(1).replace('.', ',') + '%' : k.dash}</td>
-          <td>${ip.length ? `<a class="link" data-btp-ipqc="${esc(p.code)}|${esc(it.key)}" title="Xem kết quả IPQC của hạng mục">${ip.length} lần kiểm tra</a><div class="faint">Gần nhất ${esc(dmy(last.at))} · ${num(last.ok)}/${num(last.n)} đạt</div>` : k.dash}</td>
-          <td class="c">${last ? (last.kq === 'DAT' ? badge('Đạt', 'success') : badge('Không đạt', 'error')) : k.dash}</td>`;
-      });
-    /* Góp ý VHT Khối 2 (03/12): Kết quả sản xuất (sản lượng ngày, lũy kế / tổng dự án), Tổng hợp lỗi IPQC (trong ngày, lũy kế), Tiến độ IQC — SxKq; nguồn VMMS (Khối 1) / MES đối tác (Khối 2, 3).
-       Góp ý 08/12: bảng lỗi chỉ còn IPQC; Tiến độ IQC đặt ngay sau bảng lỗi; Tiến độ VTLK chuyển từ tab Nghiệm thu sản phẩm sang đây. */
-    const kq = window.SxKq ? window.SxKq.prodBlocks(p) + window.SxKq.iqcBlock(p) + window.SxKq.vtlkBlock(p) : '';
-    return `<div data-sx-btp>${kq}
-      <section class="vcard pad24" data-btp-prog><div class="vcard-h"><h3>Tiến độ theo hạng mục</h3><span class="cap">${esc(KIND[p.model] || '')}</span></div>${alerts}${note}${prog}</section>
-      <section class="vcard pad24" data-btp-qual><div class="vcard-h"><h3>Chất lượng theo hạng mục</h3><span class="cap">Số lỗi, tỷ lệ đạt theo trạm đo; kết quả kiểm soát chất lượng công đoạn</span></div>${qual}</section></div>`;
+    const D9 = daily(p), unit = esc(p.unitName || '');
+    const sum = (l, f) => l.reduce((a, x) => a + (x[f] || 0), 0);
+    const td = (v, cls) => `<span class="num${cls ? ' ' + cls : ''}">${v}</span>`;
+    const toggle = (set) => (key) => { if (set.has(key)) set.delete(key); else set.add(key); rerender(); };
+
+    /* Bảng 1 — Tiến độ sản lượng theo hạng mục: dòng cha = hạng mục, dòng con = sản lượng từng ngày (mới nhất trước). */
+    const R1 = rangeOf(p.code, 'prog');
+    const progRows = list.map((it) => {
+      let cum = 0;
+      const all = D9.rows.filter((r) => r.item === it.key).map((r) => { if (!r.log) cum += r.ok; return Object.assign({}, r, { cum }); });
+      const kids = all.filter((r) => r.t >= R1.a && r.t <= R1.b), u = kids.filter((r) => !r.log);
+      return { key: it.key, it, u: u.length, plan: sum(u, 'plan'), ok: sum(u, 'ok'), ng: sum(u, 'ng'),
+        children: kids.reverse().map((r, i) => Object.assign({ key: `${it.key}.${i}`, kid: 1, it }, r)) };
+    });
+    const open1 = openOf(p, 'prog', D9.act ? [D9.act] : []);
+    const uRows = progRows.filter((x) => x.u), nDays = new Set(D9.rows.filter((r) => !r.log).map((r) => r.t)).size;
+    const sum1 = R1.on ? `Trong kỳ: ${num(sum(uRows, 'ok'))} ${unit} đạt · ${num(sum(uRows, 'ng'))} lỗi` : `Toàn bộ dự án · ${num(nDays)} ngày có số liệu`;
+    const prog = window.UI.vTreeTable({ id: 'btp-prog-' + p.code, expanded: open1, empty: 'Chưa có hạng mục', rows: progRows, onToggle: toggle(open1),
+      columns: [
+        { h: 'Hạng mục / ngày', w: 300, toggler: true, cell: (x) => (x.kid ? `<span class="num">${esc(dmy(iso(x.t)))}</span>${x.note ? `<div class="faint btp-note">${esc(x.note)}</div>` : ''}`
+          : `<b>${esc(x.it.name)}</b><div class="faint">${esc(dmy(iso(x.it.s)))} – ${esc(dmy(iso(x.it.e)))}${x.it.who ? ' · ' + esc(x.it.who) : ''}</div>`) },
+        { h: 'Mục tiêu', w: 100, align: 'r', cell: (x) => (x.kid ? '' : td(x.it.target == null ? '100%' : num(x.it.target))) },
+        { h: 'Kế hoạch ngày', w: 110, align: 'r', cell: (x) => (!x.kid || x.log || !x.plan ? (x.kid ? k.dash : '') : td(num(x.plan))) },
+        { h: 'Sản lượng đạt', w: 120, align: 'r', cell: (x) => (x.log || (!x.kid && !x.u) ? k.dash : td(num(x.ok), x.kid && x.plan && x.ok < x.plan ? 't-err' : '')) },
+        { h: 'So kế hoạch ngày', w: 130, align: 'r', cell: (x) => (!x.kid ? '' : x.log || !x.plan ? k.dash : td(pctTxt(x.ok, x.plan, 0))) },
+        { h: 'Số lỗi', w: 90, align: 'r', cell: (x) => (x.log || (!x.kid && !x.u) ? k.dash : td(num(x.ng), x.ng ? 't-err' : '')) },
+        { h: 'Lũy kế', w: 110, align: 'r', cell: (x) => (x.kid ? td(x.log ? x.pct + '%' : num(x.cum)) : td(x.it.target == null ? x.it.r.done + '%' : num(x.it.r.done))) },
+        { h: 'Hoàn thành', w: 110, align: 'r', cell: (x) => (x.kid ? td(x.log ? x.pct + '%' : pctTxt(x.cum, x.it.target == null ? p.qty : x.it.target)) : td(x.it.r.pct + '%')) },
+        { h: 'Kế hoạch đến hôm nay', w: 130, align: 'r', cell: (x) => (x.kid ? '' : td(x.it.exp + '%')) },
+        { h: 'Trạng thái', w: 150, align: 'c', cell: (x) => (x.kid ? '' : badge(...x.it.st)) },
+      ] });
+
+    /* Bảng 2 — Chất lượng theo hạng mục: dòng cha = hạng mục (đạt, lỗi, tỷ lệ đạt, IPQC), dòng con = lỗi IPQC theo loại trong khoảng ngày. */
+    const R2 = rangeOf(p.code, 'qual');
+    const tOf = (c) => D9.types.find((e) => e[0] === c);
+    const qualRows = list.map((it) => {
+      const u = D9.rows.filter((r) => r.item === it.key && !r.log && r.t >= R2.a && r.t <= R2.b), ok = sum(u, 'ok'), ng = sum(u, 'ng'), by = {};
+      u.forEach((r) => Object.keys(r.errs).forEach((c) => { by[c] = (by[c] || 0) + r.errs[c]; }));
+      const known = Object.values(by).reduce((a, n) => a + n, 0);
+      if (ng > known) by['CHUA-PL'] = ng - known;
+      return { key: it.key, it, has: u.length > 0, ok, ng,
+        children: Object.keys(by).sort((a, b) => by[b] - by[a]).map((c) => ({ key: `${it.key}.${c}`, kid: 1, c, n: by[c], ok, ng })) };
+    });
+    const ngAll = sum(qualRows, 'ng'), okAll = sum(qualRows, 'ok');
+    const open2 = openOf(p, 'qual', D9.act ? [D9.act] : []);
+    const sum2 = `${R2.on ? 'Trong kỳ' : 'Toàn bộ dự án'}: ${num(okAll)} đạt · ${num(ngAll)} lỗi IPQC · tỷ lệ đạt ${pctTxt(okAll, okAll + ngAll)}`;
+    const qual = window.UI.vTreeTable({ id: 'btp-qual-' + p.code, expanded: open2, empty: 'Chưa có hạng mục', rows: qualRows, onToggle: toggle(open2),
+      columns: [
+        { h: 'Hạng mục / loại lỗi', w: 320, toggler: true, cell: (x) => (x.kid ? (tOf(x.c) ? NC(tOf(x.c)[1], x.c) : 'Lỗi chưa phân loại') : `<b>${esc(x.it.name)}</b>`) },
+        { h: 'Công đoạn / trạm đo', w: 220, cell: (x) => (x.kid ? (tOf(x.c) ? k.clamp(tOf(x.c)[3]) : k.dash) : '') },
+        { h: 'Số đạt', w: 100, align: 'r', cell: (x) => (x.kid ? '' : x.has ? td(num(x.ok)) : k.dash) },
+        { h: 'Số lỗi', w: 90, align: 'r', cell: (x) => (x.kid ? td(num(x.n), 't-err') : x.has ? td(num(x.ng), x.ng ? 't-err' : '') : k.dash) },
+        { h: 'Tỷ lệ đạt / tỷ lệ lỗi', w: 140, align: 'r', cell: (x) => (x.kid ? td(pctTxt(x.n, x.ok + x.ng, 2)) : x.has ? td(pctTxt(x.ok, x.ok + x.ng)) : k.dash) },
+        { h: 'Tỷ trọng lỗi', w: 110, align: 'r', cell: (x) => (x.kid ? td(pctTxt(x.n, x.ng)) : x.has && ngAll ? td(pctTxt(x.ng, ngAll)) : k.dash) },
+        { h: 'Kiểm soát chất lượng công đoạn (IPQC)', w: 240, cell: (x) => {
+          if (x.kid) return '';
+          const ip = ipqcOf(p, x.it.key), last = ip[0];
+          return ip.length ? `<a class="link" data-btp-ipqc="${esc(p.code)}|${esc(x.it.key)}" title="Xem kết quả IPQC của hạng mục">${ip.length} lần kiểm tra</a><div class="faint">Gần nhất ${esc(dmy(last.at))} · ${num(last.ok)}/${num(last.n)} đạt</div>` : k.dash;
+        } },
+        { h: 'Kết quả IPQC gần nhất', w: 150, align: 'c', cell: (x) => { if (x.kid) return ''; const last = ipqcOf(p, x.it.key)[0]; return last ? (last.kq === 'DAT' ? badge('Đạt', 'success') : badge('Không đạt', 'error')) : k.dash; } },
+      ] });
+
+    /* Góp ý VHT Khối 2 (03/12) + 08/12: Kết quả sản xuất (ô chỉ số) → 2 bảng theo hạng mục → Tiến độ IQC → Tiến độ VTLK (chuyển từ tab Nghiệm thu sản phẩm). */
+    const S = window.SxKq;
+    return `<div data-sx-btp>${BTP_CSS}${S ? S.prodBlocks(p) : ''}
+      <section class="vcard pad24" data-btp-prog><div class="vcard-h"><h3>Tiến độ sản lượng theo hạng mục</h3><span class="cap">${esc(KIND[p.model] || '')} · mở hạng mục để xem sản lượng từng ngày</span></div>${alerts}${note}${filterBar(p, 'prog', sum1)}${prog}</section>
+      <section class="vcard pad24" data-btp-qual><div class="vcard-h"><h3>Chất lượng theo hạng mục</h3><span class="cap">Số đạt, số lỗi IPQC theo hạng mục · mở hạng mục để xem lỗi theo loại</span></div>${filterBar(p, 'qual', sum2)}${qual}</section>
+      ${S ? S.iqcBlock(p) + S.vtlkBlock(p) : ''}</div>`;
   }
+  document.addEventListener('change', (e) => {
+    const f = e.target.closest && e.target.closest('[data-btp-f]');
+    if (!f) return;
+    const [code, t, w] = f.dataset.btpF.split('|'), v = f.value.trim();
+    if (v && !fromDmy(v)) return;
+    fOf(code, t)[w] = v;
+    /* Có lọc thì mở các hạng mục có số liệu trong khoảng để thấy ngay dòng ngày / loại lỗi. */
+    const p = P().byCode(code);
+    if (p) { const r = rangeOf(code, t), set = openOf(p, t, []); if (r.on && !r.bad) daily(p).rows.filter((x) => x.t >= r.a && x.t <= r.b).forEach((x) => set.add(x.item)); }
+    rerender();
+  });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-btp-fclear]');
+    if (!b) return;
+    const [code, t] = b.dataset.btpFclear.split('|');
+    F[code + '|' + t] = { from: '', to: '' };
+    rerender();
+  });
   /* Kết quả IPQC của một hạng mục (bấm ô IPQC). */
   function ipqcDlg(code, key) {
     const k = K(), p = P().byCode(code), it = items(p).find((x) => x.key === key) || {};
