@@ -518,11 +518,19 @@
 
   /* ---------- SCR-ND-02 Màn Gán / Gỡ vai trò (08/12/2026): chọn Vai trò (gán trực tiếp) và Nhóm vai trò cho các user đã chọn ---------- */
   const roleOptsAll = () => ROLES.map((r) => ({ value: r.id, label: `${r.name} · ${modName(r.mod)}` }));
+  /* 08/12/2026: chọn Phân hệ trước, ô Vai trò chỉ liệt kê vai trò của phân hệ đó; vai trò đã chọn ở phân hệ khác giữ nguyên. */
+  const modOpts = () => MODULES.map((m) => ({ value: m.id, label: m.name }));
+  const roleOptsMod = (mid) => ROLES.filter((r) => r.mod === mid).map((r) => ({ value: r.id, label: r.name }));
+  const inMod = (ids, mid) => ids.filter((id) => (role(id) || {}).mod === mid);
+  const mergeMod = (ids, mid, v) => ids.filter((id) => (role(id) || {}).mod !== mid).concat(v);
+  const roleSel = (id, mid, ids, onMod, onRoles) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px">
+      ${fld('Phân hệ', vSelect({ id: id + '-m', options: modOpts(), value: mid, placeholder: 'Chọn phân hệ', searchable: true, onChange: onMod }))}
+      ${fld('Vai trò', vSelect({ id: id + '-r', multi: true, searchable: true, disabled: !mid, placeholder: mid ? 'Chọn vai trò' : 'Chọn phân hệ trước', value: mid ? inMod(ids, mid) : [], options: mid ? roleOptsMod(mid) : [], onChange: (v) => onRoles(mergeMod(ids, mid, v)) }))}</div>`;
   const directIds = (u) => Object.values(u.direct || {}).flat();
   const setDirect = (u, ids) => { u.direct = {}; ids.forEach((id) => { const r = role(id); if (r) (u.direct[r.mod] = u.direct[r.mod] || []).push(id); }); };
   function assignDialog(mode) {
     const selU = USERS.filter((u) => S.u.sel.has(u.id));
-    const st = { mode, roles: [], groups: [] };
+    const st = { mode, mod: null, roles: [], groups: [] };
     const rm = mode === 'remove';
     const m = vModal({ title: rm ? 'Gỡ vai trò' : 'Gán vai trò', size: 'lg', body: '<div data-nd-dlg></div>',
       actions: `<button type="button" class="vbtn secondary" data-close>Huỷ</button><button type="button" class="vbtn primary" data-nd-dlg-ok disabled>${rm ? 'Gỡ' : 'Lưu'}</button>` });
@@ -535,11 +543,10 @@
       box.innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">
         <div><div class="nd-muted" style="margin-bottom:6px">Áp dụng cho ${selU.length} người dùng · ${split(selU)}</div>
           <div class="nd-chips">${selU.slice(0, 8).map((u) => `<span class="nd-chip g">${esc(u.name)}</span>`).join('')}${selU.length > 8 ? `<span class="nd-muted">+${selU.length - 8}</span>` : ''}</div></div>
-        <div class="nd-g2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-          ${fld('Vai trò', vSelect({ id: 'nd-dlg-r', multi: true, searchable: true, placeholder: 'Chọn vai trò', value: st.roles, options: roleOptsAll(), onChange: (v) => { st.roles = v; draw(); } }))}
-          ${fld('Nhóm vai trò', vSelect({ id: 'nd-dlg-g', multi: true, searchable: true, placeholder: 'Chọn nhóm vai trò', value: st.groups, options: GROUPS.map((g) => ({ value: g.id, label: g.name + (g.st === 'INACTIVE' ? ' (Vô hiệu)' : '') })), onChange: (v) => { st.groups = v; draw(); } }))}
-        </div>
-        <span class="nd-muted" style="font-size:13px">${rm ? 'Chọn vai trò gán trực tiếp và / hoặc nhóm vai trò cần gỡ khỏi các user đã chọn.' : 'Chọn ít nhất một vai trò hoặc một nhóm vai trò. Vai trò gán trực tiếp cho riêng user; nhóm vai trò gói nhiều vai trò của nhiều phân hệ.'}</span>
+        ${roleSel('nd-dlg', st.mod, st.roles, (v) => { st.mod = v; draw(); }, (ids) => { st.roles = ids; draw(); })}
+        ${st.roles.length ? `<div><div class="nd-muted" style="font-size:13px;margin-bottom:6px">Vai trò đã chọn (${st.roles.length})</div><div class="nd-chips">${st.roles.map((id) => { const r = role(id) || {}; return `<span class="nd-chip g">${esc(r.name || id)} · ${esc(modName(r.mod))}</span>`; }).join('')}</div></div>` : ''}
+        ${fld('Nhóm vai trò', vSelect({ id: 'nd-dlg-g', multi: true, searchable: true, placeholder: 'Chọn nhóm vai trò', value: st.groups, options: GROUPS.map((g) => ({ value: g.id, label: g.name + (g.st === 'INACTIVE' ? ' (Vô hiệu)' : '') })), onChange: (v) => { st.groups = v; draw(); } }))}
+        <span class="nd-muted" style="font-size:13px">${rm ? 'Chọn vai trò gán trực tiếp và / hoặc nhóm vai trò cần gỡ khỏi các user đã chọn.' : 'Chọn ít nhất một vai trò hoặc một nhóm vai trò. Vai trò: chọn phân hệ rồi chọn vai trò của phân hệ đó, đổi phân hệ để chọn tiếp (vai trò đã chọn được giữ). Nhóm vai trò gói nhiều vai trò của nhiều phân hệ.'}</span>
         ${rm ? '' : `<div class="nd-tog"><button type="button" class="vswitch ${st.mode === 'replace' ? 'on' : ''}" role="switch" aria-checked="${st.mode === 'replace'}" data-rep><span></span></button>Thay thế toàn bộ vai trò và nhóm vai trò đang có</div>`}
         ${rm ? '' : `<div><b style="font-size:14px">Quyền chức năng được gán</b>
           <div class="vtable-vp" style="margin-top:8px"><table class="vtable"><thead><tr><th class="ord">STT</th><th style="min-width:170px">Phân hệ</th><th style="min-width:200px">Nguồn</th><th style="min-width:180px">Vai trò</th><th style="min-width:220px">Thao tác được phép</th></tr></thead><tbody>
@@ -614,11 +621,11 @@
       ${formHead(tTitle, info, listPath(d.type), `${!isNew && d.type === 'LOCAL' ? '<button type="button" class="vbtn secondary sm" data-nd-pw>Đổi mật khẩu</button>' : ''}${!isNew && !sso ? `<button type="button" class="vbtn secondary sm" data-nd-lock>${d.st === 'ACTIVE' ? 'Khoá tài khoản' : 'Mở khoá'}</button>` : ''}${saveBtns(listPath(d.type), 'data-nd-usave')}`)}
       <div class="nd-form"><h2>${sso ? 'Thông tin người dùng' : 'Thông tin chung'}</h2>${fields}
         <div class="nd-perm" style="background:#fff;padding:16px 0 0;border-top:1px solid #E2E2E5;border-radius:0"><b style="font-size:16px;line-height:24px">Phân quyền theo vai trò</b>
-          <div style="max-width:760px">${fld('Vai trò', vSelect({ id: 'nd-u-roles', multi: true, searchable: true, placeholder: 'Chọn vai trò', value: directIds(d), options: roleOptsAll(), onChange: (v) => { setDirect(d, v); rerender(); } }))}</div>
+          <div style="max-width:960px">${roleSel('nd-u-roles', S.form.rmod || null, directIds(d), (v) => { S.form.rmod = v; rerender(); }, (ids) => { setDirect(d, ids); rerender(); })}</div>
           <span class="nd-muted" style="font-size:13px">Vai trò gán trực tiếp cho riêng người dùng, ngoài vai trò nhận từ nhóm vai trò. Quyền chức năng của người dùng là hợp các vai trò gán trực tiếp và vai trò của các nhóm vai trò đang hoạt động.</span>
-          <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th style="min-width:200px">Phân hệ</th><th style="min-width:220px">Vai trò</th><th style="min-width:260px">Thao tác được phép</th></tr></thead><tbody>
-          ${directIds(d).map((id, i) => { const r = role(id) || {}; return `<tr><td class="ord">${i + 1}</td><td>${esc(modName(r.mod))}</td><td>${esc(r.name || id)}</td>
-            <td><div class="nd-chips">${roleActs([id]).map((a) => `<span class="nd-chip g">${esc(a)}</span>`).join('')}</div></td></tr>`; }).join('') || empty(4)}
+          <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:200px">Phân hệ</th><th style="min-width:220px">Vai trò</th><th style="min-width:260px">Thao tác được phép</th></tr></thead><tbody>
+          ${directIds(d).map((id, i) => { const r = role(id) || {}; return `<tr><td class="ord">${i + 1}</td><td class="c"><div class="nd-acts"><button type="button" class="nd-ic del" data-nd-rrm="${esc(id)}" title="Bỏ vai trò" aria-label="Bỏ vai trò">${SVG.del || '×'}</button></div></td><td>${esc(modName(r.mod))}</td><td>${esc(r.name || id)}</td>
+            <td><div class="nd-chips">${roleActs([id]).map((a) => `<span class="nd-chip g">${esc(a)}</span>`).join('')}</div></td></tr>`; }).join('') || empty(5)}
           </tbody></table></div></div>
         <div class="nd-perm" style="background:#fff;padding:16px 0 0;border-top:1px solid #E2E2E5;border-radius:0"><b style="font-size:16px;line-height:24px">Phân quyền theo nhóm vai trò</b>
           <div style="max-width:760px">${fld('Nhóm vai trò', vSelect({ id: 'nd-u-groups', multi: true, searchable: true, placeholder: 'Chọn nhóm vai trò', value: d.groups, options: GROUPS.map((g) => ({ value: g.id, label: g.name })), onChange: (v) => { d.groups = v; rerender(); } }))}</div>
@@ -1061,6 +1068,7 @@
     if (t.closest('[data-nd-dsadd]') && S.form) { scopeDialog(null); return; }
     if ((b = t.closest('[data-nd-dsedit]')) && S.form) { scopeDialog(+b.dataset.ndDsedit); return; }
     if ((b = t.closest('[data-nd-dsdel]')) && S.form) { const i = +b.dataset.ndDsdel; const x = S.form.d.scopes[i]; confirmDel('phạm vi dữ liệu', `${modName(x.mod)} · dòng ${i + 1}`, () => S.form.d.scopes.splice(i, 1)); return; }
+    if ((b = t.closest('[data-nd-rrm]')) && S.form) { const d = S.form.d; setDirect(d, directIds(d).filter((x) => x !== b.dataset.ndRrm)); rerender(); return; }
     if ((b = t.closest('[data-nd-mrm]')) && S.form) { const uid = +b.dataset.ndMrm; S.form.d.members = S.form.d.members.filter((x) => x !== uid); rerender(); return; }
     /* Lưu các form */
     if (t.closest('[data-nd-usave]') && S.form) {
