@@ -3,7 +3,7 @@
    mã là link đỏ gạch chân, trang form có Huỷ / Lưu góc phải, khối "Phân quyền theo …" = bảng Phân hệ (công tắc) × Vai trò (chọn nhiều) + Toàn quyền.
    Đề xuất 01/12/2026:
    - Gộp menu Người dùng SSO + Người dùng hệ thống thành Quản lý người dùng (2 loại tài khoản: SSO, Người dùng hệ thống).
-   - Thêm Quản lý nhóm quyền: gói vai trò của nhiều phân hệ, gán một lần cho nhiều người dùng (cả SSO và hệ thống).
+   - Thêm Quản lý nhóm vai trò: gói vai trò của nhiều phân hệ, gán một lần cho nhiều người dùng (cả SSO và hệ thống).
    Hiện trạng dev: users chung bảng (userType SSO / INTERNAL / LDAP — INTERNAL + LDAP hiển thị là "Người dùng hệ thống"); vai trò thuộc 1 phân hệ;
    quyền của user lấy theo Chức danh của đơn vị (title-management) khi lưu; 2 cây đơn vị: type=VHT (SSO) và type=INTERNAL.
    Dữ liệu mẫu, tên người hư cấu; thay đổi giữ trong bộ nhớ trang. */
@@ -16,11 +16,11 @@
 
   /* ---------- Điểm chưa chốt ---------- */
   Object.assign(D.openPoints, {
-    'P-IAM-01': { q: 'Giữ cơ chế quyền theo Chức danh song song với Nhóm quyền, hay chuyển hẳn sang Nhóm quyền?', src: 'IAM dev title-management; trao đổi 01/12/2026',
-      def: 'GIẢ LẬP — giữ song song: quyền hiệu lực = Nhóm quyền ∪ Chức danh ∪ Vai trò gán lẻ', scr: 'SCR-ND-03' },
-    'P-IAM-02': { q: 'Thêm thành viên nhóm quyền theo đơn vị / chức danh: thêm một lần hay tự động thêm người nhận chức danh sau này?', src: 'trao đổi 01/12/2026',
+    'P-IAM-01': { q: 'Giữ cơ chế quyền theo Chức danh song song với Nhóm vai trò, hay chuyển hẳn sang Nhóm vai trò?', src: 'IAM dev title-management; trao đổi 01/12/2026',
+      def: 'GIẢ LẬP — giữ song song: quyền hiệu lực = Nhóm vai trò ∪ Chức danh ∪ Vai trò gán lẻ', scr: 'SCR-ND-03' },
+    'P-IAM-02': { q: 'Thêm thành viên nhóm vai trò theo đơn vị / chức danh: thêm một lần hay tự động thêm người nhận chức danh sau này?', src: 'trao đổi 01/12/2026',
       def: 'GIẢ LẬP — thêm một lần, người dùng rà lại trước khi lưu', scr: 'SCR-ND-07' },
-    'P-IAM-03': { q: 'Nhóm quyền bật "Toàn quyền": mỗi phân hệ cần một vai trò quản trị mặc định để nhóm tự nhận khi có phân hệ mới?', src: 'trao đổi 01/12/2026',
+    'P-IAM-03': { q: 'Nhóm vai trò bật "Toàn quyền": mỗi phân hệ cần một vai trò quản trị mặc định để nhóm tự nhận khi có phân hệ mới?', src: 'trao đổi 01/12/2026',
       def: 'GIẢ LẬP — vai trò đầu danh sách của phân hệ là vai trò quản trị mặc định', scr: 'SCR-ND-07' },
     'P-IAM-04': { q: 'Cho người dùng hệ thống là nhân sự VHT chọn đơn vị trên cây VHT (đồng bộ SSO) để khai báo chức danh / quyền một lần cho cả hai loại tài khoản?', src: 'IAM dev units/all-tree type=VHT, type=INTERNAL',
       def: 'Chưa áp dụng — giữ 2 cây như dev', scr: 'SCR-ND-08' },
@@ -44,7 +44,7 @@
   /* Chức năng của từng phân hệ và các thao tác áp dụng được (ô không áp dụng hiện "–"). */
   const FEATURES = {
     LOG: [['Nhật ký hệ thống', [...XEM, 'Xuất file']]],
-    IAM: [['Quản lý người dùng SSO', [...XEM, 'Chỉnh sửa']], ['Quản lý người dùng hệ thống', CRUD], ['Quản lý vai trò', CRUD], ['Quản lý nhóm quyền', CRUD], ['Quản lý đơn vị', CRUD]],
+    IAM: [['Quản lý người dùng SSO', [...XEM, 'Chỉnh sửa']], ['Quản lý người dùng hệ thống', CRUD], ['Quản lý vai trò', CRUD], ['Quản lý nhóm vai trò', CRUD], ['Quản lý đơn vị', CRUD]],
     CAT: [['Danh mục', [...CRUD, 'Kích hoạt', 'Hủy kích hoạt', 'Xuất file', 'Nhập file']], ['Biểu mẫu e-form', [...CRUD, 'Kích hoạt', 'Hủy kích hoạt']]],
     BPM: [['Quy trình', [...CRUD, 'Kích hoạt', 'Hủy kích hoạt']], ['Giám sát tiến trình', [...XEM, 'Xuất file']]],
     HR: [['Nhân sự', [...XEM, 'Chỉnh sửa', 'Xuất file', 'Nhập file']], ['Bảng lương', [...XEM, 'Phê duyệt', 'Xuất file', 'Nhập file']]],
@@ -374,7 +374,7 @@
   const MENU = () => [
     { label: 'Quản lý người dùng', path: 'qlnd/nguoi-dung', icon: 'vai_tro_thuc_hien' },
     { label: 'Quản lý vai trò', path: 'qlnd/vai-tro', icon: 'chuc_danh_khoa_hoc' },
-    { label: 'Quản lý nhóm quyền', path: 'qlnd/nhom-quyen', icon: 'phan_he_iam' },
+    { label: 'Quản lý nhóm vai trò', path: 'qlnd/nhom-quyen', icon: 'phan_he_iam' },
     { label: 'Quản lý đơn vị', path: 'qlnd/don-vi', icon: 'view_flow' },
   ];
 
@@ -417,20 +417,20 @@
   }
 
   /* ================= SCR-ND-01 Quản lý người dùng (gộp SSO + hệ thống, lọc theo cây đơn vị) ================= */
-  /* ---------- Tìm kiếm nâng cao dùng chung (khuôn dev: 3 cột, Làm mới / Tìm kiếm). Khoá: u người dùng, t người dùng theo đơn vị, r vai trò, g nhóm quyền ---------- */
+  /* ---------- Tìm kiếm nâng cao dùng chung (khuôn dev: 3 cột, Làm mới / Tìm kiếm). Khoá: u người dùng, t người dùng theo đơn vị, r vai trò, g nhóm vai trò ---------- */
   const T = (k, l) => ({ k, l, kind: 'txt' });
   const SL = (k, l, opts, multi) => ({ k, l, kind: multi ? 'multi' : 'sel', opts });
   const grpOpts = () => GROUPS.map((g) => ({ value: g.id, label: g.name }));
   const userAdv = (withUnit) => () => [T('code', 'Mã nhân viên'), T('user', 'Tên đăng nhập'), T('name', 'Họ và tên'), T('email', 'Email'), T('phone', 'Số điện thoại'),
     ...(withUnit ? [SL('units', 'Đơn vị', UNITS.map((u) => ({ value: u.id, label: u.parent ? unitPath(u.id) : u.name })), true)] : []),
     SL('field', 'Lĩnh vực', FIELDS), SL('sci', 'Chức danh khoa học', SCI), SL('type', 'Loại tài khoản', TYPE_OPTS),
-    SL('groups', 'Nhóm quyền', grpOpts().concat([{ value: '-', label: 'Chưa có nhóm quyền' }]), true)];
+    SL('groups', 'Nhóm vai trò', grpOpts().concat([{ value: '-', label: 'Chưa có nhóm vai trò' }]), true)];
   const ADV = {
     u: userAdv(true),
     t: userAdv(false),
     r: () => [T('code', 'Mã vai trò'), T('name', 'Tên vai trò'), SL('mod', 'Phân hệ', MODULES.map((m) => ({ value: m.id, label: m.name })), true),
-      SL('groups', 'Thuộc nhóm quyền', grpOpts().concat([{ value: '-', label: 'Chưa thuộc nhóm quyền nào' }]), true)],
-    g: () => [T('code', 'Mã nhóm quyền'), T('name', 'Tên nhóm quyền'), SL('mods', 'Phân hệ', MODULES.map((m) => ({ value: m.id, label: m.name })), true),
+      SL('groups', 'Thuộc nhóm vai trò', grpOpts().concat([{ value: '-', label: 'Chưa thuộc nhóm vai trò nào' }]), true)],
+    g: () => [T('code', 'Mã nhóm vai trò'), T('name', 'Tên nhóm vai trò'), SL('mods', 'Phân hệ', MODULES.map((m) => ({ value: m.id, label: m.name })), true),
       SL('roles', 'Vai trò', ROLES.map((r) => ({ value: r.id, label: r.name + ' (' + modName(r.mod) + ')' })), true)],
   };
   const advBlank = (key) => Object.fromEntries(ADV[key]().map((f) => [f.k, f.kind === 'txt' ? '' : f.kind === 'multi' ? [] : null]));
@@ -463,7 +463,7 @@
       <td>${u.st === 'ACTIVE' ? '<span class="tag green">Hoạt động</span>' : '<span class="tag red">Khoá tài khoản</span>'}</td>`;
   const USER_TH = `<th style="min-width:220px">Họ và tên</th><th style="min-width:120px">Mã nhân viên</th>
             <th style="min-width:130px">Tên đăng nhập</th><th style="min-width:170px">Loại tài khoản</th><th style="min-width:200px">Email</th><th style="min-width:120px">Số điện thoại</th>
-            <th style="min-width:200px">Đơn vị</th><th style="min-width:160px">Chức danh</th><th style="min-width:180px">Chức danh khoa học</th><th style="min-width:170px">Lĩnh vực</th><th style="min-width:180px">Nhóm quyền</th><th style="min-width:140px">Trạng thái</th>`;
+            <th style="min-width:200px">Đơn vị</th><th style="min-width:160px">Chức danh</th><th style="min-width:180px">Chức danh khoa học</th><th style="min-width:170px">Lĩnh vực</th><th style="min-width:180px">Nhóm vai trò</th><th style="min-width:140px">Trạng thái</th>`;
   function userFiltered() {
     const s = S.u; const a = advA('u'); const kw = norm(s.kw.trim());
     const units = s.units.size ? new Set([...s.units].flatMap(desc)) : null;
@@ -478,8 +478,8 @@
       scr: 'SCR-ND-01', name: 'Quản lý người dùng',
       notes: [
         'Gộp 2 menu <b>Người dùng SSO</b> và <b>Người dùng hệ thống</b> thành một (dev: cùng bảng <code>users</code>, cùng API <code>POST /users/search</code>, khác tham số <code>typeSearch</code>). Ba loại tài khoản: SSO (đồng bộ, chỉ sửa vài trường), AD và Local (người dùng hệ thống: tạo tay, sửa toàn bộ; Local có mật khẩu riêng, AD xác thực qua Active Directory).',
-        'Gộp để <b>gán nhóm quyền một lần cho cả hai loại</b>: lọc → tích chọn → <b>Gán nhóm quyền</b> (nút luôn trên thanh công cụ). Dev phải vào từng menu, mở từng người.',
-        'Tìm kiếm nâng cao như dev (Mã nhân viên, Tên đăng nhập, Họ và tên, Email, Số điện thoại, Lĩnh vực, Chức danh khoa học), thêm <b>Đơn vị</b> (chọn nhiều, gồm đơn vị con), <b>Loại tài khoản</b> và <b>Nhóm quyền</b> (có "Chưa có nhóm quyền" để tìm người chưa được cấp).',
+        'Gộp để <b>gán quyền một lần cho cả hai loại</b>: lọc → tích chọn → <b>Gán vai trò</b> (nút luôn trên thanh công cụ) mở màn chọn <b>Vai trò</b> và <b>Nhóm vai trò</b> cho các user đã chọn; <b>Gỡ vai trò</b> tương tự. Dev phải vào từng menu, mở từng người.',
+        'Tìm kiếm nâng cao như dev (Mã nhân viên, Tên đăng nhập, Họ và tên, Email, Số điện thoại, Lĩnh vực, Chức danh khoa học), thêm <b>Đơn vị</b> (chọn nhiều, gồm đơn vị con), <b>Loại tài khoản</b> và <b>Nhóm vai trò</b> (có "Chưa có nhóm vai trò" để tìm người chưa được cấp).',
         'Cây đơn vị: nhánh Viettel High Tech (đồng bộ SSO) và Đơn vị nội bộ; chọn Loại tài khoản thì chỉ hiện nhánh tương ứng.',
         'Thêm mới chỉ tạo người dùng hệ thống (chọn AD hoặc Local); Xoá chỉ có ở AD / Local (như dev).',
       ],
@@ -501,10 +501,10 @@
           <div class="nd-card-h"><h2>Danh sách người dùng</h2>
             ${s.adv ? '' : search('data-nd-ukw', s, 'Tìm kiếm theo Mã nhân viên, Họ và tên, Email')}
             ${advBtn('u')}
-            <button type="button" class="vbtn primary sm" data-nd-assign="add" ${selU.length ? '' : 'disabled title="Chọn người dùng trong bảng để gán"'}>Gán nhóm quyền${selU.length ? ` (${selU.length})` : ''}</button></div>
+            <button type="button" class="vbtn primary sm" data-nd-assign="add" ${selU.length ? '' : 'disabled title="Chọn người dùng trong bảng để gán"'}>Gán vai trò${selU.length ? ` (${selU.length})` : ''}</button></div>
           ${s.adv ? advPanel('u') : ''}
           ${selU.length ? `<div class="nd-bulk"><span>Đã chọn <b>${selU.length}</b> người dùng <span class="nd-muted">(${split(selU)})</span></span>
-            <button type="button" class="vbtn secondary sm" data-nd-assign="remove">Gỡ nhóm quyền</button>
+            <button type="button" class="vbtn secondary sm" data-nd-assign="remove">Gỡ vai trò</button>
             <button type="button" class="vbtn secondary sm" data-nd-selclear>Bỏ chọn</button></div>` : ''}
           ${s.units.size ? `<div class="nd-segs"><span class="nd-muted">Đang lọc ${s.units.size} đơn vị · <button type="button" class="nd-code" data-nd-uclear>Bỏ lọc</button></span></div>` : ''}
           <div class="vtable-vp"><table class="vtable"><thead><tr>
@@ -516,35 +516,51 @@
       </div></div>`;
   }
 
-  /* ---------- SCR-ND-02 Hộp thoại Gán / Gỡ nhóm quyền ---------- */
+  /* ---------- SCR-ND-02 Màn Gán / Gỡ vai trò (08/12/2026): chọn Vai trò (gán trực tiếp) và Nhóm vai trò cho các user đã chọn ---------- */
+  const roleOptsAll = () => ROLES.map((r) => ({ value: r.id, label: `${r.name} · ${modName(r.mod)}` }));
+  const directIds = (u) => Object.values(u.direct || {}).flat();
+  const setDirect = (u, ids) => { u.direct = {}; ids.forEach((id) => { const r = role(id); if (r) (u.direct[r.mod] = u.direct[r.mod] || []).push(id); }); };
   function assignDialog(mode) {
     const selU = USERS.filter((u) => S.u.sel.has(u.id));
-    const st = { mode, pick: [] };
+    const st = { mode, roles: [], groups: [] };
     const rm = mode === 'remove';
-    const m = vModal({ title: rm ? 'Gỡ nhóm quyền' : 'Gán nhóm quyền', size: 'md', body: '<div data-nd-dlg></div>',
+    const m = vModal({ title: rm ? 'Gỡ vai trò' : 'Gán vai trò', size: 'lg', body: '<div data-nd-dlg></div>',
       actions: `<button type="button" class="vbtn secondary" data-close>Huỷ</button><button type="button" class="vbtn primary" data-nd-dlg-ok disabled>${rm ? 'Gỡ' : 'Lưu'}</button>` });
     const box = m.el.querySelector('[data-nd-dlg]'); const ok = m.el.querySelector('[data-nd-dlg-ok]');
     const draw = () => {
-      const mods = new Set(st.pick.flatMap((id) => grpMods(grp(id))));
+      const rows = st.roles.map((id) => ({ mid: role(id).mod, src: 'Vai trò gán trực tiếp', r: id }))
+        .concat(st.groups.map(grp).filter((g) => g && g.st !== 'INACTIVE').flatMap((g) => grpMods(g).flatMap((mid) => grpRoles(g, mid).map((r) => ({ mid, src: 'Nhóm vai trò: ' + g.name, r })))));
+      const mods = new Set(rows.map((x) => x.mid));
+      const any = st.roles.length || st.groups.length;
       box.innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">
         <div><div class="nd-muted" style="margin-bottom:6px">Áp dụng cho ${selU.length} người dùng · ${split(selU)}</div>
           <div class="nd-chips">${selU.slice(0, 8).map((u) => `<span class="nd-chip g">${esc(u.name)}</span>`).join('')}${selU.length > 8 ? `<span class="nd-muted">+${selU.length - 8}</span>` : ''}</div></div>
-        ${fld('Nhóm quyền', vSelect({ id: 'nd-dlg-g', multi: true, searchable: true, placeholder: 'Chọn nhóm quyền', value: st.pick,
-    options: GROUPS.map((g) => ({ value: g.id, label: g.name })), onChange: (v) => { st.pick = v; draw(); } }), true)}
-        ${rm ? '' : `<div class="nd-tog"><button type="button" class="vswitch ${st.mode === 'replace' ? 'on' : ''}" role="switch" aria-checked="${st.mode === 'replace'}" data-rep><span></span></button>Thay thế toàn bộ nhóm quyền đang có</div>`}
-        ${st.pick.length ? `<div class="nd-note ${rm || st.mode === 'replace' ? 'warn' : ''}">${icon('info')}<span>${rm
-    ? 'Vai trò theo chức danh và vai trò gán lẻ của người dùng giữ nguyên.'
-    : `Sau khi lưu, ${selU.length} người dùng có quyền trên ${mods.size} phân hệ. Sửa nhóm quyền về sau áp dụng ngay cho mọi thành viên.`}</span></div>` : ''}</div>`;
-      ok.disabled = !st.pick.length;
+        <div class="nd-g2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          ${fld('Vai trò', vSelect({ id: 'nd-dlg-r', multi: true, searchable: true, placeholder: 'Chọn vai trò', value: st.roles, options: roleOptsAll(), onChange: (v) => { st.roles = v; draw(); } }))}
+          ${fld('Nhóm vai trò', vSelect({ id: 'nd-dlg-g', multi: true, searchable: true, placeholder: 'Chọn nhóm vai trò', value: st.groups, options: GROUPS.map((g) => ({ value: g.id, label: g.name + (g.st === 'INACTIVE' ? ' (Vô hiệu)' : '') })), onChange: (v) => { st.groups = v; draw(); } }))}
+        </div>
+        <span class="nd-muted" style="font-size:13px">${rm ? 'Chọn vai trò gán trực tiếp và / hoặc nhóm vai trò cần gỡ khỏi các user đã chọn.' : 'Chọn ít nhất một vai trò hoặc một nhóm vai trò. Vai trò gán trực tiếp cho riêng user; nhóm vai trò gói nhiều vai trò của nhiều phân hệ.'}</span>
+        ${rm ? '' : `<div class="nd-tog"><button type="button" class="vswitch ${st.mode === 'replace' ? 'on' : ''}" role="switch" aria-checked="${st.mode === 'replace'}" data-rep><span></span></button>Thay thế toàn bộ vai trò và nhóm vai trò đang có</div>`}
+        ${rm ? '' : `<div><b style="font-size:14px">Quyền chức năng được gán</b>
+          <div class="vtable-vp" style="margin-top:8px"><table class="vtable"><thead><tr><th class="ord">STT</th><th style="min-width:170px">Phân hệ</th><th style="min-width:200px">Nguồn</th><th style="min-width:180px">Vai trò</th><th style="min-width:220px">Thao tác được phép</th></tr></thead><tbody>
+          ${rows.map((x, i) => `<tr><td class="ord">${i + 1}</td><td>${esc(modName(x.mid))}</td><td>${esc(x.src)}</td><td>${esc((role(x.r) || {}).name || x.r)}</td>
+            <td><div class="nd-chips">${roleActs([x.r]).map((a) => `<span class="nd-chip g">${esc(a)}</span>`).join('')}</div></td></tr>`).join('') || empty(5)}
+          </tbody></table></div></div>`}
+        ${any ? `<div class="nd-note ${rm || st.mode === 'replace' ? 'warn' : ''}">${icon('info')}<span>${rm
+    ? 'Chỉ gỡ vai trò gán trực tiếp và nhóm vai trò đã chọn; vai trò nhận qua nhóm khác, theo chức danh và phạm vi dữ liệu bổ sung giữ nguyên.'
+    : st.mode === 'replace' ? `Vai trò gán trực tiếp và nhóm vai trò hiện có của ${selU.length} người dùng sẽ được thay bằng lựa chọn trên.`
+      : `Sau khi lưu, ${selU.length} người dùng có thêm quyền trên ${mods.size} phân hệ. Sửa nhóm vai trò về sau áp dụng ngay cho mọi thành viên.`}</span></div>` : ''}</div>`;
+      ok.disabled = !any;
     };
     box.addEventListener('click', (e) => { if (e.target.closest('[data-rep]')) { st.mode = st.mode === 'replace' ? 'add' : 'replace'; draw(); } });
     ok.onclick = () => {
       selU.forEach((u) => {
-        if (rm) u.groups = u.groups.filter((x) => !st.pick.includes(x));
-        else if (st.mode === 'replace') u.groups = st.pick.slice();
-        else st.pick.forEach((x) => { if (!u.groups.includes(x)) u.groups.push(x); });
+        const cur = directIds(u);
+        if (rm) { setDirect(u, cur.filter((x) => !st.roles.includes(x))); u.groups = u.groups.filter((x) => !st.groups.includes(x)); }
+        else if (st.mode === 'replace') { setDirect(u, st.roles.slice()); u.groups = st.groups.slice(); }
+        else { setDirect(u, [...new Set(cur.concat(st.roles))]); st.groups.forEach((x) => { if (!u.groups.includes(x)) u.groups.push(x); }); }
       });
-      m.close(); toast(`${rm ? 'Gỡ' : 'Gán'} nhóm quyền thành công cho ${selU.length} người dùng`); S.u.sel.clear(); rerender();
+      m.close(); toast(`${rm ? 'Gỡ' : 'Gán'} vai trò thành công cho ${selU.length} người dùng`); S.u.sel.clear(); rerender();
     };
     draw();
   }
@@ -563,10 +579,11 @@
       scr: 'SCR-ND-03', name: isNew ? 'Thêm mới người dùng' : 'Chỉnh sửa người dùng',
       notes: [
         'Một form cho cả ba loại tài khoản. SSO: trường đồng bộ (Họ và tên, Mã nhân viên, Email, Số điện thoại, Đơn vị, Chức danh, Học hàm, Học vị) chỉ đọc nền xám; chỉ sửa được Chức danh khoa học, Lĩnh vực (03/12/2026: Chức danh không cho sửa, có ghi chú dưới khối). AD / Local (người dùng hệ thống): sửa toàn bộ; chọn loại khi thêm mới; Local có Mật khẩu, AD xác thực qua Active Directory.',
-        'Khối <b>Phân quyền theo nhóm quyền</b> (thay "Phân quyền theo chức danh" của dev): chọn nhóm quyền, bảng bên dưới liệt kê Phân hệ · Nhóm quyền · Vai trò · Thao tác được phép của từng nhóm đã gán.',
+        'Khối <b>Phân quyền theo vai trò</b> (08/12/2026): gán vai trò trực tiếp cho riêng user (ngoài vai trò nhận từ nhóm), bảng liệt kê Phân hệ · Vai trò · Thao tác được phép. Quyền chức năng = vai trò gán trực tiếp ∪ vai trò của các nhóm vai trò Hoạt động.',
+        'Khối <b>Phân quyền theo nhóm vai trò</b> (thay "Phân quyền theo chức danh" của dev): chọn nhóm vai trò, bảng bên dưới liệt kê Phân hệ · Nhóm vai trò · Vai trò · Thao tác được phép của từng nhóm đã gán.',
         'Người dùng Local: nút <b>Đổi mật khẩu</b> ở thanh nút trên cùng (cạnh Khoá tài khoản / Huỷ / Lưu). AD không có mật khẩu (xác thực qua Active Directory).',
-        'Khối <b>Phân quyền dữ liệu</b> (03/12/2026): phạm vi mặc định đi theo nhóm quyền, khối này chỉ cấp thêm cho riêng người dùng. Nút <b>Thêm phạm vi dữ liệu</b>: Phân hệ, Kiểu (Theo phạm vi / Theo bản ghi cụ thể), Đối tượng quản lý (mỗi đối tượng một đơn vị riêng, có Gồm đơn vị con), Người dùng (Dữ liệu do chính người dùng tạo / của tất cả người dùng / của người dùng được chọn). Chọn "người dùng được chọn" thì tìm và tích từng người, không có Chọn tất cả (muốn cả đơn vị thì dùng "tất cả người dùng").  Popup theo mẫu QLKHCN (dtms-prototype-v2); có thêm phân hệ Quản lý khoa học công nghệ, đối tượng Loại hồ sơ lọc theo loại hồ sơ thay cho đơn vị. Không có trạng thái hiệu lực trên dòng (03/12/2026).',
-        'Đổi so với dev: vai trò không chép vào user khi lưu (<code>roleIds</code>) mà tính theo tham chiếu — sửa chức danh / nhóm quyền là cập nhật ngay.',
+        'Khối <b>Phân quyền dữ liệu</b> (03/12/2026): phạm vi mặc định đi theo nhóm vai trò, khối này chỉ cấp thêm cho riêng người dùng. Nút <b>Thêm phạm vi dữ liệu</b>: Phân hệ, Kiểu (Theo phạm vi / Theo bản ghi cụ thể), Đối tượng quản lý (mỗi đối tượng một đơn vị riêng, có Gồm đơn vị con), Người dùng (Dữ liệu do chính người dùng tạo / của tất cả người dùng / của người dùng được chọn). Chọn "người dùng được chọn" thì tìm và tích từng người, không có Chọn tất cả (muốn cả đơn vị thì dùng "tất cả người dùng").  Popup theo mẫu QLKHCN (dtms-prototype-v2); có thêm phân hệ Quản lý khoa học công nghệ, đối tượng Loại hồ sơ lọc theo loại hồ sơ thay cho đơn vị. Không có trạng thái hiệu lực trên dòng (03/12/2026).',
+        'Đổi so với dev: vai trò không chép vào user khi lưu (<code>roleIds</code>) mà tính theo tham chiếu — sửa chức danh / nhóm vai trò là cập nhật ngay.',
       ],
       q: ['P-IAM-01'], src: 'repo-web-iam /identification/users/sso/edit/:id, /identification/users/system/create',
     };
@@ -596,10 +613,17 @@
     return `<div class="pg">
       ${formHead(tTitle, info, listPath(d.type), `${!isNew && d.type === 'LOCAL' ? '<button type="button" class="vbtn secondary sm" data-nd-pw>Đổi mật khẩu</button>' : ''}${!isNew && !sso ? `<button type="button" class="vbtn secondary sm" data-nd-lock>${d.st === 'ACTIVE' ? 'Khoá tài khoản' : 'Mở khoá'}</button>` : ''}${saveBtns(listPath(d.type), 'data-nd-usave')}`)}
       <div class="nd-form"><h2>${sso ? 'Thông tin người dùng' : 'Thông tin chung'}</h2>${fields}
-        <div class="nd-perm" style="background:#fff;padding:16px 0 0;border-top:1px solid #E2E2E5;border-radius:0"><b style="font-size:16px;line-height:24px">Phân quyền theo nhóm quyền</b>
-          <div style="max-width:760px">${fld('Nhóm quyền', vSelect({ id: 'nd-u-groups', multi: true, searchable: true, placeholder: 'Chọn nhóm quyền', value: d.groups, options: GROUPS.map((g) => ({ value: g.id, label: g.name })), onChange: (v) => { d.groups = v; rerender(); } }))}</div>
-          <span class="nd-muted" style="font-size:13px">Quyền chức năng lấy từ các nhóm quyền đã gán: người dùng được làm thao tác gì (xem, thêm, sửa, xoá…) trong từng phân hệ.</span>
-          <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th style="min-width:200px">Phân hệ</th><th style="min-width:200px">Nhóm quyền</th><th style="min-width:220px">Vai trò</th><th style="min-width:260px">Thao tác được phép</th></tr></thead><tbody>
+        <div class="nd-perm" style="background:#fff;padding:16px 0 0;border-top:1px solid #E2E2E5;border-radius:0"><b style="font-size:16px;line-height:24px">Phân quyền theo vai trò</b>
+          <div style="max-width:760px">${fld('Vai trò', vSelect({ id: 'nd-u-roles', multi: true, searchable: true, placeholder: 'Chọn vai trò', value: directIds(d), options: roleOptsAll(), onChange: (v) => { setDirect(d, v); rerender(); } }))}</div>
+          <span class="nd-muted" style="font-size:13px">Vai trò gán trực tiếp cho riêng người dùng, ngoài vai trò nhận từ nhóm vai trò. Quyền chức năng của người dùng là hợp các vai trò gán trực tiếp và vai trò của các nhóm vai trò đang hoạt động.</span>
+          <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th style="min-width:200px">Phân hệ</th><th style="min-width:220px">Vai trò</th><th style="min-width:260px">Thao tác được phép</th></tr></thead><tbody>
+          ${directIds(d).map((id, i) => { const r = role(id) || {}; return `<tr><td class="ord">${i + 1}</td><td>${esc(modName(r.mod))}</td><td>${esc(r.name || id)}</td>
+            <td><div class="nd-chips">${roleActs([id]).map((a) => `<span class="nd-chip g">${esc(a)}</span>`).join('')}</div></td></tr>`; }).join('') || empty(4)}
+          </tbody></table></div></div>
+        <div class="nd-perm" style="background:#fff;padding:16px 0 0;border-top:1px solid #E2E2E5;border-radius:0"><b style="font-size:16px;line-height:24px">Phân quyền theo nhóm vai trò</b>
+          <div style="max-width:760px">${fld('Nhóm vai trò', vSelect({ id: 'nd-u-groups', multi: true, searchable: true, placeholder: 'Chọn nhóm vai trò', value: d.groups, options: GROUPS.map((g) => ({ value: g.id, label: g.name })), onChange: (v) => { d.groups = v; rerender(); } }))}</div>
+          <span class="nd-muted" style="font-size:13px">Quyền chức năng lấy từ các nhóm vai trò đã gán: người dùng được làm thao tác gì (xem, thêm, sửa, xoá…) trong từng phân hệ.</span>
+          <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th style="min-width:200px">Phân hệ</th><th style="min-width:200px">Nhóm vai trò</th><th style="min-width:220px">Vai trò</th><th style="min-width:260px">Thao tác được phép</th></tr></thead><tbody>
           ${permRows.map((x, i) => `<tr><td class="ord">${i + 1}</td><td>${esc(modName(x.mid))}</td><td>${esc(x.g.name)}</td><td>${esc((role(x.r) || {}).name || x.r)}</td>
             <td><div class="nd-chips">${(() => { const got = new Set(((role(x.r) || {}).perms || []).map((p) => p.split(':')[1])); return ACTS.filter((a) => got.has(a)).map((a) => `<span class="nd-chip g">${esc(a)}</span>`).join(''); })()}</div></td></tr>`).join('') || empty(5)}
           </tbody></table></div></div>
@@ -608,7 +632,7 @@
   }
 
   /* ---------- Phân quyền dữ liệu của người dùng (03/12/2026) ----------
-     Phạm vi mặc định đi theo nhóm quyền; khối này chỉ khai báo phạm vi cấp thêm cho riêng người dùng (ngoại lệ).
+     Phạm vi mặc định đi theo nhóm vai trò; khối này chỉ khai báo phạm vi cấp thêm cho riêng người dùng (ngoại lệ).
      Một dòng = Phân hệ + Đối tượng (mỗi đối tượng có đơn vị riêng) + Người dùng (AND); các dòng cộng dồn (OR). */
   const userRoles = (d, mid) => {
     const t = title(d.title) || {};
@@ -629,7 +653,7 @@
     }).join('');
     return `<div class="nd-perm" style="background:#fff;padding:16px 0 0;border-top:1px solid #E2E2E5;border-radius:0">
       <div class="nd-card-h"><b style="font-size:16px;line-height:24px;flex:1">Phân quyền dữ liệu</b><button type="button" class="vbtn secondary sm" data-nd-dsadd>${icon('add')} Thêm phạm vi dữ liệu</button></div>
-      <span class="nd-muted" style="font-size:13px">Quyết định người dùng thấy bản ghi nào; thao tác trên bản ghi thấy được (sửa, xoá, xử lý…) theo nhóm quyền ở khối trên. Phạm vi mặc định đi theo nhóm quyền; chỉ thêm dòng ở đây khi người dùng cần quyền dữ liệu riêng. Các trường trong một dòng kết hợp theo điều kiện AND, các dòng kết hợp theo điều kiện OR.</span>
+      <span class="nd-muted" style="font-size:13px">Quyết định người dùng thấy bản ghi nào; thao tác trên bản ghi thấy được (sửa, xoá, xử lý…) theo vai trò, nhóm vai trò ở các khối trên. Phạm vi mặc định đi theo nhóm vai trò; chỉ thêm dòng ở đây khi người dùng cần quyền dữ liệu riêng. Các trường trong một dòng kết hợp theo điều kiện AND, các dòng kết hợp theo điều kiện OR.</span>
       <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:150px">Phân hệ</th><th style="min-width:130px">Kiểu phân quyền</th>
         <th style="min-width:280px">Đơn vị (gồm đơn vị con)</th><th style="min-width:240px">Đối tượng quản lý</th><th style="min-width:220px">Người dùng</th></tr></thead>
         <tbody>${rows || empty(7)}</tbody></table></div></div>`;
@@ -684,8 +708,8 @@
       }
       if (st.mod) {
         const rs = userRoles(d, st.mod);
-        parts.push(rs.length ? `<div class="nd-note">${icon('info')}<span>Phạm vi chỉ quyết định ${nm} thấy bản ghi nào. Trên bản ghi thấy được, ${nm} làm được thao tác theo vai trò trong nhóm quyền của phân hệ ${esc(modName(st.mod))}: <b>${roleActs(rs).map(esc).join(', ')}</b>.</span></div>`
-          : `<div class="nd-note">${icon('info')}<span>Phạm vi chỉ quyết định ${nm} thấy bản ghi nào. Trên bản ghi thấy được, ${nm} làm được thao tác theo vai trò trong nhóm quyền của phân hệ ${esc(modName(st.mod))}.</span></div>`);
+        parts.push(rs.length ? `<div class="nd-note">${icon('info')}<span>Phạm vi chỉ quyết định ${nm} thấy bản ghi nào. Trên bản ghi thấy được, ${nm} làm được thao tác theo vai trò trong nhóm vai trò của phân hệ ${esc(modName(st.mod))}: <b>${roleActs(rs).map(esc).join(', ')}</b>.</span></div>`
+          : `<div class="nd-note">${icon('info')}<span>Phạm vi chỉ quyết định ${nm} thấy bản ghi nào. Trên bản ghi thấy được, ${nm} làm được thao tác theo vai trò trong nhóm vai trò của phân hệ ${esc(modName(st.mod))}.</span></div>`);
       }
       box.innerHTML = `<div class="nd-dsm">${parts.join('')}</div>`;
       if (focus) { const i = box.querySelector(focus); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
@@ -720,7 +744,7 @@
   }
 
   /* ================= SCR-ND-04/05 Quản lý vai trò: danh sách + Thêm mới / Chỉnh sửa / Xem ================= */
-  const roleUsed = (r) => GROUPS.some((g) => (g.mods[r.mod] || []).includes(r.id)) || TITLES.some((t) => (t.mods[r.mod] || []).includes(r.id));
+  const roleUsed = (r) => GROUPS.some((g) => (g.mods[r.mod] || []).includes(r.id)) || TITLES.some((t) => (t.mods[r.mod] || []).includes(r.id)) || USERS.some((u) => ((u.direct || {})[r.mod] || []).includes(r.id));
   function roleList() {
     // Theo: repo-web-iam /permission-management/roles (iam-role-management)
     const s = S.r; const kw = norm(s.kw.trim());
@@ -729,8 +753,8 @@
       && (!a.mod.length || a.mod.includes(r.mod)) && (!a.groups.length || a.groups.some((g) => (g === '-' ? !inG(r).length : inG(r).includes(g)))));
     const from = pg(s, all.length);
     const info = { scr: 'SCR-ND-04', name: 'Danh sách vai trò',
-      notes: ['Giữ màn hiện có trên dev (Mã vai trò, Tên vai trò, Phân hệ, Người cập nhật). Thêm cột Thao tác (Chỉnh sửa / Xoá), cột <b>Thuộc nhóm quyền</b> và tìm kiếm nâng cao (Mã vai trò, Tên vai trò, Phân hệ, Thuộc nhóm quyền).',
-        'Vai trò đang dùng trong nhóm quyền hoặc chức danh thì không xoá được (khoá nút xoá).'],
+      notes: ['Giữ màn hiện có trên dev (Mã vai trò, Tên vai trò, Phân hệ, Người cập nhật). Thêm cột Thao tác (Chỉnh sửa / Xoá), cột <b>Thuộc nhóm vai trò</b> và tìm kiếm nâng cao (Mã vai trò, Tên vai trò, Phân hệ, Thuộc nhóm vai trò).',
+        'Vai trò đang dùng trong nhóm vai trò, chức danh hoặc gán trực tiếp cho user thì không xoá được (khoá nút xoá).'],
       src: 'repo-web-iam /permission-management/roles' };
     const body = all.slice(from, from + s.size).map((r, i) => { const gs = GROUPS.filter((g) => (g.mods[r.mod] || []).includes(r.id)); return `<tr>
       <td class="ord">${from + i + 1}</td>
@@ -746,7 +770,7 @@
         <div class="nd-card-h"><h2></h2>${s.adv ? '' : search('data-nd-rkw', s, 'Tìm kiếm theo Mã vai trò, tên vai trò')}${advBtn('r')}</div>
         ${s.adv ? advPanel('r') : ''}
         <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:140px">Mã vai trò</th>
-          <th style="min-width:280px">Tên vai trò</th><th style="min-width:180px">Phân hệ</th><th style="min-width:200px">Thuộc nhóm quyền</th><th style="min-width:140px">Người cập nhật</th></tr></thead>
+          <th style="min-width:280px">Tên vai trò</th><th style="min-width:180px">Phân hệ</th><th style="min-width:200px">Thuộc nhóm vai trò</th><th style="min-width:140px">Người cập nhật</th></tr></thead>
           <tbody>${body || empty(7)}</tbody></table></div>
         ${pager('nd-roles', s, all.length)}
       </section></div>`;
@@ -781,7 +805,7 @@
       </div></div>`;
   }
 
-  /* ================= SCR-ND-06/07 Quản lý nhóm quyền ================= */
+  /* ================= SCR-ND-06/07 Quản lý nhóm vai trò ================= */
   const stTag = (st) => (st === 'INACTIVE' ? '<span class="tag red">Vô hiệu</span>' : '<span class="tag green">Hoạt động</span>');
   const ST_OPTS = [{ value: 'ACTIVE', label: 'Hoạt động' }, { value: 'INACTIVE', label: 'Vô hiệu' }];
   function groupList() {
@@ -789,10 +813,10 @@
     const a = advA('g'); const gRoles = (g) => grpMods(g).flatMap((mid) => grpRoles(g, mid));
     const all = GROUPS.filter((g) => (!kw || norm(g.code + ' ' + g.name).includes(kw)) && has(g.code, a.code) && has(g.name, a.name)
       && (!a.mods.length || a.mods.some((m) => grpMods(g).includes(m))) && (!a.roles.length || a.roles.some((r) => gRoles(g).includes(r)))); const from = pg(s, all.length);
-    const info = { scr: 'SCR-ND-06', name: 'Danh sách nhóm quyền',
-      notes: ['<b>Nhóm quyền</b> (mới) gói vai trò của nhiều phân hệ. Gán 1 nhóm = có quyền trên mọi phân hệ trong nhóm, không phải gán lặp ở từng phân hệ.',
+    const info = { scr: 'SCR-ND-06', name: 'Danh sách nhóm vai trò',
+      notes: ['<b>Nhóm vai trò</b> (mới) gói vai trò của nhiều phân hệ. Gán 1 nhóm = có quyền trên mọi phân hệ trong nhóm, không phải gán lặp ở từng phân hệ.',
         'Thành viên gồm cả người dùng SSO, AD và Local: gán nhóm "QL sản xuất" một lần cho cả ba loại tài khoản.',
-        'Tìm kiếm nâng cao: Mã nhóm quyền, Tên nhóm quyền, Phân hệ, Vai trò (chọn nhiều).',
+        'Tìm kiếm nâng cao: Mã nhóm vai trò, Tên nhóm vai trò, Phân hệ, Vai trò (chọn nhiều).',
         'Cột <b>Trạng thái</b>: Hoạt động / Vô hiệu (03/12/2026).',
         'Khuôn danh sách / form theo màn Vai trò và Chức danh của dev.'],
       q: ['P-IAM-03'], src: 'Chưa có trên dev — khuôn iam-role-management + iam-unit-management-title-editor' };
@@ -803,13 +827,13 @@
       <td>${g.full ? '<span class="nd-muted">Vai trò quản trị của mọi phân hệ</span>' : `<div class="nd-chips">${grpMods(g).flatMap((mid) => grpRoles(g, mid)).map((r) => `<span class="nd-chip">${esc((role(r) || {}).name || r)}</span>`).join('')}</div>`}</td>
       <td>${esc(g.upd)}</td><td>${g.time}</td><td>${stTag(g.st)}</td></tr>`).join('');
     return `<div class="pg">
-      <div class="pg-head"><div class="l"><h1 class="pg-title">Danh sách nhóm quyền${infoBtn(info)}</h1></div>
+      <div class="pg-head"><div class="l"><h1 class="pg-title">Danh sách nhóm vai trò${infoBtn(info)}</h1></div>
         <div class="r"><button type="button" class="vbtn primary" data-go="qlnd/nhom-quyen/them-moi">${icon('add')} Thêm mới</button></div></div>
       <section class="nd-card">
-        <div class="nd-card-h"><h2></h2>${s.adv ? '' : search('data-nd-gkw', s, 'Tìm kiếm theo Mã, tên nhóm quyền')}${advBtn('g')}</div>
+        <div class="nd-card-h"><h2></h2>${s.adv ? '' : search('data-nd-gkw', s, 'Tìm kiếm theo Mã, tên nhóm vai trò')}${advBtn('g')}</div>
         ${s.adv ? advPanel('g') : ''}
-        <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:130px">Mã nhóm quyền</th>
-          <th style="min-width:200px">Tên nhóm quyền</th><th style="min-width:300px">Phân hệ</th><th style="min-width:300px">Vai trò</th><th style="min-width:130px">Người cập nhật</th><th style="min-width:150px">Thời gian cập nhật</th><th style="min-width:120px">Trạng thái</th></tr></thead>
+        <div class="vtable-vp"><table class="vtable"><thead><tr><th class="ord">STT</th><th class="c" style="width:90px">Thao tác</th><th style="min-width:130px">Mã nhóm vai trò</th>
+          <th style="min-width:200px">Tên nhóm vai trò</th><th style="min-width:300px">Phân hệ</th><th style="min-width:300px">Vai trò</th><th style="min-width:130px">Người cập nhật</th><th style="min-width:150px">Thời gian cập nhật</th><th style="min-width:120px">Trạng thái</th></tr></thead>
           <tbody>${body || empty(9)}</tbody></table></div>
         ${pager('nd-groups', s, all.length)}
       </section></div>`;
@@ -832,17 +856,17 @@
       S.form = { kind: 'group', key: id, d: Object.assign(JSON.parse(JSON.stringify(src)), { members: isNew ? [] : members(id).map((u) => u.id) }) };
     }
     const d = S.form.d; const ms = d.members.map(byId).filter(Boolean); const cur = isNew ? [] : members(id);
-    const info = { scr: 'SCR-ND-07', name: 'Thêm mới / Chỉnh sửa nhóm quyền',
+    const info = { scr: 'SCR-ND-07', name: 'Thêm mới / Chỉnh sửa nhóm vai trò',
       notes: ['Khối phân quyền giống "Phân quyền theo chức danh" của dev: bật phân hệ, chọn vai trò; <b>Toàn quyền</b> cấp vai trò quản trị mặc định của mọi phân hệ, kể cả phân hệ thêm sau.',
-        'Nhóm quyền là tham chiếu: lưu là áp dụng ngay cho mọi thành viên.',
+        'Nhóm vai trò là tham chiếu: lưu là áp dụng ngay cho mọi thành viên.',
         'Trường <b>Trạng thái</b> (Hoạt động / Vô hiệu) ở cả Thêm mới và Chỉnh sửa, mặc định Hoạt động; áp dụng khi bấm Lưu (03/12/2026, thay nút Vô hiệu / Kích hoạt). Nhóm vô hiệu vẫn giữ thành viên và cấu hình nhưng thành viên không nhận quyền.',
         'Khối Thành viên có ở cả Thêm mới và Chỉnh sửa: thêm người dùng SSO và hệ thống trong cùng một lần; lọc theo đơn vị / chức danh / loại tài khoản rồi "Chọn tất cả". Thành viên thêm / gỡ được áp dụng khi bấm Lưu.'],
       q: ['P-IAM-02', 'P-IAM-03'], src: 'Chưa có trên dev — khuôn iam-unit-management-title-editor' };
     return `<div class="pg">
-      ${formHead(isNew ? 'Thêm mới nhóm quyền' : 'Chỉnh sửa nhóm quyền', info, 'qlnd/nhom-quyen', saveBtns('qlnd/nhom-quyen', 'data-nd-gsave'))}
-      ${d.st === 'INACTIVE' ? `<div class="nd-note warn">${icon('info')}<span>Nhóm quyền ở trạng thái Vô hiệu: thành viên không nhận quyền của nhóm. Chọn Trạng thái Hoạt động rồi Lưu để dùng lại.</span></div>` : ''}
-      <div class="nd-form"><h2>Thông tin nhóm quyền</h2>
-        <div class="nd-g3">${fld('Mã nhóm quyền', inp(d.code, 'data-nd-f="code" placeholder="Nhập mã nhóm quyền"', !isNew), true)}${fld('Tên nhóm quyền', inp(d.name, 'data-nd-f="name" placeholder="Nhập tên nhóm quyền"'), true)}
+      ${formHead(isNew ? 'Thêm mới nhóm vai trò' : 'Chỉnh sửa nhóm vai trò', info, 'qlnd/nhom-quyen', saveBtns('qlnd/nhom-quyen', 'data-nd-gsave'))}
+      ${d.st === 'INACTIVE' ? `<div class="nd-note warn">${icon('info')}<span>Nhóm vai trò ở trạng thái Vô hiệu: thành viên không nhận quyền của nhóm. Chọn Trạng thái Hoạt động rồi Lưu để dùng lại.</span></div>` : ''}
+      <div class="nd-form"><h2>Thông tin nhóm vai trò</h2>
+        <div class="nd-g3">${fld('Mã nhóm vai trò', inp(d.code, 'data-nd-f="code" placeholder="Nhập mã nhóm vai trò"', !isNew), true)}${fld('Tên nhóm vai trò', inp(d.name, 'data-nd-f="name" placeholder="Nhập tên nhóm vai trò"'), true)}
           ${fld('Mô tả', inp(d.desc, 'data-nd-f="desc" placeholder="Nhập mô tả"'))}
           ${fld('Trạng thái', vSelect({ id: 'nd-g-st', options: ST_OPTS, value: d.st || 'ACTIVE', onChange: (v) => { d.st = v || 'ACTIVE'; rerender(); } }), true)}</div>
         ${cur.length ? `<div class="nd-note">${icon('info')}<span>Thay đổi áp dụng ngay cho ${cur.length} thành viên (${split(cur)}) sau khi lưu.</span></div>` : ''}
@@ -868,7 +892,7 @@
       cand = USERS.filter((u) => !d.members.includes(u.id) && (st.type === 'ALL' || u.type === st.type) && (!units || units.has(u.unit)) && (!st.title || (title(u.title) || {}).name === st.title) && (!kw || norm(u.name + ' ' + u.code).includes(kw)));
       const selU = USERS.filter((u) => st.pick.has(u.id));
       box.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px">
-        <div class="nd-muted">Nhóm quyền: <b>${esc(d.name || 'Nhóm quyền mới')}</b></div>
+        <div class="nd-muted">Nhóm vai trò: <b>${esc(d.name || 'Nhóm vai trò mới')}</b></div>
         <div class="nd-g3">${fld('Đơn vị', vSelect({ id: 'nd-m-unit', options: UNITS.map((u) => ({ value: u.id, label: u.parent ? unitPath(u.id) : u.name })), value: st.unit, placeholder: 'Tất cả đơn vị', clear: true, searchable: true, onChange: (v) => { st.unit = v; draw(); } }))}
           ${fld('Chức danh', vSelect({ id: 'nd-m-title', options: [...new Set(TITLES.map((t) => t.name))].map((n) => ({ value: n, label: n })), value: st.title, placeholder: 'Tất cả chức danh', clear: true, onChange: (v) => { st.title = v; draw(); } }))}
           ${fld('Loại tài khoản', vSelect({ id: 'nd-m-type', options: [{ value: 'ALL', label: 'Tất cả' }].concat(TYPE_OPTS), value: st.type, onChange: (v) => { st.type = v || 'ALL'; draw(); } }))}</div>
@@ -898,7 +922,7 @@
     const info = { scr: 'SCR-ND-08', name: 'Quản lý đơn vị',
       notes: ['Trái là <b>Cây tổ chức đơn vị</b> như dev (nút + thêm đơn vị gốc; nút ⋮ của đơn vị nội bộ: Thêm đơn vị con / Chỉnh sửa / Xoá). Nhánh Viettel High Tech đồng bộ từ SSO: không thêm / sửa / xoá.',
         'Đổi so với dev (02/12/2026): phải là <b>Danh sách người dùng theo đơn vị</b> đang chọn (gồm đơn vị con), thay cho Danh sách chức danh; bỏ Thêm mới / Chỉnh sửa / Xoá chức danh ở màn này.',
-        'Bảng giống Danh sách người dùng, bỏ cột chọn, cột Thao tác và các nút (Thêm mới, Gán / Gỡ nhóm quyền). Bấm mã nhân viên để mở form người dùng. Tìm kiếm nâng cao như Danh sách người dùng, bỏ Đơn vị (đã chọn trên cây).'],
+        'Bảng giống Danh sách người dùng, bỏ cột chọn, cột Thao tác và các nút (Thêm mới, Gán / Gỡ nhóm vai trò). Bấm mã nhân viên để mở form người dùng. Tìm kiếm nâng cao như Danh sách người dùng, bỏ Đơn vị (đã chọn trên cây).'],
       q: ['P-IAM-04'], src: 'repo-web-iam /unit-management/list' };
     const body = all.slice(from, from + s.size).map((x, i) => `<tr><td class="ord">${from + i + 1}</td>${userCells(x)}</tr>`).join('');
     return `<div class="pg">
@@ -1011,7 +1035,7 @@
     if ((b = t.closest('[data-nd-rdel]'))) { const r = role(b.dataset.ndRdel); confirmDel('vai trò', r.name, () => ROLES.splice(ROLES.indexOf(r), 1)); return; }
     if ((b = t.closest('[data-nd-gdel]'))) {
       const g = grp(b.dataset.ndGdel);
-      confirmDel('nhóm quyền', g.name, () => { GROUPS.splice(GROUPS.indexOf(g), 1); USERS.forEach((u) => { u.groups = u.groups.filter((x) => x !== g.id); }); TITLES.forEach((x) => { x.groups = x.groups.filter((y) => y !== g.id); }); });
+      confirmDel('nhóm vai trò', g.name, () => { GROUPS.splice(GROUPS.indexOf(g), 1); USERS.forEach((u) => { u.groups = u.groups.filter((x) => x !== g.id); }); TITLES.forEach((x) => { x.groups = x.groups.filter((y) => y !== g.id); }); });
       return;
     }
     if ((b = t.closest('[data-nd-ffull]')) && S.form && !b.disabled) {
@@ -1025,9 +1049,9 @@
     if (t.closest('[data-nd-gst]') && S.form) {
       const d = S.form.d; const g = grp(d.id); const off = d.st !== 'INACTIVE';
       window.Catalog.confirm(off
-        ? { sev: 'warning', title: 'Vô hiệu nhóm quyền', desc: `Bạn có chắc chắn muốn vô hiệu nhóm quyền ${g.name} không? Việc vô hiệu nhóm quyền sẽ dừng quyền của các user trong nhóm.`, hl: g.name, cancel: 'Không', ok: 'Có' }
-        : { sev: 'info', title: 'Kích hoạt nhóm quyền', desc: `Bạn có chắc chắn muốn kích hoạt nhóm quyền ${g.name} không? Các user trong nhóm sẽ nhận lại quyền của nhóm.`, hl: g.name, cancel: 'Không', ok: 'Có' })
-        .then((ok) => { if (!ok) return; d.st = g.st = off ? 'INACTIVE' : 'ACTIVE'; g.upd = 'khangpt2'; g.time = NOW; toast(off ? 'Vô hiệu nhóm quyền thành công' : 'Kích hoạt nhóm quyền thành công'); rerender(); });
+        ? { sev: 'warning', title: 'Vô hiệu nhóm vai trò', desc: `Bạn có chắc chắn muốn vô hiệu nhóm vai trò ${g.name} không? Việc vô hiệu nhóm vai trò sẽ dừng quyền của các user trong nhóm.`, hl: g.name, cancel: 'Không', ok: 'Có' }
+        : { sev: 'info', title: 'Kích hoạt nhóm vai trò', desc: `Bạn có chắc chắn muốn kích hoạt nhóm vai trò ${g.name} không? Các user trong nhóm sẽ nhận lại quyền của nhóm.`, hl: g.name, cancel: 'Không', ok: 'Có' })
+        .then((ok) => { if (!ok) return; d.st = g.st = off ? 'INACTIVE' : 'ACTIVE'; g.upd = 'khangpt2'; g.time = NOW; toast(off ? 'Vô hiệu nhóm vai trò thành công' : 'Kích hoạt nhóm vai trò thành công'); rerender(); });
       return;
     }
     if (t.closest('[data-nd-lock]') && S.form) { const d = S.form.d; d.st = d.st === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'; rerender(); return; }
@@ -1052,13 +1076,13 @@
       go('qlnd/vai-tro'); return;
     }
     if (t.closest('[data-nd-gsave]') && S.form) {
-      const d = S.form.d; if (!need(d, [['code', 'Mã nhóm quyền'], ['name', 'Tên nhóm quyền']])) return;
+      const d = S.form.d; if (!need(d, [['code', 'Mã nhóm vai trò'], ['name', 'Tên nhóm vai trò']])) return;
       clean(d); d.upd = 'khangpt2'; d.time = NOW;
       const mem = d.members; delete d.members;
       const isNewG = d.id == null;
       if (isNewG) { d.id = 'g' + grpSeq++; GROUPS.push(d); } else Object.assign(grp(d.id), d);
       USERS.forEach((u) => { const inG = mem.includes(u.id); const has = u.groups.includes(d.id); if (inG && !has) u.groups.push(d.id); if (!inG && has) u.groups = u.groups.filter((x) => x !== d.id); });
-      toast(`${isNewG ? 'Thêm mới' : 'Cập nhật'} nhóm quyền thành công · ${mem.length} thành viên`);
+      toast(`${isNewG ? 'Thêm mới' : 'Cập nhật'} nhóm vai trò thành công · ${mem.length} thành viên`);
       go('qlnd/nhom-quyen'); return;
     }
   });
