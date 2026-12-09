@@ -80,3 +80,31 @@ test('Tab Kế hoạch: bước 4 có Đề xuất mua sắm vật tư và mục
   await expect(page.locator('[data-sx-ms]')).toBeVisible();
   expect(page.errors).toEqual([]);
 });
+
+test('Mở Chi tiết đề xuất mua sắm / Chi tiết hồ sơ KĐT từ tab Đầu tư mua sắm: nút ← về lại tab Đầu tư mua sắm của dự án', async ({ page }) => {
+  await fresh(page, '#/sx/du-an');
+  await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-001/ms');
+  const back = page.locator('main .pg-head .vbtn.back');
+  // Vật tư → Chi tiết đề xuất mua sắm → ←
+  await page.locator('[data-sx-ms] tbody a.link', { hasText: 'ĐXMS-2026-0129' }).click();
+  await expect(page.locator('main')).toContainText('Chi tiết đề xuất mua sắm');
+  await back.click();
+  await expect(page).toHaveURL(/#\/sx\/du-an\/DA-SX-2026-001\/ms$/);
+  await expect(page.locator('[data-ttab="ms"]')).toHaveClass(/on/);
+  // Tài sản cố định (icon Xem chi tiết) → Chi tiết hồ sơ KĐT → Xem BPMN → ← (về chi tiết hồ sơ) → ← (về tab dự án)
+  await page.locator('[data-sx-ms] tbody tr', { hasText: 'HS-2026-0039-2' }).locator('[data-sxi-open]').first().click();
+  await expect(page.locator('main')).toContainText('Chi tiết hồ sơ');
+  await page.locator('main').getByRole('button', { name: 'Xem BPMN' }).first().click();
+  await expect(page).toHaveURL(/bpmn/);
+  await back.click();
+  await expect(page).toHaveURL(/#\/ho-so-kdt\/HS-2026-0039-2$/);
+  await back.click();
+  await expect(page).toHaveURL(/#\/sx\/du-an\/DA-SX-2026-001\/ms$/);
+  await expect(page.locator('[data-sx-ms]')).toBeVisible();
+  // Mở thẳng màn ĐTMS (không qua tab) thì ← giữ hành vi cũ của ĐTMS.
+  await page.evaluate(() => { location.hash = '#/luong/ĐXMS-2026-0142'; });
+  await expect(page.locator('main')).toContainText('Chi tiết đề xuất mua sắm');
+  await back.click();
+  await expect(page).not.toHaveURL(/#\/sx\//);
+  expect(page.errors).toEqual([]);
+});

@@ -456,13 +456,14 @@
       ${menu ? `<div class="more-pop" data-sxi-pop><button type="button" class="vbtn ghost" data-sxi-go="sx/du-an/${encodeURIComponent(c)}/lap-dxms">Vật tư / Linh kiện</button>
         <button type="button" class="vbtn ghost" data-sxi-go="sx/du-an/${encodeURIComponent(c)}/lap-kdt">Tài sản cố định</button></div>` : ''}</div>` : '';
     const EYE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M2.5 12S5.5 5.5 12 5.5 21.5 12 21.5 12 18.5 18.5 12 18.5 2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/></svg>';
-    const view = (x) => `<button type="button" class="vbtn icon ghost" aria-label="Xem chi tiết" title="Xem chi tiết" data-go="${x.go}">${EYE}</button>`;
+    /* Mã / icon mở màn ĐTMS qua data-sxi-open: ghi nhớ tab này để nút ← của màn ĐTMS quay về (RET bên dưới). */
+    const view = (x) => `<button type="button" class="vbtn icon ghost" aria-label="Xem chi tiết" title="Xem chi tiết" data-sxi-open="${x.go}" data-sxi-code="${esc(c)}">${EYE}</button>`;
     return `<div data-sx-ms>
       <section class="vcard pad24"><div class="vcard-h"><h3>Danh sách đề xuất mua sắm</h3>${btn}</div>
         ${filters}
         ${window.SxChung.table([['Thao tác', 80, 'c'], ['Trạng thái', 130], ['Loại', 140], ['Mã đề xuất / hồ sơ', 170], ['Tên đề xuất mua sắm', 380], ['Đề tài / nhiệm vụ', 380], ['Giá trị đề xuất (đồng)', 170, 'r'], ['Người tạo', 160], ['Ngày tạo', 110]], list,
     (x) => `${window.SxChung.acts(view(x))}<td>${badge(...INV_PH[x.phase])}</td><td>${badge(...INV_TY[x.type])}</td>
-      <td>${x.code ? `<a class="link sxi-code" data-go="${x.go}" title="${x.type === 'TS' ? 'Xem chi tiết hồ sơ' : 'Xem chi tiết đề xuất mua sắm'}">${esc(x.code)}</a>` : '<span class="faint">Chưa có mã ĐXMS</span>'}</td><td>${k.clamp(x.title)}</td><td>${nvCell}</td>
+      <td>${x.code ? `<a class="link sxi-code" data-sxi-open="${x.go}" data-sxi-code="${esc(c)}" title="${x.type === 'TS' ? 'Xem chi tiết hồ sơ' : 'Xem chi tiết đề xuất mua sắm'}">${esc(x.code)}</a>` : '<span class="faint">Chưa có mã ĐXMS</span>'}</td><td>${k.clamp(x.title)}</td><td>${nvCell}</td>
       <td class="r num">${num(x.value)}</td><td>${k.clamp(pName(x.creator))}</td><td class="num">${esc(dmy(x.created))}</td>`)}</section></div>`;
   }
   /* ---------- Màn điều hướng sang ĐTMS từ [Lập đề xuất mua sắm] (bản tượng trưng của màn ĐTMS) ----------
@@ -533,8 +534,22 @@
         ${k.field('Mật', sel('sxi-mat2', 'Không', ['Không', 'Mật']))}
         ${k.field('Mục tiêu', `<textarea class="vctl" rows="2">Đầu tư tài sản cố định phục vụ sản xuất ${esc(p.product)} của dự án ${esc(p.code)}.</textarea>`, { cls: 'span3' })}</div></section></div>`;
   }
+  /* hoaidt10 09/12: mở Chi tiết đề xuất mua sắm / Chi tiết hồ sơ KĐT (ĐTMS) từ tab Đầu tư mua sắm → nút ← của màn đó về lại tab Đầu tư mua sắm của dự án.
+     RET = { to: đường dẫn màn ĐTMS, back: tab dự án }; còn hiệu lực khi đang ở màn đó hoặc màn con (vd /bpmn), sang màn khác thì bỏ. Không sửa file dùng chung. */
+  let RET = null;
+  const dec = (h) => { try { return decodeURIComponent(String(h || '').replace(/^#\/?/, '')); } catch (err) { return String(h || ''); } };
+  window.addEventListener('hashchange', () => { if (RET && !dec(location.hash).startsWith(RET.to) && dec(location.hash) !== dec(RET.back)) RET = null; });
+  document.addEventListener('click', (e) => {
+    if (!RET || !e.target.closest) return;
+    const b = e.target.closest('.pg-head .vbtn.back');
+    if (!b || dec(location.hash) !== RET.to) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const back = RET.back; RET = null; location.hash = back;
+  }, true);
   document.addEventListener('click', (e) => {
     const t = e.target; if (!t.closest) return;
+    const o = t.closest('[data-sxi-open]');
+    if (o) { e.preventDefault(); RET = { to: dec(o.dataset.sxiOpen), back: '#/sx/du-an/' + encodeURIComponent(o.dataset.sxiCode) + '/ms' }; location.hash = '#/' + o.dataset.sxiOpen; return; }
     const m = t.closest('[data-sxi-menu]');
     if (m) { INV.menu = INV.menu === m.dataset.sxiMenu ? null : m.dataset.sxiMenu; rerender(); return; }
     const g = t.closest('[data-sxi-go]');
