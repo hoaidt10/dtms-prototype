@@ -10,7 +10,8 @@ const as = async (page, pid, hash) => { await page.evaluate(([p, h]) => { Flow.s
 test('SX-02: danh sách đủ cột, mọi dòng mở được chi tiết, tìm kiếm theo từ khoá, không chữ BA', async ({ page }) => {
   await fresh(page, '#/sx/du-an');
   await expect(page.locator('.pg-title')).toContainText('Danh sách dự án sản xuất');
-  await expect(page.locator('.vtable thead th')).toHaveText(['STT', 'Trạng thái', 'Mã dự án', 'Tên dự án', 'Sản phẩm · phiên bản', 'Khối', 'Mô hình tổ chức', 'Số lượng',
+  // hoaidt10 09/12: bỏ cột Số lượng, Sản phẩm không kèm phiên bản (theo form Thêm mới); Dự án = tên kèm mã (góp ý 26/11).
+  await expect(page.locator('.vtable thead th')).toHaveText(['STT', 'Trạng thái', 'Dự án', 'Sản phẩm', 'Khối', 'Mô hình tổ chức',
     'Đơn vị sản xuất', 'Giám đốc dự án', 'Ngày bắt đầu', 'Ngày kết thúc', 'Tiến độ', 'Mốc chậm']);
   await expect(page.locator('.vtable tbody tr')).toHaveCount(4);
   expect(await page.locator('main').innerText()).not.toMatch(BA);

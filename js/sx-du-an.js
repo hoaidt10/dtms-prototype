@@ -186,7 +186,7 @@
   /* ---------- SX-02 Danh sách dự án sản xuất ---------- */
   const href = (p) => 'sx/du-an/' + encodeURIComponent(p.code);
   const rowOf = (p) => Object.assign({}, p, { pmN: pName(p.pm), facN: p.factory ? catName('sx-don-vi', p.factory) : '', modelN: catName('sx-mo-hinh', p.model),
-    prog: progressOf(p), late: lateCount(p), prodN: `${p.product} · ${p.version}` });
+    prog: progressOf(p), late: lateCount(p), prodN: `${p.product} — ${(prodOf(p.product) || {}).name || ''}` });
   /* Ô tổng hợp số lượng (nhánh hoaidt10): lọc nhanh như Nhiệm vụ đơn vị — bấm lại ô đang chọn hoặc Tổng số để bỏ lọc. */
   const DTILE = { cur: 'all' };
   const DTILES = [['all', 'Tổng số', 'Mọi dự án trong phạm vi xem'], ['PLANNING', 'Lập kế hoạch', 'Chưa phê duyệt kế hoạch'], ['PREPARING', 'Chuẩn bị sản xuất', 'Chuyển giao, mua sắm, bàn giao nhà máy'],
@@ -225,11 +225,12 @@
         ${sel('factory', 'Đơn vị sản xuất', { options: k.catOpts('sx-don-vi') })}
         ${sel('pm', 'Giám đốc dự án', { options: D.personas.filter((x) => x.urd === 'R-SX-PM').map((x) => ({ value: x.id, label: x.name })) })}
         ${sel('late', 'Có mốc chậm', { searchable: false, options: yes })}`,
-      cols: [['Trạng thái', 160, 'c'], ['Dự án', 380], ['Sản phẩm · phiên bản', 200], ['Khối', 90], ['Mô hình tổ chức', 200], ['Số lượng', 120, 'r'],
+      /* hoaidt10 09/12: bỏ cột Số lượng, Sản phẩm không kèm phiên bản — theo form Thêm mới (đã bỏ Số lượng / Đơn vị tính, Phiên bản). */
+      cols: [['Trạng thái', 160, 'c'], ['Dự án', 380], ['Sản phẩm', 220], ['Khối', 90], ['Mô hình tổ chức', 200],
         ['Đơn vị sản xuất', 220], ['Giám đốc dự án', 180], ['Ngày bắt đầu', 120], ['Ngày kết thúc', 120], ['Tiến độ', 100, 'r'], ['Mốc chậm', 100, 'c']],
       href,
       cell: (p) => `<td class="c">${stBadge(p)}</td><td>${NC(p.name, p.code, { go: href(p), tip: 'Xem chi tiết dự án' })}</td><td>${k.clamp(p.prodN)}</td>
-        <td>${esc(KHOI[p.khoi])}</td><td>${k.clamp(p.modelN)}</td><td class="r num">${num(p.qty)} ${esc(p.unitName)}</td><td>${k.clamp(p.facN)}</td><td>${k.clamp(p.pmN)}</td>
+        <td>${esc(KHOI[p.khoi])}</td><td>${k.clamp(p.modelN)}</td><td>${k.clamp(p.facN)}</td><td>${k.clamp(p.pmN)}</td>
         <td class="num">${esc(dmy(p.start))}</td><td class="num">${esc(dmy(p.end))}</td><td class="r num">${p.prog}%</td>
         <td class="c">${p.late ? badge(String(p.late), 'error') : k.dash}</td>`,
     });
@@ -732,7 +733,7 @@
   ];
   function importDlg() {
     window.SxChung.importDlg({ entity: 'dự án sản xuất', tpl: 'mau-nhap-du-an-san-xuat.xlsx', file: 'danh-sach-du-an-san-xuat.xlsx', unit: 'dự án',
-      cols: [['Tên dự án', 300], ['Khối', 90], ['Mô hình tổ chức', 200], ['Sản phẩm', 120], ['Số lượng', 110], ['Giám đốc dự án', 170], ['Ngày bắt đầu', 120], ['Ngày kết thúc', 120]],
+      cols: [['Tên dự án', 300], ['Khối', 90], ['Mô hình tổ chức', 200], ['Sản phẩm', 120], ['Giám đốc dự án', 170], ['Ngày bắt đầu', 120], ['Ngày kết thúc', 120]],
       rows: () => IMP.map(([name, khoi, model, product, qty, unitName, pm, start, end, bk, bn]) => {
         const errs = [], pr = prodOf(product);
         if (!pr) errs.push(`Sản phẩm ${product} không có trong danh sách sản phẩm.`);
@@ -746,7 +747,7 @@
         if (ms(end) <= ms(start)) errs.push('Ngày kết thúc phải sau Ngày bắt đầu.');
         return { errs, data: { name, khoi, model, product, version: pr ? pr.version : '', qty, unitName, pm, start, end, basis: pk ? ['PAKD', `PAKD số ${pk.no} ngày ${dmy(pk.date)}`] : [bk, bn],
           pakd: pk ? pk.code : null, khsxkd: pk ? pk.kh : null, trial: khoi === 'K1', factory: null, customer: pk ? pk.customer : '', goal: '' },
-          cells: [name, KHOI[khoi], catName('sx-mo-hinh', model), product, `${num(qty)} ${unitName}`, pName(pm), dmy(start), dmy(end)] };
+          cells: [name, KHOI[khoi], catName('sx-mo-hinh', model), product, pName(pm), dmy(start), dmy(end)] };
       }),
       commit: (ok) => {
         ok.forEach((r) => {
