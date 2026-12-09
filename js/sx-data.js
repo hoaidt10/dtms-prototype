@@ -554,6 +554,15 @@
      phase: DRAFT Dự thảo | SENT Đã đề xuất (đang phê duyệt trên ĐTMS) | WAIT Đã đề xuất, đã duyệt — chờ mua sắm | DONE Hoàn thành (đã nhập kho / bàn giao).
      D.sxTscd: hạng mục tài sản cố định cần đầu tư của dự án (mục con "Đề xuất mua sắm tài sản cố định" ở tab Kế hoạch); rec = hồ sơ đã lập, chưa có = Chưa bắt đầu.
      Mã dùng mã có sẵn bên ĐTMS (data.js) để bấm mã mở Chi tiết đề xuất mua sắm (#/luong/<mã>) / Chi tiết hồ sơ KĐT (#/ho-so-kdt/<mã>). */
+  /* hoaidt10 09/12 — hạng mục sản xuất theo module / sản phẩm của tab Tiến độ và chất lượng (chỉ ở 2 bảng theo hạng mục, không đổi bước 9 của kế hoạch).
+     { key, name, unit, target, plan (kế hoạch / ngày làm việc), from (ngày bắt đầu), ok / ng (lũy kế đạt / lỗi đến hiện tại),
+       last: 7 ngày gần nhất [kế hoạch, đạt, lỗi] theo ngày của số liệu VMMS / MES (SxKq) — 'KQ' = lấy đúng số liệu sản phẩm hoàn chỉnh của SxKq (khớp khối Kết quả sản xuất) }. */
+  D.sxProdItems = {
+    'DA-SX-2026-001': [
+      { key: 'PA', name: 'Module khuếch đại công suất RF 25W', unit: 'chiếc', target: 80, plan: 2, from: '2026-09-14', ok: 52, ng: 6,
+        last: [[2, 2, 0], [2, 2, 1], [2, 3, 0], [2, 2, 0], [2, 1, 1], [0, 0, 0], [2, 2, 0]] },
+      { key: 'VT', name: 'Module VT-25 — Đài thu phát vô tuyến chiến thuật VT-25', unit: 'bộ', target: 40, plan: 1, from: '2026-10-01', ok: 22, ng: 14, last: 'KQ' }],
+  };
   D.sxInvestVt = {
     'DA-SX-2026-001': [
       { code: 'ĐXMS-2026-0135', title: 'Mua sắm công cụ dụng cụ đo kiểm đài VT-25', value: 154000000, creator: 'sxpm', created: '2026-11-28', phase: 'DRAFT' },

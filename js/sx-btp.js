@@ -140,12 +140,60 @@
       ${r.on ? `<button type="button" class="vbtn secondary" data-btp-fclear="${esc(p.code)}|${t}">Xoá lọc</button>` : ''}<span class="cap btp-sum">${summary}</span></div>`;
   }
   const BTP_CSS = '<style data-btp-css>.btp-f{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}.btp-f .vfield{width:180px;margin:0}'
-    + '.btp-f .btp-sum{margin-left:auto;padding-bottom:8px}.btp-note{font-size:12px}</style>';
+    + '.btp-f .btp-sum{margin-left:auto;padding-bottom:8px}.btp-note{font-size:12px}'
+    + '.btp-mt th.btp-grp{border-left:1px solid #E4E7EC}.btp-mt th.btp-grp .faint{font-weight:400;font-size:12px}.btp-mt thead tr.btp-sub th{top:auto}</style>';
 
+  /* hoaidt10 09/12: dự án có hạng mục sản xuất theo module / sản phẩm (D.sxProdItems) — 2 bảng mỗi dòng một ngày (mới nhất trước), mỗi hạng mục một nhóm cột, 7 ngày / trang.
+     7 ngày gần nhất theo ngày của số liệu VMMS / MES; phần lũy kế trước đó trải đều các ngày làm việc từ ngày bắt đầu hạng mục (GIẢ LẬP P-250). Dự án khác giữ bảng dạng cây. */
+  function modDaily(p) {
+    const its = (D.sxProdItems || {})[p.code]; if (!its) return null;
+    const d = window.SxKq ? window.SxKq.dataOf(p) : null, win = d ? d.day.map((x) => ms(x[0])) : [];
+    const per = its.map((it) => {
+      const last = it.last === 'KQ' ? (d ? d.day.map((x) => [x[1], x[2], x[3]]) : []) : it.last;
+      const pre = workdays(ms(it.from), (win.length ? win[0] : today() + DAY) - DAY);
+      const oks = spread(Math.max(0, it.ok - last.reduce((a, x) => a + x[1], 0)), pre.length), ngs = spread(Math.max(0, it.ng - last.reduce((a, x) => a + x[2], 0)), pre.length);
+      const m = new Map();
+      pre.forEach((t, i) => m.set(t, { plan: it.plan, ok: oks[i], ng: ngs[i] }));
+      win.forEach((t, i) => { if (last[i]) m.set(t, { plan: last[i][0], ok: last[i][1], ng: last[i][2] }); });
+      return m;
+    });
+    const cum = its.map(() => 0);
+    const rows = [...new Set(per.flatMap((m) => [...m.keys()]))].sort((a, b) => a - b)
+      .map((t) => ({ t, v: per.map((m, i) => { const x = m.get(t); if (x) cum[i] += x.ok; return x ? Object.assign({ cum: cum[i] }, x) : null; }) }));
+    return { its, rows };
+  }
+  function modTable(id, its, rows, sub, cell) {
+    const k = K(), L = k.LST[id] || (k.LST[id] = { page: 1, size: 7, psOpen: false });
+    const pages = Math.max(1, Math.ceil(rows.length / L.size)); if (L.page > pages) L.page = pages;
+    const off = (L.page - 1) * L.size, n = sub.length;
+    const head = `<thead><tr><th class="ord" rowspan="2">STT</th><th rowspan="2" style="width:120px;min-width:120px">Ngày</th>${its.map((it) => `<th class="c btp-grp" colspan="${n}">${esc(it.name)}<div class="faint">Mục tiêu ${num(it.target)} ${esc(it.unit)}</div></th>`).join('')}</tr>
+      <tr class="btp-sub">${its.map(() => sub.map(([h, w]) => `<th class="r" style="width:${w}px;min-width:${w}px">${h}</th>`).join('')).join('')}</tr></thead>`;
+    const body = rows.slice(off, off + L.size).map((r, i) => `<tr><td class="ord">${off + i + 1}</td><td class="num">${esc(dmy(iso(r.t)))}</td>${r.v.map((x, j) => (x ? cell(x, its[j]) : sub.map(() => `<td class="r">${k.dash}</td>`).join(''))).join('')}</tr>`).join('')
+      || `<tr><td class="vtable-empty" colspan="${2 + its.length * n}"><img src="assets/empty-table.svg" alt="">Chưa có dữ liệu</td></tr>`;
+    return `<div class="vtable-vp"><table class="vtable btp-mt">${head}<tbody>${body}</tbody></table></div>`
+      + window.UI.pager({ id, total: rows.length, page: L.page, size: L.size, open: L.psOpen, sizes: [7, 14, 30] });
+  }
+  function modBlocks(p, M, alerts, note) {
+    const R1 = rangeOf(p.code, 'prog'), R2 = rangeOf(p.code, 'qual'), k = K();
+    const td = (v, cls) => `<td class="r"><span class="num${cls ? ' ' + cls : ''}">${v}</span></td>`;
+    const inR = (R) => M.rows.filter((r) => r.t >= R.a && r.t <= R.b).reverse();
+    const tot = (l, i, f) => l.reduce((a, r) => a + ((r.v[i] || {})[f] || 0), 0);
+    const r1 = inR(R1), r2 = inR(R2);
+    const sum1 = M.its.map((it, i) => `${esc(it.name.split(' — ')[0])}: ${R1.on ? `${num(tot(r1, i, 'ok'))} ${esc(it.unit)} trong kỳ` : `${num(it.ok)} / ${num(it.target)} ${esc(it.unit)} (${pctTxt(it.ok, it.target)})`}`).join(' · ');
+    const sum2 = M.its.map((it, i) => { const ok = R2.on ? tot(r2, i, 'ok') : it.ok, ng = R2.on ? tot(r2, i, 'ng') : it.ng; return `${esc(it.name.split(' — ')[0])}: ${num(ng)} lỗi · tỷ lệ đạt ${pctTxt(ok, ok + ng)}`; }).join(' · ');
+    const prog = modTable('btp-mprog-' + p.code, M.its, r1, [['Kế hoạch ngày', 110], ['Sản lượng đạt', 120], ['Lũy kế (hoàn thành)', 160]],
+      (x, it) => `${x.plan ? td(num(x.plan)) : `<td class="r">${k.dash}</td>`}${td(num(x.ok), x.plan && x.ok < x.plan ? 't-err' : '')}<td class="r"><span class="num">${num(x.cum)}</span> <span class="faint">(${pctTxt(x.cum, it.target)})</span></td>`);
+    const qual = modTable('btp-mqual-' + p.code, M.its, r2, [['Số đạt', 100], ['Số lỗi IPQC', 110], ['Tỷ lệ lỗi', 100]],
+      (x) => `${td(num(x.ok))}${td(num(x.ng), x.ng ? 't-err' : '')}${td(x.ok + x.ng ? pctTxt(x.ng, x.ok + x.ng) : k.dash)}`);
+    return `<section class="vcard pad24" data-btp-prog><div class="vcard-h"><h3>Tiến độ sản lượng theo hạng mục</h3><span class="cap">Sản lượng từng ngày theo hạng mục, mới nhất trước</span></div>${alerts}${note}${filterBar(p, 'prog', sum1)}${prog}</section>
+      <section class="vcard pad24" data-btp-qual><div class="vcard-h"><h3>Chất lượng theo hạng mục</h3><span class="cap">Số đạt, số lỗi IPQC từng ngày theo hạng mục, mới nhất trước</span></div>${filterBar(p, 'qual', sum2)}${qual}</section>`;
+  }
   function projectTab(p) {
     const k = K(), list = items(p), risk = list.filter((x) => x.st[0] === 'Có nguy cơ chậm');
     const alerts = risk.length ? `<div class="hd-alerts"><div class="hd-alert warning">${icon('info')}<span>${risk.length} hạng mục có nguy cơ chậm: ${esc(risk.map((x) => x.name).join('; '))}</span></div></div>` : '';
     const note = RUN.includes(p.status) ? '' : `<p class="cap">${p.status === 'DONE' ? 'Dự án đã hoàn thành.' : 'Dự án chưa bắt đầu sản xuất: số liệu cập nhật khi dự án chuyển Đang sản xuất.'}</p>`;
+    const M = modDaily(p);
+    if (M) { const S = window.SxKq; return `<div data-sx-btp>${BTP_CSS}${S ? S.prodBlocks(p) : ''}${modBlocks(p, M, alerts, note)}${S ? S.iqcBlock(p) : ''}</div>`; }
     const D9 = daily(p), unit = esc(p.unitName || '');
     const sum = (l, f) => l.reduce((a, x) => a + (x[f] || 0), 0);
     const td = (v, cls) => `<span class="num${cls ? ' ' + cls : ''}">${v}</span>`;
@@ -208,12 +256,12 @@
         { h: 'Kết quả IPQC gần nhất', w: 150, align: 'c', cell: (x) => { if (x.kid) return ''; const last = ipqcOf(p, x.it.key)[0]; return last ? (last.kq === 'DAT' ? badge('Đạt', 'success') : badge('Không đạt', 'error')) : k.dash; } },
       ] });
 
-    /* Góp ý VHT Khối 2 (03/12) + 08/12: Kết quả sản xuất (ô chỉ số) → 2 bảng theo hạng mục → Tiến độ IQC → Tiến độ VTLK (chuyển từ tab Nghiệm thu sản phẩm). */
+    /* Góp ý VHT Khối 2 (03/12) + 08/12: Kết quả sản xuất (ô chỉ số) → 2 bảng theo hạng mục → Tiến độ IQC. hoaidt10 09/12: bỏ Tiến độ vật tư linh kiện (VTLK). */
     const S = window.SxKq;
     return `<div data-sx-btp>${BTP_CSS}${S ? S.prodBlocks(p) : ''}
       <section class="vcard pad24" data-btp-prog><div class="vcard-h"><h3>Tiến độ sản lượng theo hạng mục</h3><span class="cap">${esc(KIND[p.model] || '')} · mở hạng mục để xem sản lượng từng ngày</span></div>${alerts}${note}${filterBar(p, 'prog', sum1)}${prog}</section>
       <section class="vcard pad24" data-btp-qual><div class="vcard-h"><h3>Chất lượng theo hạng mục</h3><span class="cap">Số đạt, số lỗi IPQC theo hạng mục · mở hạng mục để xem lỗi theo loại</span></div>${filterBar(p, 'qual', sum2)}${qual}</section>
-      ${S ? S.iqcBlock(p) + S.vtlkBlock(p) : ''}</div>`;
+      ${S ? S.iqcBlock(p) : ''}</div>`;
   }
   document.addEventListener('change', (e) => {
     const f = e.target.closest && e.target.closest('[data-btp-f]');

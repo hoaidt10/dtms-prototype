@@ -45,27 +45,23 @@ test('Gia công theo lô (DA-003, vai Nhà máy): lấy số từ trạm đo, nh
   expect(page.errors).toEqual([]);
 });
 
-test('VMC theo mốc (DA-001): % lũy kế phải lớn hơn hiện tại, ngày không sau hôm nay; Sub PM không cập nhật mốc VMC', async ({ page }) => {
+test('DA-001: 2 bảng theo hạng mục mỗi dòng một ngày (Module khuếch đại RF 25W, Module VT-25), 7 ngày / trang; không còn Tiến độ VTLK', async ({ page }) => {
+  // hoaidt10 09/12 (thay ca VMC theo mốc — bảng chỉ xem từ 08/12, không còn nút Cập nhật).
   await fresh(page, '#/sx/du-an');
   await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-001');
   await tab(page);
-  await expect(page.locator('[data-sx-btp]')).toContainText('Theo dõi theo mốc tổng');
-  await expect(row(page, 'Hoàn thành chế tạo, tích hợp')).toContainText('55%');
-  await row(page, 'Hoàn thành chế tạo, tích hợp').locator('[data-btp-up]').click();
-  await page.locator('.vmodal [data-ef="qty"]').fill('50');
-  await ok(page);
-  await expect(page.locator('.vmodal .vfield.invalid')).toHaveCount(1);
-  await page.locator('.vmodal [data-ef="ngay"]').fill('20/11/2026');
-  await page.locator('.vmodal [data-ef="ngay"]').press('Tab');
-  await page.locator('.vmodal [data-ef="qty"]').fill('80');
-  await ok(page);
-  await expect(page.locator('.toast').last()).toContainText('không được sau ngày hiện tại');
-  await page.locator('.vmodal [data-ef="ngay"]').fill('16/11/2026');
-  await ok(page);
-  await expect(row(page, 'Hoàn thành chế tạo, tích hợp')).toContainText('80%');
-  await as(page, 'sxsub', '#/sx/du-an/DA-SX-2026-001');
-  await tab(page);
-  await expect(page.locator('[data-btp-up]')).toHaveCount(0);
+  for (const sec of ['[data-btp-prog]', '[data-btp-qual]']) {
+    const s = page.locator(sec);
+    await expect(s.locator('thead th.btp-grp')).toHaveCount(2);
+    await expect(s.locator('thead')).toContainText('Module khuếch đại công suất RF 25W');
+    await expect(s.locator('thead')).toContainText('Module VT-25 — Đài thu phát vô tuyến chiến thuật VT-25');
+    await expect(s.locator('tbody tr')).toHaveCount(7);
+    await expect(s.locator('tbody tr').first()).toContainText('16/11/2026'); // mới nhất trước
+  }
+  await expect(page.locator('[data-btp-prog] tbody tr').first()).toContainText('22 (55,0%)'); // khớp Kết quả sản xuất (22 / 40 bộ)
+  await page.locator('[data-btp-prog] .pgn[data-pg="2"]').click();
+  await expect(page.locator('[data-btp-prog] tbody tr').first()).toContainText('09/11/2026');
+  await expect(page.locator('[data-kq-vtlk]')).toHaveCount(0);
   expect(page.errors).toEqual([]);
 });
 

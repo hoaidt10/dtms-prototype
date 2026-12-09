@@ -164,7 +164,7 @@ test('Mục 4: chi tiết dự án — Tiến độ và chất lượng (Từ VM
   await expect(btp.locator('[data-btp-prog] .btp-sum')).toContainText('Trong kỳ');
   await btp.locator('[data-btp-fclear$="|prog"]').click();
   await expect(btp.locator('[data-btp-prog] .btp-sum')).toContainText('Toàn bộ dự án');
-  await expect(btp.locator('[data-kq-vtlk]')).toContainText('Bị chậm');
+  await expect(btp.locator('[data-kq-vtlk]')).toHaveCount(0); // hoaidt10 09/12: bỏ Tiến độ vật tư linh kiện (VTLK)
   await expect(btp.locator('[data-btp-qual] thead')).toContainText('Tỷ lệ đạt');
   await expect(btp.locator('[data-sxnt-ipqc-new]')).toHaveCount(0); // bỏ Thêm mới
   await expect(btp).not.toContainText('Nhật ký sản lượng');
