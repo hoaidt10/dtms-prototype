@@ -23,11 +23,16 @@ test('Menu không còn Cung ứng vật tư; tab Đầu tư mua sắm có lọc 
   await expect(ms.locator('tbody tr')).toHaveCount(3);
   await ms.locator('[data-sxi-st="DONE"]').click();
   await expect(ms.locator('tbody tr')).toHaveCount(1);
-  await expect(ms.locator('tbody tr')).toContainText('HS-KĐT-2026-0031');
-  await ms.locator('tbody tr [data-sxi-view]').click();
-  await expect(page.locator('.vmodal [data-sxi-view-form]')).toContainText('Đầu tư phòng đo kiểm tương thích điện từ (EMC)');
-  await page.locator('.vmodal [data-close]').first().click();
+  await expect(ms.locator('tbody tr')).toContainText('HS-2026-0027-2');
   expect(await page.locator('main').innerText()).not.toMatch(BA);
+  // Bấm mã: Tài sản cố định → Chi tiết hồ sơ KĐT; Vật tư → Chi tiết đề xuất mua sắm (ĐTMS).
+  await ms.locator('tbody a.link', { hasText: 'HS-2026-0027-2' }).click();
+  await expect(page).toHaveURL(/#\/ho-so-kdt\/HS-2026-0027-2$/);
+  await expect(page.locator('main')).toContainText('Chi tiết hồ sơ');
+  await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-002/ms');
+  await page.locator('[data-sx-ms] tbody a.link', { hasText: 'ĐXMS-2026-0142' }).click();
+  await expect(page).toHaveURL(/#\/luong\/(%C4%90|Đ)XMS-2026-0142$/);
+  await expect(page.locator('main')).toContainText('Chi tiết đề xuất mua sắm');
   expect(page.errors).toEqual([]);
 });
 
@@ -37,9 +42,8 @@ test('[Lập đề xuất mua sắm]: Vật tư / Linh kiện → Lập đề xu
   await page.locator('[data-ttab="ms"]').click();
   await page.locator('[data-sxi-menu]').click();
   const pop = page.locator('[data-sxi-pop]');
-  await expect(pop).toContainText('Vật tư / Linh kiện');
-  await expect(pop).toContainText('Điều hướng sang màn "Lập đề xuất mua sắm"');
-  await expect(pop).toContainText('Điều hướng sang màn "Thêm mới hồ sơ phê duyệt KĐT"');
+  await expect(pop.locator('button')).toHaveText(['Vật tư / Linh kiện', 'Tài sản cố định']);
+  await expect(pop).not.toContainText('Điều hướng');
   await pop.locator('[data-sxi-go$="/lap-dxms"]').click();
   await expect(page.locator('.pg-title')).toContainText('Lập đề xuất mua sắm');
   const f1 = page.locator('[data-sxi-form="dxms"]');

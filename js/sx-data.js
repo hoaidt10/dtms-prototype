@@ -564,26 +564,27 @@
   ];
   /* hoaidt10 09/12 — tab Đầu tư mua sắm của dự án: đề xuất mua sắm vật tư lập thẳng trên ĐTMS (ngoài các đề xuất từ MBOM ở trên) và hồ sơ mua sắm tài sản cố định (hồ sơ phê duyệt KĐT).
      phase: DRAFT Dự thảo | SENT Đã đề xuất (đang phê duyệt trên ĐTMS) | WAIT Đã đề xuất, đã duyệt — chờ mua sắm | DONE Hoàn thành (đã nhập kho / bàn giao).
-     D.sxTscd: hạng mục tài sản cố định cần đầu tư của dự án (mục con "Đề xuất mua sắm tài sản cố định" ở tab Kế hoạch); rec = hồ sơ đã lập, chưa có = Chưa bắt đầu. */
+     D.sxTscd: hạng mục tài sản cố định cần đầu tư của dự án (mục con "Đề xuất mua sắm tài sản cố định" ở tab Kế hoạch); rec = hồ sơ đã lập, chưa có = Chưa bắt đầu.
+     Mã dùng mã có sẵn bên ĐTMS (data.js) để bấm mã mở Chi tiết đề xuất mua sắm (#/luong/<mã>) / Chi tiết hồ sơ KĐT (#/ho-so-kdt/<mã>). */
   D.sxInvestVt = {
     'DA-SX-2026-001': [
-      { code: 'ĐXMS-2026-0161', title: 'Mua sắm công cụ dụng cụ đo kiểm đài VT-25', value: 154000000, creator: 'sxpm', created: '2026-11-28', phase: 'DRAFT' },
-      { code: 'ĐXMS-2026-0155', title: 'Thuê dịch vụ gia công cơ khí CNC vỏ đài VT-25', value: 420000000, creator: 'sxpm', created: '2026-11-05', phase: 'SENT' }],
+      { code: 'ĐXMS-2026-0135', title: 'Mua sắm công cụ dụng cụ đo kiểm đài VT-25', value: 154000000, creator: 'sxpm', created: '2026-11-28', phase: 'DRAFT' },
+      { code: 'ĐXMS-2026-0129', title: 'Thuê dịch vụ gia công cơ khí CNC vỏ đài VT-25', value: 420000000, creator: 'sxpm', created: '2026-11-05', phase: 'SENT' }],
     'DA-SX-2026-002': [
-      { code: 'ĐXMS-2026-0150', title: 'Mua sắm phần tử quang học, cảm biến ảnh khối quang học QĐ-12', value: 2220000000, creator: 'sxpm', created: '2026-10-20', phase: 'SENT' },
+      { code: 'ĐXMS-2026-0131', title: 'Mua sắm phần tử quang học, cảm biến ảnh khối quang học QĐ-12', value: 2220000000, creator: 'sxpm', created: '2026-10-20', phase: 'SENT' },
       { code: 'ĐXMS-2026-0142', title: 'Mua sắm vật tư, linh kiện chế thử khối nguồn QĐ-12', value: 111200000, creator: 'sxpm', created: '2026-06-10', phase: 'DONE' }],
   };
   D.sxTscd = {
     'DA-SX-2026-001': [
-      { key: 'TS1', name: 'Đầu tư hệ thống đo kiểm RF tự động cho đài VT-25', rec: { code: 'HS-KĐT-2026-0044', value: 8200000000, creator: 'sxpm', created: '2026-11-26', phase: 'DRAFT' } },
-      { key: 'TS2', name: 'Đầu tư buồng thử môi trường nhiệt độ – độ ẩm', rec: { code: 'HS-KĐT-2026-0039', value: 12500000000, creator: 'sxpm', created: '2026-08-25', phase: 'WAIT' } },
-      { key: 'TS3', name: 'Đầu tư phòng đo kiểm tương thích điện từ (EMC)', rec: { code: 'HS-KĐT-2026-0031', value: 18900000000, creator: 'sxpm', created: '2026-05-12', phase: 'DONE' } },
+      { key: 'TS1', name: 'Đầu tư hệ thống đo kiểm RF tự động cho đài VT-25', rec: { code: 'HS-2026-0026-2', value: 8200000000, creator: 'sxpm', created: '2026-11-26', phase: 'DRAFT' } },
+      { key: 'TS2', name: 'Đầu tư buồng thử môi trường nhiệt độ – độ ẩm', rec: { code: 'HS-2026-0039-2', value: 12500000000, creator: 'sxpm', created: '2026-08-25', phase: 'WAIT' } },
+      { key: 'TS3', name: 'Đầu tư phòng đo kiểm tương thích điện từ (EMC)', rec: { code: 'HS-2026-0027-2', value: 18900000000, creator: 'sxpm', created: '2026-05-12', phase: 'DONE' } },
       { key: 'TS4', name: 'Đầu tư bàn rung kiểm tra độ bền cơ học', rec: null }],
     'DA-SX-2026-002': [
-      { key: 'TS1', name: 'Đầu tư thiết bị căn chỉnh trục quang', rec: { code: 'HS-KĐT-2026-0046', value: 6400000000, creator: 'sxpm', created: '2026-10-02', phase: 'SENT' } },
+      { key: 'TS1', name: 'Đầu tư thiết bị căn chỉnh trục quang', rec: { code: 'HS-2026-0012-2', value: 6400000000, creator: 'sxpm', created: '2026-10-02', phase: 'SENT' } },
       { key: 'TS2', name: 'Đầu tư bàn thử rung cho khối quang học', rec: null }],
     'DA-SX-2026-003': [
-      { key: 'TS1', name: 'Đầu tư bộ đồ gá kiểm tra chức năng (FCT) bộ phát WM-6', rec: { code: 'HS-KĐT-2026-0028', value: 1850000000, creator: 'sxk2', created: '2026-04-08', phase: 'DONE' } }],
+      { key: 'TS1', name: 'Đầu tư bộ đồ gá kiểm tra chức năng (FCT) bộ phát WM-6', rec: { code: 'HS-2026-0028-2', value: 1850000000, creator: 'sxk2', created: '2026-04-08', phase: 'DONE' } }],
   };
 
   /* ---------- T71 S5 — Bán thành phẩm & tiến độ (SX-11) ----------

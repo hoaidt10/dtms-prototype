@@ -32,7 +32,7 @@ test('SX-10 danh sách: một mã ĐXMS một tên, Trạng thái gửi ĐTMS / 
   await page.locator('[data-ttab="ms"]').click();
   // hoaidt10 09/12: tab Đầu tư mua sắm = danh sách đề xuất / hồ sơ của dự án (đã nhập kho → Hoàn thành), thay các bảng hợp đồng, nhập kho.
   await expect(page.locator('[data-sx-ms] tbody tr', { hasText: 'ĐXMS-2026-0066' })).toContainText('Hoàn thành');
-  await expect(page.locator('[data-sx-ms] tbody tr', { hasText: 'HS-KĐT-2026-0028' })).toContainText('Tài sản cố định');
+  await expect(page.locator('[data-sx-ms] tbody tr', { hasText: 'HS-2026-0028-2' })).toContainText('Tài sản cố định');
   expect(page.errors).toEqual([]);
 });
 
