@@ -37,9 +37,8 @@
     /* COP2 B1 (CDS-BT-03COP tr. 84–85): Nhiệm vụ → Phương án sản xuất kinh doanh (hoàn thiện đầu vào, phê duyệt) → Dự án — sx-pasxkd.js. */
     { label: 'Phương án sản xuất kinh doanh', icon: 'menu_square', path: 'sx/pasxkd', scr: 'SX-22', badge: () => (window.SxPa ? window.SxPa.myCount() : 0) },
     { label: 'Dự án sản xuất', icon: 'view_list', path: 'sx/du-an', scr: 'SX-02', notes: soon('S1', 'SX-02…04') },
-    { label: 'Chuyển giao từ nghiên cứu', icon: 'view_flow', open: true, children: [
-      { label: 'Hồ sơ chuyển giao', path: 'sx/chuyen-giao', scr: 'SX-06', notes: soon('S3', 'SX-06') },
-      { label: 'Sản phẩm sẵn sàng sản xuất', path: 'sx/san-pham', scr: 'SX-07', notes: soon('S3', 'SX-07') }] },
+    /* hoaidt10 09/12: bỏ menu Chuyển giao từ nghiên cứu — hồ sơ chuyển giao và sản phẩm sẵn sàng xem ở tab Hồ sơ chuyển giao của dự án (đồng bộ từ dự án COP1 chọn khi thêm mới).
+       Route #/sx/chuyen-giao, #/sx/san-pham giữ cho liên kết từ việc của tôi / báo cáo. */
     { label: 'Cung ứng vật tư', icon: 'phan_he_mua_sam', open: true, children: [
       { label: 'Nhu cầu vật tư', path: 'sx/nhu-cau', scr: 'SX-17' },
       { label: 'Đề xuất mua sắm', path: 'sx/mua-sam', scr: 'SX-10' }] },
@@ -397,6 +396,19 @@
      Giám đốc dự án = PM của dự án; Lãnh đạo = Ban Giám đốc Khối 1 cho cả hai khối (chưa có vai lãnh đạo Khối 2). */
   D.sxAssign = (role, p) => ({ 'R-SX-PM': p && p.pm, 'R-SX-LD': 'sxld', 'R-SX-QA': 'sxqa', 'R-SX-RD': (p && p.rd) || 'sxrd', 'R-SX-NM': 'sxnm', 'R-SX-REP': p && p.creator, 'R-SX-XL': p && p.handler, 'R-SX-CAP': p && p.approver }[role] || null);
   /* T71 S3 — gói chuyển giao mẫu: TS-08 R&D đang lập, còn thiếu 3 hồ sơ (cảnh B). (b) Q2: chuyển giao xong trước khi lập dự án (QT-TTSX-4A11 §5.2 mục 27) — chưa có dự án nào của TS-08. pm = cán bộ Quản lý sản xuất của khối thẩm định. */
+  /* hoaidt10 09/12: dự án nghiên cứu (COP1) — nguồn ô "Chuyển giao từ nghiên cứu" khi thêm mới dự án sản xuất; chỉ chọn dự án đã Hoàn thành nghiệm thu.
+     Chọn xong hệ thống đồng bộ hồ sơ đã release theo phiên bản (tab Hồ sơ chuyển giao) và sản phẩm · phiên bản (tab Sản phẩm sẵn sàng). products: [mã, phiên bản, ngày release].
+     GIẢ LẬP P-271 (API đồng bộ từ COP1). */
+  D.sxCop1St = { DONE: ['Hoàn thành', 'success'], ACCEPTANCE: ['Đang nghiệm thu', 'info'], RUNNING: ['Đang thực hiện', 'default'] };
+  D.sxCop1 = [
+    { code: 'DA-NC-2024-031', name: 'Nghiên cứu, thiết kế, chế tạo đài thu phát vô tuyến chiến thuật VT-25', khoi: 'K1', status: 'DONE', nt: '2026-01-20', pm: 'Nguyễn Văn Hùng', products: [['VT-25', 'v2.1_HW_Rev3', '2026-01-28'], ['VT-25', 'v2.0_HW_Rev2', '2025-05-12']] },
+    { code: 'DA-NC-2025-004', name: 'Nghiên cứu, thiết kế tổ hợp quan sát quang điện tử QĐ-12', khoi: 'K1', status: 'DONE', nt: '2026-05-20', pm: 'Trần Minh Đức', products: [['QĐ-12', 'v1.0_HW_Rev2', '2026-05-28']] },
+    { code: 'DA-NC-2025-018', name: 'Nghiên cứu, thiết kế đài ra-đa cảnh giới tầm thấp RĐ-40', khoi: 'K1', status: 'DONE', nt: '2026-09-08', pm: 'Lê Quang Vinh', products: [['RĐ-40', 'v1.3', '2026-09-15']] },
+    { code: 'DA-NC-2025-022', name: 'Nghiên cứu, thiết kế tổ hợp trinh sát điện tử TS-08', khoi: 'K1', status: 'ACCEPTANCE', nt: null, pm: 'Phạm Thành Long', products: [['TS-08', 'v1.0_HW_Rev1', null]] },
+    { code: 'DA-NC-2024-045', name: 'Nghiên cứu, phát triển bộ phát Wi-Fi Mesh WM-6', khoi: 'K2', status: 'DONE', nt: '2026-03-20', pm: 'Đỗ Thu Hà', products: [['WM-6', 'v3.0.1_HW_Rev2', '2026-03-30']] },
+    { code: 'DA-NC-2025-030', name: 'Nghiên cứu, phát triển trạm 5G Macro gNB-M3', khoi: 'K2', status: 'DONE', nt: '2026-10-15', pm: 'Vũ Hoàng Nam', products: [['gNB-M3', 'v1.2', '2026-10-25']] },
+    { code: 'DA-NC-2025-041', name: 'Nghiên cứu, phát triển thiết bị đầu cuối quang ONT-X2', khoi: 'K2', status: 'RUNNING', nt: null, pm: 'Bùi Ngọc Anh', products: [['ONT-X2', 'v2.0', null]] },
+  ];
   D.sxPackages = [{ code: 'GCG-TS-08-01', product: 'TS-08', version: 'v1.0_HW_Rev1', khoi: 'K1', rd: 'sxrd', pm: 'sxpm', created: '2026-10-20', missing: ['K1-HS19', 'K1-HS22', 'K1-HS25'] }];
   /* Điều kiện 4M theo QT-TTSX-4A11 §5.4 bước 4, 6, 7 (kết quả ghi theo BM.QLHDSX.02 — biểu mẫu chưa có, tiêu chí GIẢ LẬP P-246; (b) Q8 bổ sung theo QT).
      Phần tử thứ 3 = tiêu chí hệ thống tự xác định; thứ 4 = loại tài liệu bắt buộc đính kèm khi xác nhận Đạt (ghi vào tab Tài liệu). */

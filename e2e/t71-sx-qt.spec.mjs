@@ -28,7 +28,9 @@ test('Thêm mới dự án từ PAKD đã phê duyệt: điền sẵn, chỉ s�
   await pick(page, 'sxf-pakd', 'PAKD-2026-409');
   await expect(page.locator('#sxf-name')).toHaveValue('Sản xuất đài ra-đa cảnh giới tầm thấp RĐ-40 đợt 2');
   await expect(page.locator('[data-vsel="sxf-product"]')).toContainText('RĐ-40');
-  await expect(page.locator('#sxf-qty')).toHaveValue('6');
+  // hoaidt10 09/12: bỏ Số lượng / Đơn vị tính; PAKD điền sẵn dự án COP1 có sản phẩm RĐ-40.
+  await expect(page.locator('#sxf-qty')).toHaveCount(0);
+  await expect(page.locator('[data-vsel="sxf-cop1"]')).toContainText('DA-NC-2025-018');
   await expect(page.locator('#sxf-end')).toHaveValue('31/10/2027');
   await expect(page.locator('[data-vsel="sxf-khsxkd"]')).toContainText('năm 2027 — Khối 1');
   // Sản phẩm chưa chuyển giao (TS-08) không có trong danh sách.

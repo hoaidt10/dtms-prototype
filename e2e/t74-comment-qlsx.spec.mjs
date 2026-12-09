@@ -186,12 +186,11 @@ test('#97: Nhân sự (thêm, không xoá người đang phụ trách); Hồ sơ
   await expect(ns).toHaveCount(n0);
   // Hồ sơ chuyển giao.
   await tab(page, 'cg');
-  const cg = page.locator('[data-sx-cg] .vcard', { hasText: 'Danh mục tài liệu nhận từ COP1' });
+  // hoaidt10 09/12: tab Hồ sơ chuyển giao = 2 tab con; hồ sơ release theo phiên bản từ dự án COP1 (DA-SX-2026-002 → COP1 của QĐ-12).
+  const cg = page.locator('[data-sx-cg] .vcard', { hasText: 'Tài liệu đã release theo phiên bản' });
   await expect(cg.locator('thead')).toContainText('Phiên bản');
-  await expect(cg.locator('thead')).toContainText('Nguồn');
-  await expect(cg).toContainText('Đồng bộ từ Quản lý hồ sơ KHCN');
-  // DA-SX-2026-002: sản phẩm vào Kho trước khi có hệ thống → mã hồ sơ mở Sản phẩm sẵn sàng sản xuất; dự án có gói thì mở chi tiết gói (sx/chuyen-giao/<gói>).
-  await expect(cg.locator('tbody a[data-go^="sx/san-pham"]').first()).toBeVisible();
+  await expect(cg.locator('thead')).toContainText('Lịch sử phiên bản');
+  await expect(page.locator('[data-sx-cg]')).toContainText('DA-NC-2025-004');
   // Điều kiện sản xuất.
   await tab(page, 'm4');
   await expect(page.locator('[data-sx-m4] h3')).toHaveText('Điều kiện sản xuất');

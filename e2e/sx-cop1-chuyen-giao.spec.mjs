@@ -1,0 +1,68 @@
+// @ts-check
+// hoaidt10 09/12: bỏ menu Chuyển giao từ nghiên cứu; Thêm mới dự án bỏ Số lượng / Đơn vị tính, thêm "Chuyển giao từ nghiên cứu" (dự án COP1 Hoàn thành nghiệm thu);
+// tab Hồ sơ chuyển giao của dự án có 2 tab con [Hồ sơ chuyển giao] (tài liệu release theo phiên bản từ COP1) và [Sản phẩm sẵn sàng].
+import { test, expect } from '@playwright/test';
+import { fresh } from './helpers.mjs';
+
+test.describe.configure({ timeout: 120000 });
+const as = async (page, pid, hash) => { await page.evaluate(([p, h]) => { Flow.setPersona(p); location.hash = h; App.render(); }, [pid, hash]); };
+const pick = async (page, id, val) => { await page.locator(`[data-vsel="${id}"]`).click(); await page.locator(`.vsel-panel [data-opt="${val}"]`).click(); };
+
+test('Menu không còn Chuyển giao từ nghiên cứu', async ({ page }) => {
+  await fresh(page, '#/sx/du-an');
+  await as(page, 'qt', '#/sx/du-an');
+  await expect(page.locator('.sb-nav', { hasText: 'Chuyển giao từ nghiên cứu' })).toHaveCount(0);
+  await expect(page.locator('.sb-nav [data-go="sx/san-pham"]')).toHaveCount(0);
+  expect(page.errors).toEqual([]);
+});
+
+test('Thêm mới: chọn COP1 Hoàn thành → đồng bộ hồ sơ và sản phẩm sẵn sàng sang tab Hồ sơ chuyển giao', async ({ page }) => {
+  await fresh(page, '#/sx/du-an');
+  await as(page, 'sxk2', '#/sx/du-an/create');
+  await expect(page.locator('#sxf-qty')).toHaveCount(0);
+  await expect(page.locator('[data-vsel="sxf-unit"]')).toHaveCount(0);
+  // Chỉ dự án COP1 Hoàn thành của khối: không có ONT-X2 (đang thực hiện), không có dự án Khối 1.
+  await page.locator('[data-vsel="sxf-cop1"]').click();
+  await expect(page.locator('.vsel-panel [data-opt="DA-NC-2025-041"]')).toHaveCount(0);
+  await expect(page.locator('.vsel-panel [data-opt="DA-NC-2025-018"]')).toHaveCount(0);
+  await page.locator('.vsel-panel [data-opt="DA-NC-2025-030"]').click();
+  await expect(page.locator('[data-vsel="sxf-product"]')).toContainText('gNB-M3');
+  await expect(page.locator('[data-sxf-cop1-sync]')).toContainText('hồ sơ chuyển giao và 1 sản phẩm sẵn sàng');
+  // Chọn PASXKD sản phẩm WM-6 → tự đổi sang dự án COP1 của WM-6.
+  await pick(page, 'sxf-pakd', 'PAKD-2026-415');
+  await expect(page.locator('[data-vsel="sxf-cop1"]')).toContainText('DA-NC-2024-045');
+  await expect(page.locator('[data-vsel="sxf-product"]')).toContainText('WM-6');
+  await pick(page, 'sxf-trial', 'N');
+  await page.locator('button[type="submit"]').click();
+  await expect(page).toHaveURL(/#\/sx\/du-an\/DA-SX-2026-\d{3}$/);
+  await page.locator('[data-ttab="cg"]').click();
+  const cg = page.locator('[data-sx-cg]');
+  await expect(cg).toContainText('DA-NC-2024-045');
+  await expect(cg).toContainText('Hoàn thành');
+  await expect(cg.locator('.vtable tbody tr').first()).toContainText('Đã release');
+  await expect(cg).toContainText('Lịch sử phiên bản');
+  await page.locator('[data-cg-sub$="|sp"]').click();
+  await expect(cg).toContainText('Bộ phát Wi-Fi Mesh WM-6');
+  await expect(cg).toContainText('Sẵn sàng sản xuất');
+  await expect(cg).toContainText('Sản phẩm của dự án');
+  expect(page.errors).toEqual([]);
+});
+
+test('Dự án mẫu: tab Hồ sơ chuyển giao suy dự án COP1 theo sản phẩm, VT-25 có 2 phiên bản', async ({ page }) => {
+  await fresh(page, '#/sx/du-an');
+  await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-001');
+  await page.locator('[data-ttab="cg"]').click();
+  const cg = page.locator('[data-sx-cg]');
+  await expect(cg).toContainText('DA-NC-2024-031');
+  await page.locator('[data-cg-sub$="|sp"]').click();
+  await expect(cg.locator('.vtable tbody tr')).toHaveCount(2);
+  expect(page.errors).toEqual([]);
+});
+
+test('Bắt buộc chọn Chuyển giao từ nghiên cứu', async ({ page }) => {
+  await fresh(page, '#/sx/du-an');
+  await as(page, 'sxpm', '#/sx/du-an/create');
+  await page.locator('button[type="submit"]').click();
+  await expect(page.locator('.vfield.invalid', { hasText: 'Chuyển giao từ nghiên cứu' })).toHaveCount(1);
+  expect(page.errors).toEqual([]);
+});

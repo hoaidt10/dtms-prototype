@@ -251,14 +251,14 @@
     F.code = code || null; F.err = {};
     const p = code && byCode(code);
     F.v = p ? { name: p.name, khoi: p.khoi, basisKind: (p.basis || [])[0] || null, basisNo: p.pakd ? '' : (p.basis || [])[1] || '', pakd: p.pakd || null, basisFile: p.basisFile || '', khsxkd: p.khsxkd || null,
-      tier: p.tier === 'TRONG_YEU' ? 'TRONG_YEU' : 'THUONG', product: p.product, model: p.model, qty: String(p.qty), unitName: p.unitName, trial: p.trial == null ? null : p.trial ? 'Y' : 'N', prev: p.prev || null,
+      tier: p.tier === 'TRONG_YEU' ? 'TRONG_YEU' : 'THUONG', product: p.product, cop1: p.cop1 || ((window.SxCg.cop1Of(p) || {}).code) || null, model: p.model, qty: String(p.qty), unitName: p.unitName, trial: p.trial == null ? null : p.trial ? 'Y' : 'N', prev: p.prev || null,
       factory: p.factory || null, pm: p.pm, start: dmy(p.start), end: dmy(p.end), customer: p.customer || '', goal: p.goal || '' }
-      : { name: '', khoi: (SCOPE[Flow.state.persona] || {}).khoi || null, tier: 'THUONG', basisKind: 'PAKD', basisNo: '', pakd: null, basisFile: '', khsxkd: null, product: null, model: null, qty: '', unitName: 'bộ',
+      : { name: '', khoi: (SCOPE[Flow.state.persona] || {}).khoi || null, tier: 'THUONG', basisKind: 'PAKD', basisNo: '', pakd: null, basisFile: '', khsxkd: null, product: null, cop1: null, model: null, qty: '', unitName: 'bộ',
         trial: null, prev: null, factory: null, pm: D.roleOf(Flow.state.persona) === 'R-SX-PM' ? Flow.state.persona : null, start: '', end: '', customer: '', goal: '' };
     /* (b) Q13: Lập dự án đợt tiếp theo từ dự án Hoàn thành — chép thông tin, để trống căn cứ (P-265). */
     if (!p && NEXT.from) {
       const o = byCode(NEXT.from);
-      if (o) Object.assign(F.v, { name: o.name.replace(/\s*—\s*đợt \d+$/, '') + ' — đợt tiếp theo', khoi: o.khoi, product: o.product, model: o.model, unitName: o.unitName, trial: o.trial ? 'Y' : 'N',
+      if (o) Object.assign(F.v, { name: o.name.replace(/\s*—\s*đợt \d+$/, '') + ' — đợt tiếp theo', khoi: o.khoi, product: o.product, cop1: o.cop1 || ((window.SxCg.cop1Of(o) || {}).code) || null, model: o.model, unitName: o.unitName, trial: o.trial ? 'Y' : 'N',
         prev: o.code, factory: o.factory || null, pm: o.pm, customer: o.customer || '', goal: o.goal || '' });
       NEXT.from = null;
     }
@@ -278,23 +278,30 @@
     const info = {
       scr: 'SX-03', name: p ? 'Chỉnh sửa dự án sản xuất' : 'Thêm mới dự án sản xuất', uc: 'CDS-BT-03COP COP2 B1 (tiếp nhận nhiệm vụ, hoàn thiện đầu vào); SX-KS-K2 §4.3 bước 1; RBAC F4.1',
       notes: [
-        '<b>Luồng (hoaidt10 23/11)</b>: Nhiệm vụ đơn vị → Phương án sản xuất kinh doanh (PASXKD) đã phê duyệt → Thêm mới dự án. Dự án mới chỉ lập từ PASXKD <b>Đã phê duyệt</b>, chưa lập dự án (căn cứ Nhiệm vụ / Hợp đồng chỉ còn ở dự án cũ). Chọn PASXKD điền sẵn sản phẩm, số lượng, khách hàng, mô hình tổ chức, giám đốc dự án, ngày bắt đầu / kết thúc (sửa được); lưu xong gắn dự án vào nhiệm vụ của PASXKD.',
+        '<b>Luồng (hoaidt10 23/11)</b>: Nhiệm vụ đơn vị → Phương án sản xuất kinh doanh (PASXKD) đã phê duyệt → Thêm mới dự án. Dự án mới chỉ lập từ PASXKD <b>Đã phê duyệt</b>, chưa lập dự án (căn cứ Nhiệm vụ / Hợp đồng chỉ còn ở dự án cũ). Chọn PASXKD điền sẵn sản phẩm, khách hàng, mô hình tổ chức, giám đốc dự án, ngày bắt đầu / kết thúc (sửa được); lưu xong gắn dự án vào nhiệm vụ của PASXKD.',
         'Khuôn task-create (mode create / edit), trang riêng có route (B6). Lưu = tạo dự án ở trạng thái <b>Lập kế hoạch</b>, chưa khởi tạo quy trình; luồng Phê duyệt kế hoạch sản xuất khởi tạo từ dự án ở S2.',
         'Mã dự án do hệ thống sinh (P-242). Khối quyết định danh mục hồ sơ chuyển giao (27 / 20 hồ sơ); Mô hình tổ chức quyết định cách chia kế hoạch ở bước 9 (bán thành phẩm / mốc tổng VMC / lô gia công) — đều là cấu hình danh mục.',
         '<b>Căn cứ hình thành</b> (QT-TTSX-4A11 §5.1: quy trình bắt đầu khi phương án sản xuất kinh doanh được phê duyệt): Phương án sản xuất kinh doanh → chọn từ danh sách PAKD đã phê duyệt, hệ thống điền sẵn sản phẩm, số lượng, khách hàng, ngày kết thúc, kế hoạch SXKD năm (sửa được); một PAKD lập một dự án (GIẢ LẬP P-264). Nhiệm vụ được giao / Hợp đồng → nhập số văn bản và đính kèm văn bản.',
+        '<b>hoaidt10 09/12</b>: bỏ <b>Số lượng</b>, <b>Đơn vị tính</b> (sản lượng lập ở kế hoạch). Thêm <b>Chuyển giao từ nghiên cứu</b> (bắt buộc): chọn dự án nghiên cứu (COP1) ở trạng thái <b>Hoàn thành</b> nghiệm thu, cùng khối; chọn PASXKD thì điền sẵn dự án COP1 có sản phẩm của PASXKD. Chọn xong, Sản phẩm / Phiên bản lấy theo COP1; khi lưu, hồ sơ COP1 đã release theo phiên bản và sản phẩm sẵn sàng đồng bộ sang tab <b>Hồ sơ chuyển giao</b> của dự án (GIẢ LẬP P-271).',
         '<b>Sản phẩm</b> chỉ chọn trong Kho sản phẩm sẵn sàng sản xuất: chuyển giao R&D → sản xuất (biên bản thành phần đủ điều kiện sản xuất) là đầu vào của quy trình (QT §5.2 mục 27; P-263).',
         '<b>Có thử nghiệm thực tế</b> quyết định bước 11 của kế hoạch (nút rẽ "TN?" của lưu đồ QT-TTSX-4A11-LD). <b>Dự án đợt trước</b>: liên kết các đợt sản xuất cùng sản phẩm (P-265).',
         'Đơn vị sản xuất có thể để trống khi tạo, chọn sau khi lựa chọn nhà thầu. Chỉnh sửa được khi dự án còn ở trạng thái Lập kế hoạch.',
       ],
       q: ['P-242', 'P-243', 'P-263', 'P-264', 'P-265'], src: 'task-management/components/task-create · /task-management/create',
     };
-    const prods = D.sxProducts.filter((x) => (!v.khoi || x.khoi === v.khoi) && (window.SxCg.ready(x.code) || (p && p.product === x.code))).map((x) => ({ value: x.code, label: `${x.code} — ${x.name} (${x.version})` }));
+    /* hoaidt10 09/12: Sản phẩm chọn trong các sản phẩm · phiên bản của dự án COP1 đã chọn (chưa chọn COP1 thì theo Kho sản phẩm sẵn sàng sản xuất). */
+    const c1 = window.SxCg.cop1ByCode(v.cop1);
+    const cop1s = window.SxCg.cop1Done(v.khoi).map((x) => ({ value: x.code, label: `${x.code} — ${x.name}` }));
+    const prods = c1 ? window.SxCg.cop1Prods(c1).filter((x, i, a) => a.findIndex((y) => y.code === x.code) === i).map((x) => ({ value: x.code, label: `${x.code} — ${x.name} (${x.ver})` }))
+      : D.sxProducts.filter((x) => (!v.khoi || x.khoi === v.khoi) && (window.SxCg.ready(x.code) || (p && p.product === x.code))).map((x) => ({ value: x.code, label: `${x.code} — ${x.name} (${x.version})` }));
+    const c1Hint = c1 ? `<div class="cap" data-sxf-cop1-sync>Đã đồng bộ ${window.SxCg.cop1Docs(c1).length} hồ sơ chuyển giao và ${c1.products.length} sản phẩm sẵn sàng sang tab Hồ sơ chuyển giao (nghiệm thu ${dmy(c1.nt)}).</div>` : '';
+
     const prod = prodOf(v.product);
     const pakds = pakdAll().filter((x) => pakdOk(x) && (!v.khoi || x.khoi === v.khoi) && !pakdUsedBy(x.code, p && p.code)).map((x) => ({ value: x.code, label: `${x.no} — ${x.title}` }));
     const khs = (D.sxKhsxkd || []).filter((x) => !v.khoi || x.khoi === v.khoi).map((x) => ({ value: x.code, label: x.title }));
     const prevs = all().filter((x) => (!p || x.code !== p.code) && (!v.product || x.product === v.product)).map((x) => ({ value: x.code, label: `${x.code} — ${x.name}` }));
     const sel = (id, key, opts, o) => vSelect(Object.assign({ id, value: v[key], searchable: true, placeholder: 'Chọn ' + ((o && o.ph) || ''), invalid: !!err[key], options: opts,
-      onChange: (x) => { keep(); v[key] = x; delete err[key]; if (key === 'khoi' && prod && prod.khoi !== x) v.product = null; if (key === 'pakd') fillPakd(x); if (key === 'basisKind' && x !== 'PAKD') v.pakd = null; rerender(); } }, o || {}));
+      onChange: (x) => { keep(); v[key] = x; delete err[key]; if (key === 'khoi' && prod && prod.khoi !== x) v.product = null; if (key === 'khoi' && v.cop1 && (window.SxCg.cop1ByCode(v.cop1) || {}).khoi !== x) v.cop1 = null; if (key === 'cop1') fillCop1(x); if (key === 'pakd') fillPakd(x); if (key === 'basisKind' && x !== 'PAKD') v.pakd = null; rerender(); } }, o || {}));
     const isPakd = v.basisKind === 'PAKD';
     const basisFields = isPakd
       ? k.field('Phương án sản xuất kinh doanh đã phê duyệt', sel('sxf-pakd', 'pakd', pakds, { ph: 'phương án sản xuất kinh doanh' }), { req: true, err: err.pakd, cls: 'span2' })
@@ -312,11 +319,10 @@
           ${k.field('Căn cứ hình thành', sel('sxf-basis', 'basisKind', Object.entries(D.sxBasis).filter(([value]) => !!p || value === 'PAKD').map(([value, label]) => ({ value, label })), { searchable: false, ph: 'căn cứ', disabled: !p }), { req: true, err: err.basisKind })}
           ${basisFields}
           ${k.field('Kế hoạch sản xuất kinh doanh năm', sel('sxf-khsxkd', 'khsxkd', khs, { searchable: false, clear: true, ph: 'kế hoạch sản xuất kinh doanh năm' }))}
-          ${k.field('Sản phẩm', sel('sxf-product', 'product', prods, { ph: 'sản phẩm sẵn sàng sản xuất' }), { req: true, err: err.product, cls: 'span2' })}
-          ${k.field('Phiên bản', `<input class="vctl" value="${esc(prod ? prod.version : '')}" placeholder="Theo sản phẩm" disabled>`)}
+          ${k.field('Chuyển giao từ nghiên cứu', sel('sxf-cop1', 'cop1', cop1s, { ph: 'dự án nghiên cứu (COP1) đã hoàn thành nghiệm thu' }) + c1Hint, { req: true, err: err.cop1, cls: 'span2' })}
           ${k.field('Mô hình tổ chức sản xuất', sel('sxf-model', 'model', k.catOpts('sx-mo-hinh'), { searchable: false, ph: 'mô hình' }), { req: true, err: err.model })}
-          ${k.field('Số lượng', `<input class="vctl" id="sxf-qty" inputmode="numeric" maxlength="9" placeholder="Nhập số lượng" value="${esc(v.qty)}" ${err.qty ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.qty })}
-          ${k.field('Đơn vị tính', sel('sxf-unit', 'unitName', ['bộ', 'thiết bị', 'trạm', 'chiếc'].map((x) => ({ value: x, label: x })), { searchable: false, ph: 'đơn vị tính' }), { req: true })}
+          ${k.field('Sản phẩm', sel('sxf-product', 'product', prods, { ph: 'sản phẩm sẵn sàng sản xuất' }), { req: true, err: err.product, cls: 'span2' })}
+          ${k.field('Phiên bản', `<input class="vctl" value="${esc(prodVer(v))}" placeholder="Theo sản phẩm" disabled>`)}
           ${k.field('Đơn vị sản xuất', sel('sxf-factory', 'factory', k.catOpts('sx-don-vi'), { clear: true, ph: 'đơn vị sản xuất' }))}
           ${k.field('Có thử nghiệm thực tế', sel('sxf-trial', 'trial', [{ value: 'Y', label: 'Có' }, { value: 'N', label: 'Không' }], { searchable: false, ph: 'có / không' }), { req: true, err: err.trial })}
           ${k.field('Dự án đợt trước', sel('sxf-prev', 'prev', prevs, { clear: true, ph: 'dự án đợt trước' }), { cls: 'span2' })}
@@ -338,6 +344,20 @@
     if (x.pm && D.roleOf(x.pm) === 'R-SX-PM') v.pm = x.pm;
     if (x.start) v.start = dmy(x.start);
     if (!v.product) F.err.product = `Sản phẩm ${x.product} của phương án sản xuất kinh doanh chưa có trong Kho sản phẩm sẵn sàng sản xuất.`;
+    const c = v.product && window.SxCg.cop1Done(v.khoi).find((y) => y.products.some((z) => z[0] === v.product));
+    if (c) { v.cop1 = c.code; delete F.err.cop1; }
+  }
+  /* hoaidt10 09/12: chọn dự án COP1 → sản phẩm lấy theo COP1 (phiên bản mới nhất); hồ sơ và sản phẩm sẵn sàng đồng bộ sang tab Hồ sơ chuyển giao khi lưu. */
+  function fillCop1(code) {
+    const c = window.SxCg.cop1ByCode(code), v = F.v;
+    if (!c) return;
+    if (!c.products.some((x) => x[0] === v.product)) v.product = c.products[0][0];
+    delete F.err.product;
+  }
+  /* Phiên bản: theo COP1 (phiên bản phát hành mới nhất của sản phẩm) nếu có, không thì theo danh mục sản phẩm. */
+  function prodVer(v) {
+    const c = window.SxCg.cop1ByCode(v.cop1), x = c && c.products.find((y) => y[0] === v.product);
+    return x ? x[1] : (prodOf(v.product) || {}).version || '';
   }
   document.addEventListener('change', (e) => {
     if (e.target.id !== 'sxf-basisFile' || !e.target.files || !e.target.files[0]) return;
@@ -346,7 +366,7 @@
   /* Giữ chữ đã gõ khi vẽ lại (đổi ô chọn). */
   function keep() {
     const g = (id) => document.getElementById(id);
-    [['name', 'sxf-name'], ['basisNo', 'sxf-basisNo'], ['qty', 'sxf-qty'], ['customer', 'sxf-customer'], ['start', 'sxf-start'], ['end', 'sxf-end'], ['goal', 'sxf-goal']]
+    [['name', 'sxf-name'], ['basisNo', 'sxf-basisNo'], ['customer', 'sxf-customer'], ['start', 'sxf-start'], ['end', 'sxf-end'], ['goal', 'sxf-goal']]
       .forEach(([k, id]) => { if (g(id)) F.v[k] = g(id).value; });
   }
   function save() {
@@ -363,12 +383,15 @@
       if (!v.basisNo.trim()) err.basisNo = 'Bạn cần nhập Số, ký hiệu văn bản căn cứ.';
       if (!F.code && !v.basisFile) err.basisFile = 'Bạn cần tải lên Văn bản căn cứ.';
     }
+    if (!v.cop1) err.cop1 = 'Bạn cần chọn Chuyển giao từ nghiên cứu.';
+    else if ((window.SxCg.cop1ByCode(v.cop1) || {}).status !== 'DONE') err.cop1 = 'Dự án nghiên cứu chưa hoàn thành nghiệm thu.';
     if (!v.product) err.product = 'Bạn cần chọn Sản phẩm.';
-    else if (!window.SxCg.ready(v.product) && !(F.code && (byCode(F.code) || {}).product === v.product)) err.product = 'Sản phẩm chưa có trong Kho sản phẩm sẵn sàng sản xuất.';
+    else if (v.cop1 && window.SxCg.cop1ByCode(v.cop1) && !window.SxCg.cop1ByCode(v.cop1).products.some((x) => x[0] === v.product)) err.product = 'Sản phẩm không thuộc dự án nghiên cứu đã chọn.';
+    else if (!v.cop1 && !window.SxCg.ready(v.product) && !(F.code && (byCode(F.code) || {}).product === v.product)) err.product = 'Sản phẩm chưa có trong Kho sản phẩm sẵn sàng sản xuất.';
     if (!v.trial) err.trial = 'Bạn cần chọn Có thử nghiệm thực tế.';
     if (!v.model) err.model = 'Bạn cần chọn Mô hình tổ chức sản xuất.';
     if (!v.tier) err.tier = 'Bạn cần chọn Mức độ.';
-    if (!/^\d+$/.test(String(v.qty).trim()) || Number(v.qty) <= 0) err.qty = 'Số lượng phải là số nguyên lớn hơn 0.';
+    /* hoaidt10 09/12: bỏ Số lượng, Đơn vị tính ở form — giữ số lượng theo PASXKD nếu có (sản lượng chi tiết lập ở kế hoạch). */
     if (!v.pm) err.pm = 'Bạn cần chọn Giám đốc dự án.';
     const s = fromDmy(v.start), e = fromDmy(v.end);
     if (!s) err.start = 'Bạn cần nhập Ngày bắt đầu đúng định dạng DD/MM/YYYY.';
@@ -378,7 +401,7 @@
     const prod = prodOf(v.product);
     const pk = v.basisKind === 'PAKD' ? pakdOf(v.pakd) : null;
     const data = { name: v.name.trim(), khoi: v.khoi, tier: v.tier, basis: pk ? ['PAKD', `PAKD số ${pk.no} ngày ${dmy(pk.date)}`] : [v.basisKind, v.basisNo.trim()], pakd: pk ? pk.code : null,
-      basisFile: pk ? '' : v.basisFile, khsxkd: v.khsxkd || null, product: v.product, version: prod.version, model: v.model, qty: Number(v.qty), unitName: v.unitName,
+      basisFile: pk ? '' : v.basisFile, khsxkd: v.khsxkd || null, product: v.product, version: prodVer(v), cop1: v.cop1, cop1At: v.cop1 !== (F.code && (byCode(F.code) || {}).cop1) || !F.code ? nowStamp() : (byCode(F.code) || {}).cop1At, model: v.model, qty: Number(v.qty) || 0, unitName: v.unitName,
       trial: v.trial === 'Y', prev: v.prev || null, factory: v.factory || null, pm: v.pm, start: s, end: e, customer: v.customer.trim(), goal: v.goal.trim() };
     let code = F.code;
     if (code) {
@@ -458,8 +481,8 @@
         ${k.kv('Rủi ro, đề xuất', p.risk ? esc(p.risk) : null, 'span3')}
         ${k.kv('Người tạo', esc(pName(p.creator)))}${k.kv('Ngày tạo', esc(dmy(p.created)))}${k.kv('Kế hoạch gốc', p.baseline ? 'Chốt ngày ' + esc(dmy(p.baseline)) : 'Chưa chốt')}
         ${k.kv('Điều kiện sản xuất', window.SxCg.gateBadge(p))}</div>`);
-    /* Cột Thao tác của tab Kế hoạch: nút Xem chi tiết đi tới màn / tab tương ứng của mục (4 → Đề xuất mua sắm, 5 → Chuyển giao từ nghiên cứu, 6–7 → tab Điều kiện sản xuất, 9 → Bán thành phẩm & tiến độ, 10 → Chất lượng & nghiệm thu). */
-    const NAV = { B4: ['go', 'sx/mua-sam'], B5: ['go', 'sx/chuyen-giao'], B6: ['tab', 'm4'], B7: ['tab', 'm4'], B9: ['tab', 'btp'], B10: ['tab', 'nt'], B11: ['tab', 'nt'], B12: ['tab', 'nt'], B13: ['tab', 'nt'], B14: ['go', 'sx/nghiem-thu'], B15: ['tab', 'docs'] };
+    /* Cột Thao tác của tab Kế hoạch: nút Xem chi tiết đi tới màn / tab tương ứng của mục (4 → Đề xuất mua sắm, 5 → tab Hồ sơ chuyển giao, 6–7 → tab Điều kiện sản xuất, 9 → Bán thành phẩm & tiến độ, 10 → Chất lượng & nghiệm thu). */
+    const NAV = { B4: ['go', 'sx/mua-sam'], B5: ['tab', 'cg'], B6: ['tab', 'm4'], B7: ['tab', 'm4'], B9: ['tab', 'btp'], B10: ['tab', 'nt'], B11: ['tab', 'nt'], B12: ['tab', 'nt'], B13: ['tab', 'nt'], B14: ['go', 'sx/nghiem-thu'], B15: ['tab', 'docs'] };
     /* Thao tác: icon Xem chi tiết (mục có màn riêng → mở màn / tab đó; còn lại → hộp thoại chi tiết hạng mục) và Sửa (mọi dòng chưa Hoàn thành → popup sửa kế hoạch, lý do + Gửi duyệt). */
     const EYE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M2.5 12S5.5 5.5 12 5.5 21.5 12 21.5 12 18.5 18.5 12 18.5 2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/></svg>';
     const detailBtn = (r) => {
