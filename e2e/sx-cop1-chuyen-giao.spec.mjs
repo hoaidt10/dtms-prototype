@@ -27,7 +27,7 @@ test('Thêm mới: chọn COP1 Hoàn thành → đồng bộ hồ sơ và sản 
   await expect(page.locator('.vsel-panel [data-opt="DA-NC-2025-018"]')).toHaveCount(0);
   await page.locator('.vsel-panel [data-opt="DA-NC-2025-030"]').click();
   await expect(page.locator('[data-vsel="sxf-product"]')).toContainText('gNB-M3');
-  await expect(page.locator('[data-sxf-cop1-sync]')).toContainText('hồ sơ chuyển giao và 1 sản phẩm sẵn sàng');
+  await expect(page.locator('[data-sxf-cop1-sync]')).toHaveCount(0);
   // Chọn PASXKD sản phẩm WM-6 → tự đổi sang dự án COP1 của WM-6.
   await pick(page, 'sxf-pakd', 'PAKD-2026-415');
   await expect(page.locator('[data-vsel="sxf-cop1"]')).toContainText('DA-NC-2024-045');
@@ -41,6 +41,7 @@ test('Thêm mới: chọn COP1 Hoàn thành → đồng bộ hồ sơ và sản 
   await expect(cg).toContainText('Hoàn thành');
   await expect(cg.locator('.vtable tbody tr').first()).toContainText('Đã release');
   await expect(cg).toContainText('Lịch sử phiên bản');
+  await expect(cg).toContainText(/Đã đồng bộ \d+ hồ sơ và 1 sản phẩm ở trạng thái Hoàn thành nghiệm thu/);
   await page.locator('[data-cg-sub$="|sp"]').click();
   await expect(cg).toContainText('Bộ phát Wi-Fi Mesh WM-6');
   await expect(cg).toContainText('Sẵn sàng sản xuất');

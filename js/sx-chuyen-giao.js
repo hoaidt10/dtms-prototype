@@ -303,7 +303,7 @@
             <td>${esc(c.code)}</td><td class="c">${badge('Sẵn sàng sản xuất', 'success')}</td>`), 'Sản phẩm · phiên bản dự án nghiên cứu đã phát hành, đồng bộ từ COP1')
       : k.card('Hồ sơ chuyển giao', paged(k, `sx-cg-rel:${p.code}`, [['Hồ sơ', 380], ['Nhóm', 180], ['Bắt buộc', 90, 'c'], ['Phiên bản', 90], ['Ngày release', 120], ['Lịch sử phiên bản', 220], ['Tệp', 260], ['Trạng thái', 120, 'c']], ds,
           (d) => `<td>${NC(d.name, d.code)}</td><td>${k.clamp(NHOM[d.nhom] || d.nhom)}</td><td class="c">${d.req ? 'Có' : 'Không'}</td><td>${esc(d.ver)}</td><td class="num">${esc(dmy(d.rel))}</td>
-            <td>${k.clamp(d.hist.map(([v, t]) => `${v} (${dmy(t)})`).join(' → '))}</td><td>${k.clamp(d.file)}</td><td class="c">${badge('Đã release', 'success')}</td>`), `Tài liệu đã release theo phiên bản từ dự án nghiên cứu ${esc(c.code)} (COP1)`);
+            <td>${k.clamp(d.hist.map(([v, t]) => `${v} (${dmy(t)})`).join(' → '))}</td><td>${k.clamp(d.file)}</td><td class="c">${badge('Đã release', 'success')}</td>`), `Đã đồng bộ ${ds.length} hồ sơ và ${ps.length} sản phẩm ở trạng thái Hoàn thành nghiệm thu`);
     return `<div data-sx-cg>${sum}${nav}${body}</div>`;
   }
   document.addEventListener('click', (e) => {

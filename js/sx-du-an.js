@@ -294,7 +294,6 @@
     const cop1s = window.SxCg.cop1Done(v.khoi).map((x) => ({ value: x.code, label: `${x.code} — ${x.name}` }));
     const prods = c1 ? window.SxCg.cop1Prods(c1).filter((x, i, a) => a.findIndex((y) => y.code === x.code) === i).map((x) => ({ value: x.code, label: `${x.code} — ${x.name} (${x.ver})` }))
       : D.sxProducts.filter((x) => (!v.khoi || x.khoi === v.khoi) && (window.SxCg.ready(x.code) || (p && p.product === x.code))).map((x) => ({ value: x.code, label: `${x.code} — ${x.name} (${x.version})` }));
-    const c1Hint = c1 ? `<div class="cap" data-sxf-cop1-sync>Đã đồng bộ ${window.SxCg.cop1Docs(c1).length} hồ sơ chuyển giao và ${c1.products.length} sản phẩm sẵn sàng sang tab Hồ sơ chuyển giao (nghiệm thu ${dmy(c1.nt)}).</div>` : '';
 
     const prod = prodOf(v.product);
     const pakds = pakdAll().filter((x) => pakdOk(x) && (!v.khoi || x.khoi === v.khoi) && !pakdUsedBy(x.code, p && p.code)).map((x) => ({ value: x.code, label: `${x.no} — ${x.title}` }));
@@ -319,7 +318,7 @@
           ${k.field('Căn cứ hình thành', sel('sxf-basis', 'basisKind', Object.entries(D.sxBasis).filter(([value]) => !!p || value === 'PAKD').map(([value, label]) => ({ value, label })), { searchable: false, ph: 'căn cứ', disabled: !p }), { req: true, err: err.basisKind })}
           ${basisFields}
           ${k.field('Kế hoạch sản xuất kinh doanh năm', sel('sxf-khsxkd', 'khsxkd', khs, { searchable: false, clear: true, ph: 'kế hoạch sản xuất kinh doanh năm' }))}
-          ${k.field('Chuyển giao từ nghiên cứu', sel('sxf-cop1', 'cop1', cop1s, { ph: 'dự án nghiên cứu (COP1) đã hoàn thành nghiệm thu' }) + c1Hint, { req: true, err: err.cop1, cls: 'span2' })}
+          ${k.field('Chuyển giao từ nghiên cứu', sel('sxf-cop1', 'cop1', cop1s, { ph: 'dự án nghiên cứu (COP1) đã hoàn thành nghiệm thu' }), { req: true, err: err.cop1, cls: 'span2' })}
           ${k.field('Mô hình tổ chức sản xuất', sel('sxf-model', 'model', k.catOpts('sx-mo-hinh'), { searchable: false, ph: 'mô hình' }), { req: true, err: err.model })}
           ${k.field('Sản phẩm', sel('sxf-product', 'product', prods, { ph: 'sản phẩm sẵn sàng sản xuất' }), { req: true, err: err.product, cls: 'span2' })}
           ${k.field('Phiên bản', `<input class="vctl" value="${esc(prodVer(v))}" placeholder="Theo sản phẩm" disabled>`)}

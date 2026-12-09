@@ -187,7 +187,7 @@ test('#97: Nhân sự (thêm, không xoá người đang phụ trách); Hồ sơ
   // Hồ sơ chuyển giao.
   await tab(page, 'cg');
   // hoaidt10 09/12: tab Hồ sơ chuyển giao = 2 tab con; hồ sơ release theo phiên bản từ dự án COP1 (DA-SX-2026-002 → COP1 của QĐ-12).
-  const cg = page.locator('[data-sx-cg] .vcard', { hasText: 'Tài liệu đã release theo phiên bản' });
+  const cg = page.locator('[data-sx-cg] .vcard', { hasText: 'ở trạng thái Hoàn thành nghiệm thu' });
   await expect(cg.locator('thead')).toContainText('Phiên bản');
   await expect(cg.locator('thead')).toContainText('Lịch sử phiên bản');
   await expect(page.locator('[data-sx-cg]')).toContainText('DA-NC-2025-004');
