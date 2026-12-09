@@ -55,17 +55,14 @@ test('Tổng quan theo phạm vi vai: Chuyên viên QLSX Khối 2 chỉ thấy d
   expect(page.errors).toEqual([]);
 });
 
-test('Báo cáo: sidebar 8 báo cáo; mỗi báo cáo có chỉ tiêu, biểu đồ, bảng chi tiết; không lộ nhãn nội bộ', async ({ page }) => {
+test('Báo cáo: 8 báo cáo (route, menu đã bỏ 09/12); mỗi báo cáo có chỉ tiêu, biểu đồ, bảng chi tiết; không lộ nhãn nội bộ', async ({ page }) => {
   await fresh(page, '#/sx/tong-quan');
   await as(page, 'qt', '#/sx/tong-quan');
-  await page.locator('.sb-nav [data-toggle="Báo cáo"]').click();
+  await expect(page.locator('.sb-nav [data-toggle="Báo cáo"]')).toHaveCount(0);
   const items = ['Tiến độ sản xuất', 'Chất lượng', 'Bất thường theo dự án', 'Thay đổi kỹ thuật', 'Vật tư theo ngày cần', 'KPI quy trình', 'Thời gian chờ theo bên xử lý', 'Đối chiếu quyết toán'];
   const paths = ['tien-do', 'chat-luong', 'bat-thuong', 'thay-doi', 'vat-tu', 'kpi', 'cho-xu-ly', 'quyet-toan'];
   for (let i = 0; i < paths.length; i += 1) {
-    const go = page.locator(`.sb-nav [data-go="sx/bao-cao/${paths[i]}"]`);
-    await expect(go).toContainText(items[i]);
-    await go.click();
-    await expect(go).toHaveClass(/active/);
+    await page.evaluate((h) => { location.hash = h; }, '#/sx/bao-cao/' + paths[i]);
     await expect(page.locator('main .pg-h h1, main h1').first()).toContainText(items[i]);
     expect(await page.locator('main .rp-tiles .ov-tile').count()).toBeGreaterThanOrEqual(3);
     expect(await page.locator('main .bc-card').count()).toBeGreaterThanOrEqual(2);

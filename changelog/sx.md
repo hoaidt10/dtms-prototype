@@ -9,6 +9,11 @@
 
 ## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
+## 2026-12-09 · Bỏ menu Thay đổi kỹ thuật, Nghiệm thu sản phẩm, Báo cáo, Mẫu thông báo
+- Sidebar còn: Tổng quan, Quản lý nhiệm vụ, Phương án sản xuất kinh doanh, Dự án sản xuất, Bất thường sản xuất, Hồ sơ tài liệu, Quản lý quy trình.
+- Route #/sx/thay-doi, #/sx/nghiem-thu, #/sx/bao-cao/…, #/sx/mau-thong-bao giữ cho liên kết từ Việc của tôi / Tổng quan / tab dự án.
+- Test: t71-sx-s0 (danh sách menu), s12, s13 mở báo cáo / mẫu thông báo bằng route.
+
 ## 2026-12-09 · Bỏ menu Cung ứng vật tư; tab Đầu tư mua sắm của dự án; bước 4 kế hoạch theo trạng thái mua sắm
 - Menu: bỏ nhóm **Cung ứng vật tư** (Nhu cầu vật tư, Đề xuất mua sắm). Route #/sx/nhu-cau, #/sx/mua-sam giữ cho liên kết từ Việc của tôi / Tổng quan / Báo cáo.
 - Chi tiết dự án: tab Mua sắm & hợp đồng đổi thành **Đầu tư mua sắm**, bố cục theo màn Danh sách đề xuất mua sắm (lọc Loại: Vật tư / Tài sản cố định; Trạng thái: Dự thảo / Đã đề xuất / Hoàn thành; cột STT, Thao tác, Trạng thái, Loại, Mã đề xuất / hồ sơ, Tên, Đề tài / nhiệm vụ, Giá trị, Người tạo, Ngày tạo). Bỏ các khối Hợp đồng, Nhập kho, Tiến độ tập kết vật tư của tab.

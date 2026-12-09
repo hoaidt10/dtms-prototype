@@ -42,30 +42,18 @@
     /* hoaidt10 09/12: bỏ menu Cung ứng vật tư (Nhu cầu vật tư, Đề xuất mua sắm) — đề xuất mua sắm vật tư / tài sản cố định lập và theo dõi ở tab Đầu tư mua sắm của dự án.
        Route #/sx/nhu-cau, #/sx/mua-sam giữ cho liên kết từ việc của tôi / tổng quan / báo cáo. */
     { label: 'Bất thường sản xuất', icon: 'menu_square', path: 'sx/bat-thuong', scr: 'SX-08', notes: soon('S6', 'SX-08') },
-    { label: 'Thay đổi kỹ thuật', icon: 'phan_he_quy_trinh', path: 'sx/thay-doi', scr: 'SX-09', notes: soon('S7', 'SX-09') },
-    { label: 'Nghiệm thu sản phẩm', icon: 'chuc_danh_khoa_hoc', path: 'sx/nghiem-thu', scr: 'SX-12', notes: soon('S8', 'SX-12') },
+    /* hoaidt10 09/12: bỏ menu Thay đổi kỹ thuật, Nghiệm thu sản phẩm, Báo cáo, Mẫu thông báo — xem ở tab của Chi tiết dự án (Bất thường & thay đổi, Nghiệm thu sản phẩm)
+       và Tổng quan. Route #/sx/thay-doi, #/sx/nghiem-thu, #/sx/bao-cao/…, #/sx/mau-thong-bao giữ cho liên kết từ việc của tôi / tổng quan / tab dự án. */
     { label: 'Hồ sơ, tài liệu', icon: 'view_list', children: [
       { label: 'Hồ sơ dự án', path: 'sx/ho-so', scr: 'SX-18' },
       { label: 'Biểu mẫu tài liệu', path: 'sx/bieu-mau', scr: 'SX-19' },
       { label: 'Bài học kinh nghiệm', path: 'sx/bai-hoc', scr: 'SX-20' }] },
-    { label: 'Báo cáo', icon: 'view_grid', children: [
-      /* T71 S13: 7 dashboard của SX-ULNL (dòng 2531–2537) + Đối chiếu quyết toán (công đoạn 6, mức nhẹ) — sx-bao-cao.js. */
-      { label: 'Tiến độ sản xuất', path: 'sx/bao-cao/tien-do', scr: 'SX-14' },
-      { label: 'Chất lượng', path: 'sx/bao-cao/chat-luong', scr: 'SX-14' },
-      { label: 'Bất thường theo dự án', path: 'sx/bao-cao/bat-thuong', scr: 'SX-14' },
-      { label: 'Thay đổi kỹ thuật', path: 'sx/bao-cao/thay-doi', scr: 'SX-14' },
-      { label: 'Vật tư theo ngày cần', path: 'sx/bao-cao/vat-tu', scr: 'SX-14' },
-      { label: 'KPI quy trình', path: 'sx/bao-cao/kpi', scr: 'SX-14' },
-      { label: 'Thời gian chờ theo bên xử lý', path: 'sx/bao-cao/cho-xu-ly', scr: 'SX-14' },
-      { label: 'Đối chiếu quyết toán', path: 'sx/bao-cao/quyet-toan', scr: 'SX-14' }] },
     /* 25/11 (nhánh hoaidt10): nhóm Quản lý quy trình dùng nguyên 3 màn của phân hệ ĐTMS (SCR-41 Quản lý quy trình, SCR-43 Ma trận hành động, SCR-48 Giám sát tiến trình),
        route #/sx/… để giữ sidebar Sản xuất; link trong màn tự thêm tiền tố sx/ (app.js sxShared, ma-tran.js BASE). Thật: cùng màn của engine BPMN, lọc theo phân hệ (app SX). */
     { label: 'Quản lý quy trình', icon: 'phan_he_quy_trinh', children: [
       { label: 'Quản lý quy trình', path: 'sx/quy-trinh', scr: 'SCR-41' },
       { label: 'Ma trận hành động', path: 'sx/ma-tran', scr: 'SCR-43' },
       { label: 'Giám sát tiến trình', path: 'sx/giam-sat-tien-trinh', scr: 'SCR-48' }] },
-    /* T71 S12 (D-124): Mẫu thông báo của phân hệ (SX-ULNL "QL thông báo") — màn notification-template dùng chung. */
-    { label: 'Mẫu thông báo', icon: 'view_list', path: 'sx/mau-thong-bao', scr: 'SX-21' },
   ];
 
   /* ---------- Danh mục SX-13 (nối vào phân hệ Danh mục dùng chung, nhóm "Quản lý sản xuất") ---------- */

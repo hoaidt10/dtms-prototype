@@ -12,8 +12,9 @@ test('Vào phân hệ từ Danh sách Phân hệ: topbar QLSX, sidebar đủ m�
   await expect(page).toHaveURL(/#\/sx\/tong-quan$/);
   await expect(page.locator('.topbar .brand-text')).toContainText('QLSX');
   await expect(page.locator('.sb-head .t')).toHaveText('Quản lý sản xuất');
-  await expect(page.locator('.sb-nav .nav .l')).toHaveText(['Dashboard', 'Quản lý nhiệm vụ', 'Việc của tôi', 'Nhiệm vụ đơn vị', 'Việc cá nhân', 'Dự án sản xuất', 'Chuyển giao từ nghiên cứu', 'Hồ sơ chuyển giao',
-    'Sản phẩm sẵn sàng sản xuất', 'Cung ứng vật tư', 'Nhu cầu vật tư', 'Đề xuất mua sắm', 'Gói thầu, hợp đồng', 'Bất thường sản xuất', 'Thay đổi kỹ thuật', 'Nghiệm thu sản phẩm', 'Hồ sơ, tài liệu', 'Báo cáo', 'Mẫu thông báo']);
+  // hoaidt10 09/12: menu hiện tại — bỏ Chuyển giao từ nghiên cứu, Cung ứng vật tư, Thay đổi kỹ thuật, Nghiệm thu sản phẩm, Báo cáo, Mẫu thông báo.
+  await expect(page.locator('.sb-nav .nav .l')).toHaveText(['Tổng quan', 'Quản lý nhiệm vụ', 'Nhiệm vụ đơn vị', 'Việc của tôi', 'Phương án sản xuất kinh doanh', 'Dự án sản xuất',
+    'Bất thường sản xuất', 'Hồ sơ, tài liệu', 'Quản lý quy trình']);
   await expect(page.locator('.sb-nav [data-go="sx/tong-quan"]')).toHaveClass(/active/);
   await expect(page.locator('main')).toContainText('Số dự án'); // T71 S13: Tổng quan đã dựng
   for (const p of ['sx/du-an', 'sx/chuyen-giao', 'sx/bat-thuong']) {
@@ -21,9 +22,10 @@ test('Vào phân hệ từ Danh sách Phân hệ: topbar QLSX, sidebar đủ m�
     await expect(page.locator(`.sb-nav [data-go="${p}"]`)).toHaveClass(/active/);
     await expect(page.locator('.sb-head .t')).toHaveText('Quản lý sản xuất');
   }
-  await page.locator('.sb-nav [data-toggle="Báo cáo"]').click();
-  await page.locator('.sb-nav [data-go="sx/bao-cao/tien-do"]').click();
-  await expect(page.locator('.sb-nav [data-go="sx/bao-cao/tien-do"]')).toHaveClass(/active/);
+  // hoaidt10 09/12: bỏ menu Thay đổi kỹ thuật, Nghiệm thu sản phẩm, Báo cáo, Mẫu thông báo.
+  for (const l of ['Thay đổi kỹ thuật', 'Nghiệm thu sản phẩm', 'Báo cáo', 'Mẫu thông báo']) await expect(page.locator('.sb-nav').getByText(l, { exact: true })).toHaveCount(0);
+  await page.evaluate(() => { location.hash = '#/sx/bao-cao/tien-do'; });
+  await expect(page.locator('main h1').first()).toContainText('Tiến độ sản xuất');
   expect(await page.locator('main').innerText()).not.toMatch(BA);
   expect(await page.locator('.sidebar').innerText()).not.toMatch(BA);
   expect(page.errors).toEqual([]);

@@ -228,7 +228,7 @@ test('Thay đổi kỹ thuật nguồn Hệ thống KHCN: R&D nhận việc phâ
 test('Mẫu thông báo trong phân hệ Sản xuất: chỉ mẫu SX_, thêm mới ở lại phân hệ; ĐTMS không thấy mẫu SX', async ({ page }) => {
   await fresh(page, '#/sx/mau-thong-bao');
   await as(page, 'sxpm', '#/sx/mau-thong-bao');
-  await expect(page.locator('.sb-nav [data-go="sx/mau-thong-bao"]')).toHaveClass(/active/);
+  await expect(page.locator('.sb-nav [data-go="sx/mau-thong-bao"]')).toHaveCount(0); // hoaidt10 09/12: bỏ menu, route còn mở được
   const codes = await page.locator('.vtable tbody tr td:nth-child(4)').allInnerTexts();
   expect(codes.length).toBe(8);
   expect(codes.every((c) => c.startsWith('SX_'))).toBe(true);
