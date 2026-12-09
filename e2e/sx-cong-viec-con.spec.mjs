@@ -142,7 +142,8 @@ test('Mục 4: chi tiết dự án — Tiến độ và chất lượng (Từ VM
   const btp = page.locator('[data-sx-btp]');
   await expect(btp.locator('[data-btp-prog] table, [data-btp-qual] table')).toHaveCount(2); // góp ý 27/11: bảng Tiến độ + bảng Chất lượng
   // Góp ý VHT Khối 2 (03/12): Kết quả sản xuất, Tổng hợp lỗi IPQC / OQC, Tiến độ IQC — Khối 2 nguồn MES đối tác.
-  await expect(btp.locator('[data-kq-prod]')).toContainText('Lũy kế đến hiện tại');
+  // hoaidt10 09/12: Kết quả sản xuất = 3 chỉ số lũy kế đến hiện tại (sản lượng, lỗi IQC, lỗi IPQC).
+  await expect(btp.locator('[data-kq-prod] .kq-tile .t')).toHaveText(['Sản lượng lũy kế đến hiện tại', 'Lỗi IQC lũy kế đến hiện tại', 'Lỗi IPQC lũy kế đến hiện tại']);
   await expect(btp.locator('[data-kq-prod]')).toContainText('MES đối tác');
   await expect(btp.locator('[data-kq-iqc]')).toContainText('IQC-2026-1110');
   // Góp ý 08/12: sản lượng ngày gộp vào bảng Tiến độ theo hạng mục, lỗi IPQC theo loại gộp vào bảng Chất lượng theo hạng mục (hạng mục đang sản xuất mở sẵn);

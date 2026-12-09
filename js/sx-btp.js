@@ -67,7 +67,7 @@
   /* Sản lượng, lỗi theo ngày của từng hạng mục — GIẢ LẬP (P-250), dựng tất định từ dữ liệu mẫu:
      - Hạng mục đã có nhật ký: số đạt / số lỗi mỗi lần ghi trải đều lên các ngày làm việc (trừ Chủ nhật) từ lần ghi trước đến ngày ghi.
      - Hạng mục đang sản xuất: 7 ngày gần nhất lấy đúng số liệu ngày của VMMS / MES (SxKq), phần lũy kế trước đó trải đều từ ngày bắt đầu hạng mục —
-       nên tổng các hạng mục khớp ô "Lũy kế đến hiện tại" và "Lỗi IPQC lũy kế" của khối Kết quả sản xuất.
+       nên tổng các hạng mục khớp ô "Sản lượng lũy kế đến hiện tại" và "Lỗi IPQC lũy kế đến hiện tại" của khối Kết quả sản xuất.
      - Hạng mục mốc % không có sản lượng đơn vị: dòng con là các lần cập nhật % hoàn thành.
      - Lỗi mỗi ngày chia theo loại lỗi IPQC của dự án theo tỷ trọng lũy kế (chia phần dư lớn nhất). */
   const isWork = (t) => new Date(t).getDay() !== 0;

@@ -104,14 +104,15 @@
   function prodBlocks(p) {
     const d = dataOf(p);
     if (!d) return CSS + card('Kết quả sản xuất', srcTag(p), empty('Chưa có số liệu sản xuất: số liệu đồng bộ khi dự án bắt đầu sản xuất.'), 'data-kq-prod');
-    const last = d.day[d.day.length - 1], cumPct = d.total.ok / p.qty * 100;
+    /* hoaidt10 09/12: chỉ số lũy kế đến hiện tại — Sản lượng (số lượng, % tổng dự án), Lỗi IQC (lô vật tư không đạt / đã kiểm), Lỗi IPQC (lỗi / đạt + lỗi); bỏ các ô trong ngày. */
+    const cumPct = d.total.ok / p.qty * 100;
+    const iqcChk = d.iqc.reduce((a, r) => a + r[5], 0), iqcNg = d.iqc.reduce((a, r) => a + r[7], 0);
     const t = tiles([
-      ['Sản lượng hôm nay (đạt)', `${num(last[2])} <small class="faint" style="font-size:13px;font-weight:400">/ kế hoạch ${num(last[1])}</small>`, `Ngày ${dmy(last[0])} · ${pct(last[2], last[1], 0)} kế hoạch ngày`, last[2] < last[1] ? 't-err' : ''],
-      ['Lũy kế đến hiện tại', `${num(d.total.ok)} <small class="faint" style="font-size:13px;font-weight:400">/ ${num(p.qty)} ${esc(p.unitName)}</small>`, `${pct(d.total.ok, p.qty)} tổng dự án${bar(cumPct)}`],
-      ['Lỗi IPQC trong ngày', num(last[3]), `Tỷ lệ lỗi ${pct(last[3], last[2] + last[3])}`, last[3] ? 't-err' : ''],
-      ['Lỗi IPQC lũy kế cả dự án', num(d.total.ng), `Tỷ lệ lỗi ${pct(d.total.ng, d.total.ok + d.total.ng)}`, d.total.ng ? 't-err' : ''],
+      ['Sản lượng lũy kế đến hiện tại', `${num(d.total.ok)} <small class="faint" style="font-size:13px;font-weight:400">/ ${num(p.qty)} ${esc(p.unitName)}</small>`, `${pct(d.total.ok, p.qty)} tổng dự án${bar(cumPct)}`],
+      ['Lỗi IQC lũy kế đến hiện tại', num(iqcNg), `Tỷ lệ lỗi ${pct(iqcNg, iqcChk)} · ${num(iqcChk)} đơn vị vật tư đã kiểm`, iqcNg ? 't-err' : ''],
+      ['Lỗi IPQC lũy kế đến hiện tại', num(d.total.ng), `Tỷ lệ lỗi ${pct(d.total.ng, d.total.ok + d.total.ng)}`, d.total.ng ? 't-err' : ''],
     ]);
-    return CSS + card('Kết quả sản xuất', `Ngày ${dmy(today())}${srcTag(p)}`, t, 'data-kq-prod');
+    return CSS + card('Kết quả sản xuất', `Lũy kế đến ngày ${dmy(today())}${srcTag(p)}`, t, 'data-kq-prod');
   }
   const iqcSt = (r) => (r[8] && /Tạm dừng/.test(r[8]) ? ['Tạm dừng', 'error'] : r[5] === 0 ? ['Chờ IQC', 'default'] : r[5] < r[4] ? ['Đang kiểm', 'info'] : r[7] ? ['Đạt có điều kiện', 'warning'] : ['Hoàn thành', 'success']);
   function iqcBlock(p) {
