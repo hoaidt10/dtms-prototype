@@ -30,10 +30,9 @@ test('SX-10 danh sách: một mã ĐXMS một tên, Trạng thái gửi ĐTMS / 
   await expect(page.locator('main')).toContainText('Phân hệ Quản lý sản xuất · DA-SX-2026-001');
   await as(page, 'sxk2', '#/sx/du-an/DA-SX-2026-003');
   await page.locator('[data-ttab="ms"]').click();
-  await expect(page.locator('[data-sx-ms]')).toContainText('ĐXMS-2026-0066');
-  await expect(page.locator('[data-sx-ms]')).toContainText('Trạng thái phê duyệt');
-  await expect(page.locator('[data-sx-ms]')).toContainText('51.600.000.000');
-  await expect(page.locator('[data-sx-ms]')).toContainText('PNK-2026-0561');
+  // hoaidt10 09/12: tab Đầu tư mua sắm = danh sách đề xuất / hồ sơ của dự án (đã nhập kho → Hoàn thành), thay các bảng hợp đồng, nhập kho.
+  await expect(page.locator('[data-sx-ms] tbody tr', { hasText: 'ĐXMS-2026-0066' })).toContainText('Hoàn thành');
+  await expect(page.locator('[data-sx-ms] tbody tr', { hasText: 'HS-KĐT-2026-0028' })).toContainText('Tài sản cố định');
   expect(page.errors).toEqual([]);
 });
 

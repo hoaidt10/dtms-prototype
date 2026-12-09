@@ -46,8 +46,8 @@
         const a = { id, no: l.length + 1, key, name: itemName(p, key), old: { who: r.who, s: r.s, e: r.e }, who: r.who, s: r.s, e: r.e };
         ch(a); l.push(Object.assign(a, meta));
       };
-      adj('ads-002-1', 'DA-SX-2026-002', 'B4.CU', (a) => { a.e += 10 * DAY; }, { reason: 'Nhà cung cấp đầu thu hồng ngoại lùi lịch giao 10 ngày', st: 'APPROVED', by: 'sxpm', at: '2026-07-02 09:15', ap: 'sxld', apAt: '2026-07-03 14:20' });
-      adj('ads-002-2', 'DA-SX-2026-002', 'B4.MS', (a) => { a.who = pName('sxsub'); a.s += 7 * DAY; }, { reason: 'Bổ sung đề xuất mua sắm cho vật tư còn thiếu sau rà soát tồn kho; giao Sub PM theo dõi', st: 'PENDING', by: 'sxpm', at: '2026-11-14 10:30' });
+      adj('ads-002-1', 'DA-SX-2026-002', 'B4.TS', (a) => { a.e += 10 * DAY; }, { reason: 'Nhà cung cấp thiết bị căn chỉnh trục quang lùi lịch chào giá 10 ngày', st: 'APPROVED', by: 'sxpm', at: '2026-07-02 09:15', ap: 'sxld', apAt: '2026-07-03 14:20' });
+      adj('ads-002-2', 'DA-SX-2026-002', 'B4.VT', (a) => { a.who = pName('sxsub'); a.s += 7 * DAY; }, { reason: 'Bổ sung đề xuất mua sắm cho vật tư còn thiếu sau rà soát tồn kho; giao Sub PM theo dõi', st: 'PENDING', by: 'sxpm', at: '2026-11-14 10:30' });
       adj('ads-001-1', 'DA-SX-2026-001', 'B10', (a) => { a.s += 5 * DAY; a.e += 14 * DAY; }, { reason: 'Nhà máy đề nghị dời lịch kiểm soát IPQC theo lịch dây chuyền', st: 'RETURNED', by: 'sxpm', at: '2026-10-20 16:05', ap: 'sxld', note: 'Chưa có văn bản xác nhận lịch của nhà máy' });
       adj('ads-001-2', 'DA-SX-2026-001', 'B11', (a) => { a.who = pName('sxqa'); a.e += 10 * DAY; }, { reason: 'Đơn vị sử dụng đề nghị lùi lịch thử nghiệm thực tế; giao ĐBCL chủ trì', st: 'PENDING', by: 'sxpm', at: '2026-11-15 09:40' });
       adj('ads-003-1', 'DA-SX-2026-003', 'B12', (a) => { a.s += 7 * DAY; }, { reason: 'Lô 5 về muộn, dời đánh giá OQC 1 tuần', st: 'PENDING', by: 'sxk2', at: '2026-11-13 15:20' });

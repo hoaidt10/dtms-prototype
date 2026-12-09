@@ -9,6 +9,13 @@
 
 ## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
+## 2026-12-09 · Bỏ menu Cung ứng vật tư; tab Đầu tư mua sắm của dự án; bước 4 kế hoạch theo trạng thái mua sắm
+- Menu: bỏ nhóm **Cung ứng vật tư** (Nhu cầu vật tư, Đề xuất mua sắm). Route #/sx/nhu-cau, #/sx/mua-sam giữ cho liên kết từ Việc của tôi / Tổng quan / Báo cáo.
+- Chi tiết dự án: tab Mua sắm & hợp đồng đổi thành **Đầu tư mua sắm**, bố cục theo màn Danh sách đề xuất mua sắm (lọc Loại: Vật tư / Tài sản cố định; Trạng thái: Dự thảo / Đã đề xuất / Hoàn thành; cột STT, Thao tác, Trạng thái, Loại, Mã đề xuất / hồ sơ, Tên, Đề tài / nhiệm vụ, Giá trị, Người tạo, Ngày tạo). Bỏ các khối Hợp đồng, Nhập kho, Tiến độ tập kết vật tư của tab.
+- Nút **[Lập đề xuất mua sắm]** xổ 2 lựa chọn: Vật tư / Linh kiện → màn "Lập đề xuất mua sắm"; Tài sản cố định → màn "Thêm mới hồ sơ phê duyệt KĐT" (bản tượng trưng của màn ĐTMS, route #/sx/du-an/<mã>/lap-dxms | lap-kdt, SCR-SX-01).
+- Tab Kế hoạch: bước 4 = **Đề xuất mua sắm vật tư** + nhóm **Đề xuất mua sắm tài sản cố định** (mục con = hạng mục TSCĐ của dự án); trạng thái Chưa bắt đầu / Đã đề xuất / Chờ mua sắm / Hoàn thành lấy từ tab Đầu tư mua sắm; bỏ **Tiến độ cung ứng**. Xem chi tiết bước 4 và mục con → tab Đầu tư mua sắm.
+- Dữ liệu mẫu `D.sxInvestVt`, `D.sxTscd` (`js/sx-data.js`); test `e2e/sx-dau-tu-mua-sam.spec.mjs`, sửa t71-sx-s1, s4, qt, t74 theo màn mới.
+
 ## 2026-12-03 · Chi tiết dự án: góp ý VHT Khối 2 — kết quả sản xuất, IQC, nhập kho, xuất hàng, VTLK; tab Dữ liệu MES
 - Tab Dữ liệu VMMS chỉ hiện ở dự án Khối 1; dự án Khối 2, 3 hiện tab **Dữ liệu MES** (`js/sx-mes.js`: đơn vị sản xuất, lệnh sản xuất, sản lượng theo ngày, đo kiểm IPQC / OQC theo trạm, IQC) — kết nối MES đối tác GIẢ LẬP.
 - Tiến độ và chất lượng: thêm **Kết quả sản xuất** (sản lượng hôm nay, lũy kế / tổng dự án, 7 ngày gần nhất), **Tổng hợp lỗi đo kiểm IPQC / OQC** (trong ngày, lũy kế), **Tiến độ IQC** theo lô hàng về; nguồn VMMS (Khối 1) / MES đối tác (Khối 2, 3).

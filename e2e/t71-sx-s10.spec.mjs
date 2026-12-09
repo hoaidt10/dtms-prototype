@@ -19,7 +19,8 @@ test('Nhu cầu vật tư: còn thiếu, hạn đặt hàng, trạng thái theo 
   await fresh(page, '#/sx/nhu-cau');
   await as(page, 'sxpm', '#/sx/nhu-cau');
   await expect(page.locator('.pg-title')).toContainText('Nhu cầu vật tư');
-  await expect(page.locator('.sb-nav [data-go="sx/nhu-cau"]')).toHaveClass(/active/);
+  // hoaidt10 09/12: bỏ menu Cung ứng vật tư — route #/sx/nhu-cau còn mở được nhưng không còn mục menu.
+  await expect(page.locator('.sb-nav [data-go="sx/nhu-cau"]')).toHaveCount(0);
   // 30/11: một dòng / vật tư (không tự tách đợt); bảng MBOM đổi tên Định mức vật tư (MBOM).
   await expect(page.locator('[data-sxnc-cat] h3')).toHaveText('Định mức vật tư (MBOM)');
   const nr = (code) => page.locator('.vtable tbody tr', { has: page.locator(`[data-sxnc-view="${code}"]`) });

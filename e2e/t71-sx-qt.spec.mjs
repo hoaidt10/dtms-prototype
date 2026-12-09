@@ -179,20 +179,15 @@ test('Bàn giao tài liệu cho đơn vị sản xuất: checklist → nhà máy
   expect(page.errors).toEqual([]);
 });
 
-test('Vật tư: Bên mua sắm theo mô hình; dòng đối tác mua không lập đề xuất; cập nhật tập kết vật tư', async ({ page }) => {
+test('Vật tư: Bên mua sắm theo mô hình; dòng đối tác mua không lập đề xuất', async ({ page }) => {
   await fresh(page, '#/sx/nhu-cau');
   await as(page, 'sxpm', '#/sx/nhu-cau');
   await expect(page.locator('thead')).toContainText('Bên mua sắm');
   await expect(page.locator('tbody')).toContainText('Đối tác mua'); // VT-25 VMC: vật tư leadtime ngắn
+  // hoaidt10 09/12: tab Đầu tư mua sắm thiết kế lại theo Danh sách đề xuất mua sắm — bỏ khối Tiến độ tập kết vật tư.
   await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-001');
   await tab(page, 'ms');
-  const sup = page.locator('[data-sxnc-sup]');
-  await expect(sup).toContainText('Tiến độ tập kết vật tư');
-  await sup.locator('[data-sxnc-sup-up]').first().click();
-  await ef(page, 'supQty').fill('40');
-  await page.locator('.vmodal [data-ef-file="supFile"]').setInputFiles(FILE);
-  await page.locator('.vmodal #ok').click();
-  await expect(sup).toContainText('Đã tập kết đủ');
+  await expect(page.locator('[data-sxnc-sup]')).toHaveCount(0);
   expect(page.errors).toEqual([]);
 });
 

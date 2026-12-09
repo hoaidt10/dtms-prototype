@@ -396,23 +396,172 @@
     });
   }
 
-  /* ---------- Tab Mua sắm & hợp đồng của dự án ---------- */
-  function projectTab(p) {
-    const k = K(), l = all().filter((x) => x.project === p.code);
-    const can = p.status !== 'DONE' && (isAdmin() || p.pm === pid());
-    const hd = l.flatMap((x) => { const c = chain(x); return c ? c.hd.map((h) => [x, h]) : []; });
-    const kho = l.flatMap((x) => { const c = chain(x); return c ? c.kho.map((n) => [x, n]) : []; });
-    return `<div data-sx-ms>
-      <section class="vcard pad24"><div class="vcard-h"><h3>Đề xuất mua sắm</h3>${can ? `<button type="button" class="vbtn secondary" data-go="sx/mua-sam/create/${encodeURIComponent(p.code)}">${icon('add')} Lập đề xuất mua sắm</button>` : ''}</div>
-        ${window.SxChung.table([['Đề xuất mua sắm', 400], ['Đợt', 70, 'c'], ['Giá trị dự toán (đồng)', 180, 'r'], ['Trạng thái phê duyệt', 150, 'c'], ['Trạng thái gửi ĐTMS', 170, 'c']], l,
-    (x) => `<td>${nameCell(x)}</td><td class="c">${x.dot}</td><td class="r num">${num(totalOf(x))}</td>
-      <td class="c">${apprCell(x)}</td><td class="c">${sendCell(x)}</td>`)}</section>
-      ${k.card('Hợp đồng', window.SxChung.table([['Hợp đồng', 420], ['Nhà thầu', 260], ['Giá trị (đồng)', 170, 'r'], ['Trạng thái', 150, 'c']], hd,
-    ([, h]) => `<td>${NC(h[1], h[0])}</td><td>${h[4] ? k.clamp(h[4]) : k.dash}</td><td class="r num">${h[5] ? num(h[5]) : k.dash}</td><td class="c">${badge(h[2], h[3])}</td>`))}
-      ${k.card('Nhập kho Tổng công ty', window.SxChung.table([['Phiếu nhập kho', 460], ['Ngày nhập', 130], ['Trạng thái', 150, 'c']], kho,
-    ([, n]) => `<td>${NC(n[1], n[0])}</td><td class="num">${esc(dmy(n[2]))}</td><td class="c">${badge(n[3], 'success')}</td>`))}
-      ${window.SxNc ? window.SxNc.supplyCard(p) : ''}</div>`;
+  /* ---------- Tab Đầu tư mua sắm của dự án (hoaidt10 09/12, thay tab Mua sắm & hợp đồng) ----------
+     Bố cục theo màn Danh sách đề xuất mua sắm của ĐTMS: lọc nhanh Loại (Vật tư / Tài sản cố định) và Trạng thái (Dự thảo / Đã đề xuất / Hoàn thành), bảng đề xuất / hồ sơ của dự án.
+     Nguồn: đề xuất từ MBOM của dự án (all(), trạng thái suy từ duyệt nội bộ, gửi ĐTMS, nhập kho), D.sxInvestVt (đề xuất vật tư lập trên ĐTMS), D.sxTscd (hồ sơ phê duyệt KĐT tài sản cố định).
+     [Lập đề xuất mua sắm] xổ 2 lựa chọn: Vật tư / Linh kiện → màn Lập đề xuất mua sắm; Tài sản cố định → màn Thêm mới hồ sơ phê duyệt KĐT (của ĐTMS, route #/sx/du-an/<mã>/lap-dxms | lap-kdt). */
+  const INV_PH = { DRAFT: ['Dự thảo', 'default'], SENT: ['Đã đề xuất', 'info'], WAIT: ['Đã đề xuất', 'info'], DONE: ['Hoàn thành', 'success'] };
+  const INV_TY = { VT: ['Vật tư', 'warning'], TS: ['Tài sản cố định', 'sxi-ts'] };
+  const LATE4 = ['IN_PRODUCTION', 'ACCEPTANCE', 'DONE']; // đã vào sản xuất: mục mua sắm chưa có dữ liệu coi như xong
+  const msPhase = (x) => {
+    if (!approved(x) || sendSt(x) !== SEND.OK) return 'DRAFT';
+    const c = chain(x); if (c && c.kho && c.kho.length) return 'DONE';
+    const s = dtmsSt(x); return s && s[0] === 'Đã phê duyệt' ? 'WAIT' : 'SENT';
+  };
+  const tscd = (p) => (D.sxTscd || {})[p.code] || [];
+  function invest(p) {
+    const own = all().filter((x) => x.project === p.code).map((x) => ({ type: 'VT', code: x.code, ref: x.ref, title: x.title, value: totalOf(x), creator: x.creator, created: x.created, phase: msPhase(x), go: href(x) }));
+    const vt = ((D.sxInvestVt || {})[p.code] || []).map((x) => Object.assign({ type: 'VT' }, x));
+    const ts = tscd(p).filter((x) => x.rec).map((x) => Object.assign({ type: 'TS', title: x.name, item: x.key }, x.rec));
+    return own.concat(vt, ts).sort((a, b) => (a.created < b.created ? 1 : a.created > b.created ? -1 : 0));
   }
+  /* Trạng thái mục bước 4 ở tab Kế hoạch: NONE Chưa bắt đầu | SENT Đã đề xuất | WAIT Chờ mua sắm | DONE Hoàn thành. part = 'VT' | 'TS' | 'TS.<hạng mục>'. */
+  const ORD4 = ['NONE', 'SENT', 'WAIT', 'DONE'];
+  function phase4(p, part) {
+    const ph = (x) => (x.phase === 'DRAFT' ? 'NONE' : x.phase);
+    if (part.startsWith('TS.')) { const it = tscd(p).find((x) => x.key === part.slice(3)); return it && it.rec ? ph(it.rec) : 'NONE'; }
+    const l = part === 'VT' ? invest(p).filter((x) => x.type === 'VT' && x.phase !== 'DRAFT') : [];
+    if (!l.length) return LATE4.includes(p.status) ? 'DONE' : 'NONE';
+    return ORD4[Math.min(...l.map((x) => ORD4.indexOf(ph(x))))];
+  }
+  const INV = { type: {}, st: {}, menu: null };
+  const nvOf = (p) => { const l = window.SxCv ? window.SxCv.all().filter((x) => x.kind === 'DV' && x.project === p.code && !x.parent) : []; return l[0] || null; };
+  (function css() {
+    if (document.getElementById('sxi-css')) return;
+    const st = document.createElement('style'); st.id = 'sxi-css';
+    st.textContent = `.sxi-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}.sxi-f>.l{width:72px;color:#5D5E61;font-size:13px}
+.sxi-pill{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border:1px solid #DCDEE0;border-radius:99px;background:#fff;font-size:13px;color:#1A1C1E;cursor:pointer}
+.sxi-pill .n{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#F1F1F2;font-size:12px}
+.sxi-pill.on{border-color:#FFAEAB;background:#FFF1F0;color:#D7001F;font-weight:500}.sxi-pill.on .n{background:#FFD8D6;color:#B30024}
+.vbadge.sxi-ts{background:#EFE9FF;border-color:#D3C4FF;color:#5B3FB3}.sxi-code{color:#D7001F;font-weight:500}.sxi-nv .cap{display:block;margin-top:2px;color:#5D5E61;font-size:12px}
+.sxi-menu .more-pop{min-width:300px}.sxi-menu .more-pop .vbtn{flex-direction:column;align-items:flex-start;gap:2px}.sxi-menu .more-pop .vbtn .cap{font-weight:400}
+.sxi-note{display:flex;gap:8px;align-items:center;padding:10px 14px;margin-bottom:16px;border:1px dashed #B3C4FF;border-radius:8px;background:#F4F6FF;color:#3A59AD;font-size:13px}`;
+    document.head.appendChild(st);
+  })();
+  function projectTab(p) {
+    const k = K(), rows = invest(p), c = p.code;
+    const can = p.status !== 'DONE' && (isAdmin() || p.pm === pid());
+    const ty = INV.type[c] || 'all', st = INV.st[c] || 'all';
+    const stKey = (x) => (x.phase === 'WAIT' ? 'SENT' : x.phase);
+    const byTy = rows.filter((x) => ty === 'all' || x.type === ty);
+    const pill = (attr, v, cur, label, n) => `<button type="button" class="sxi-pill ${cur === v ? 'on' : ''}" ${attr}="${v}" data-sxi-code="${esc(c)}" aria-pressed="${cur === v}">${esc(label)} <span class="n">${n}</span></button>`;
+    const filters = `<div class="sxi-f" data-sxi-types><span class="l">Loại</span>${pill('data-sxi-type', 'all', ty, 'Tất cả loại', rows.length)}${pill('data-sxi-type', 'VT', ty, 'Vật tư', rows.filter((x) => x.type === 'VT').length)}${pill('data-sxi-type', 'TS', ty, 'Tài sản cố định', rows.filter((x) => x.type === 'TS').length)}</div>
+      <div class="sxi-f" data-sxi-sts><span class="l">Trạng thái</span>${pill('data-sxi-st', 'all', st, 'Tất cả', byTy.length)}${['DRAFT', 'SENT', 'DONE'].map((s) => pill('data-sxi-st', s, st, INV_PH[s][0], byTy.filter((x) => stKey(x) === s).length)).join('')}</div>`;
+    const list = byTy.filter((x) => st === 'all' || stKey(x) === st);
+    const nv = nvOf(p);
+    const nvCell = nv ? `<div class="sxi-nv"><b>${esc(nv.code)}</b><span class="cap">${esc(nv.title)}</span></div>` : `<div class="sxi-nv"><b>${esc(p.code)}</b><span class="cap">${esc(p.name)}</span></div>`;
+    const menu = INV.menu === c;
+    const btn = can ? `<div class="more dt-sync sxi-menu"><button type="button" class="vbtn primary" data-sxi-menu="${esc(c)}" aria-expanded="${menu}">${icon('add')} Lập đề xuất mua sắm ${icon('chev')}</button>
+      ${menu ? `<div class="more-pop" data-sxi-pop><button type="button" class="vbtn ghost" data-sxi-go="sx/du-an/${encodeURIComponent(c)}/lap-dxms"><b>Vật tư / Linh kiện</b><span class="cap">Điều hướng sang màn "Lập đề xuất mua sắm"</span></button>
+        <button type="button" class="vbtn ghost" data-sxi-go="sx/du-an/${encodeURIComponent(c)}/lap-kdt"><b>Tài sản cố định</b><span class="cap">Điều hướng sang màn "Thêm mới hồ sơ phê duyệt KĐT"</span></button></div>` : ''}</div>` : '';
+    const EYE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M2.5 12S5.5 5.5 12 5.5 21.5 12 21.5 12 18.5 18.5 12 18.5 2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/></svg>';
+    const view = (x) => (x.go ? `<button type="button" class="vbtn icon ghost" aria-label="Xem chi tiết" title="Xem chi tiết" data-go="${x.go}">${EYE}</button>`
+      : `<button type="button" class="vbtn icon ghost" aria-label="Xem chi tiết" title="Xem chi tiết" data-sxi-view="${esc(c)}|${esc(x.code)}">${EYE}</button>`);
+    return `<div data-sx-ms>
+      <section class="vcard pad24"><div class="vcard-h"><h3>Danh sách đề xuất mua sắm</h3>${btn}</div>
+        ${filters}
+        ${window.SxChung.table([['Thao tác', 80, 'c'], ['Trạng thái', 130], ['Loại', 140], ['Mã đề xuất / hồ sơ', 170], ['Tên đề xuất mua sắm', 380], ['Đề tài / nhiệm vụ', 380], ['Giá trị đề xuất (đồng)', 170, 'r'], ['Người tạo', 160], ['Ngày tạo', 110]], list,
+    (x) => `${window.SxChung.acts(view(x))}<td>${badge(...INV_PH[x.phase])}</td><td>${badge(...INV_TY[x.type])}</td>
+      <td>${x.code ? `<span class="sxi-code">${esc(x.code)}</span>` : '<span class="faint">Chưa có mã ĐXMS</span>'}</td><td>${k.clamp(x.title)}</td><td>${nvCell}</td>
+      <td class="r num">${num(x.value)}</td><td>${k.clamp(pName(x.creator))}</td><td class="num">${esc(dmy(x.created))}</td>`)}</section></div>`;
+  }
+  function invViewDlg(code, ref) {
+    const p = P().byCode(code), x = p && invest(p).find((r) => r.code === ref); if (!x) return;
+    const k = K(), it = x.type === 'TS' ? tscd(p).find((r) => r.key === x.item) : null;
+    window.UI.vModal({ title: x.type === 'TS' ? 'Xem chi tiết hồ sơ phê duyệt KĐT' : 'Xem chi tiết đề xuất mua sắm', size: 'md', body: `<div class="ginfo c2" data-sxi-view-form>
+        ${k.kv(x.type === 'TS' ? 'Mã hồ sơ' : 'Mã ĐXMS', esc(x.code))}${k.kv('Loại', badge(...INV_TY[x.type]))}
+        ${k.kv(x.type === 'TS' ? 'Tên hồ sơ' : 'Tên đề xuất mua sắm', esc(x.title), 'span2')}
+        ${k.kv('Dự án', esc(`${p.code} — ${p.name}`), 'span2')}
+        ${k.kv('Trạng thái', badge(...INV_PH[x.phase]))}${k.kv('Trạng thái ở tab Kế hoạch', badge(...P().stOf({ ms: x.phase === 'DRAFT' ? 'NONE' : x.phase })))}
+        ${k.kv(x.type === 'TS' ? 'Tổng mức vốn KĐT (đồng)' : 'Giá trị đề xuất (đồng)', num(x.value))}${k.kv('Hạng mục kế hoạch', it ? esc(it.name) : esc('Đề xuất mua sắm vật tư'))}
+        ${k.kv('Người tạo', esc(pName(x.creator)))}${k.kv('Ngày tạo', esc(dmy(x.created)))}</div>`,
+    actions: '<button type="button" class="vbtn secondary" data-close>Đóng</button>' });
+  }
+
+  /* ---------- Màn điều hướng sang ĐTMS từ [Lập đề xuất mua sắm] (bản tượng trưng của màn ĐTMS) ----------
+     lap-dxms: Lập đề xuất mua sắm (vật tư / linh kiện) — theo màn Lập đề xuất mua sắm của ĐTMS (luong.js), Đề tài / dự án chọn sẵn dự án.
+     lap-kdt: Thêm mới hồ sơ phê duyệt KĐT (tài sản cố định) — theo màn Thêm mới hồ sơ phê duyệt KĐT (kdt.js), bảng bóc tách kế thừa từ hồ sơ chủ trương, dòng = hạng mục TSCĐ của dự án. */
+  function investForm(code, kind) {
+    const p = P().byCode(code), k = K();
+    if (!p) return window.Screens.phanHe({ label: 'Dự án sản xuất', notes: [] }, null);
+    const back = `sx/du-an/${encodeURIComponent(p.code)}/ms`, isTs = kind === 'lap-kdt';
+    const title = isTs ? 'Thêm mới hồ sơ phê duyệt KĐT' : 'Lập đề xuất mua sắm';
+    const info = {
+      scr: 'SCR-SX-01', name: title + ' (mở từ tab Đầu tư mua sắm của dự án sản xuất)', uc: 'hoaidt10 09/12 — tab Đầu tư mua sắm, nút Lập đề xuất mua sắm',
+      notes: [isTs ? 'Chọn <b>Tài sản cố định</b> ở nút [Lập đề xuất mua sắm] → điều hướng sang màn <b>"Thêm mới hồ sơ phê duyệt KĐT"</b> của phân hệ Đầu tư mua sắm. Màn ở đây là bản tượng trưng; khi làm thật mở thẳng màn của ĐTMS, truyền mã dự án để chọn sẵn và bóc tách các hạng mục tài sản cố định của dự án.'
+        : 'Chọn <b>Vật tư / Linh kiện</b> ở nút [Lập đề xuất mua sắm] → điều hướng sang màn <b>"Lập đề xuất mua sắm"</b> của phân hệ Đầu tư mua sắm. Màn ở đây là bản tượng trưng; khi làm thật mở thẳng màn của ĐTMS, truyền mã dự án để chọn sẵn Đề tài / dự án và bóc tách chi phí vật tư từ dự toán.',
+      'Lưu nháp / Gửi xong quay về tab Đầu tư mua sắm của dự án; đề xuất / hồ sơ mới hiện trong danh sách và cập nhật trạng thái mục bước 4 ở tab Kế hoạch.'],
+      q: [], src: isTs ? 'ĐTMS — Thêm mới hồ sơ phê duyệt KĐT (kdt.js)' : 'ĐTMS — Lập đề xuất mua sắm (luong.js)',
+    };
+    const right = `<button type="button" class="vbtn secondary grey" data-go="${back}">Huỷ</button><button type="button" class="vbtn secondary" data-sxi-save="${back}">Lưu nháp</button><button type="button" class="vbtn primary" data-sxi-send="${back}">Gửi</button>`;
+    const inp = (v, ph, dis) => `<input class="vctl" ${v ? `value="${esc(v)}"` : ''} placeholder="${esc(ph || '')}" ${dis ? 'disabled' : ''}>`;
+    const sel = (id, v, opts, ph, dis) => vSelect({ id, value: v, placeholder: ph, searchable: false, disabled: !!dis, options: opts.map((x) => ({ value: x, label: x })), onChange: () => {} });
+    const proj = `${p.code} — ${p.name}`;
+    const note = `<div class="sxi-note" data-sxi-note>${icon('info')}<span>Điều hướng sang màn "${esc(title)}"</span></div>`;
+    if (!isTs) {
+      return `<div class="pg" data-sxi-form="dxms">${head({ title, back, lg: true, info, right })}${note}
+        <section class="vcard"><h3>Căn cứ và nội dung mua sắm — Bóc tách hạng mục</h3>
+          ${k.field('Đề tài / dự án', sel('sxi-proj', proj, [proj], 'Chọn đề tài / dự án', true), { req: true })}
+          <p class="cap">Chọn Đề tài / dự án để bóc tách chi phí từ dự toán.</p></section>
+        <section class="vcard"><h3>Thông tin chung</h3><div class="grid3">
+          ${k.field('Mã ĐXMS', inp('', 'Hệ thống tự sinh', true))}${k.field('Tên đề xuất mua sắm', inp('', 'Ví dụ: Đề xuất mua sắm cho dự án A'), { req: true, cls: 'span2' })}
+          ${k.field('Nhóm mục đích mua sắm', sel('sxi-g', null, ['Phục vụ sản xuất', 'Phục vụ nghiên cứu'], 'Chọn nhóm mục đích'), { req: true })}
+          ${k.field('Nguồn vốn', sel('sxi-nv', null, ['Vốn sản xuất kinh doanh', 'Quỹ phát triển khoa học công nghệ'], 'Chọn nguồn vốn'), { req: true })}
+          ${k.field('Đơn vị đề xuất', sel('sxi-dv', null, [p.unit || 'Trung tâm Sản xuất'], 'Chọn đơn vị đề xuất'), { req: true })}
+          ${k.field('Căn cứ đã được phê duyệt', sel('sxi-cc', 'Chưa phê duyệt', ['Chưa phê duyệt', 'Đã phê duyệt']), { req: true })}
+          ${k.field('Giá trị dự kiến (đồng)', inp('', 'Nhập giá trị dự kiến'))}
+          ${k.field('Mức ưu tiên', sel('sxi-ut', 'Thường', ['Thường', 'Khẩn']), { req: true })}
+          ${k.field('Mật', sel('sxi-mat', 'Không', ['Không', 'Mật']))}
+          ${k.field('Hình thức trình ký', sel('sxi-tk', 'VOffice', ['VOffice', 'MySign']), { req: true })}
+          ${k.field('Đợt mua sắm', inp('', 'Nhập số đợt'))}
+          ${k.field('Thời gian thực hiện', inp('', 'Ví dụ: 01/2027 – 09/2027'))}
+          ${k.field('Cấp phê duyệt', inp('', 'Xác định theo giá trị báo giá (bước 10)', true))}
+          ${k.field('Người tạo', inp(pName(pid()), '', true))}</div></section>
+        <section class="vcard"><div class="vcard-h"><h3>Căn cứ pháp lý</h3><button type="button" class="vbtn secondary">${icon('upload')} Tải file lên</button></div>
+          ${k.table([['Thao tác', 100, 'c'], ['Tên tài liệu', 380], ['Loại tài liệu căn cứ', 300], ['Gắn vào', 200], ['Ngày tạo', 130]], [], () => '')}</section></div>`;
+    }
+    const items = tscd(p).length ? tscd(p) : [{ key: 'TS1', name: 'Thiết bị, máy đo chuyên dụng', rec: null }];
+    const val = (x) => (x.rec ? x.rec.value : 850000000);
+    const total = items.reduce((a, x) => a + val(x), 0), y = String(D.sxToday || '2026').slice(0, 4);
+    const hsct = `HS-${y}-0150 — KĐT-${y}-0023 · Đầu tư tài sản cố định dự án ${p.code} — ${num(total)} VNĐ`;
+    const rowsT = items.map((x) => ({ x, v: val(x) }));
+    return `<div class="pg" data-sxi-form="kdt">${head({ title, back, lg: true, info, right })}${note}
+      <section class="vcard"><h3>Căn cứ và nội dung KĐT — Bóc tách hạng mục</h3>
+        ${k.field('Hồ sơ chủ trương', sel('sxi-hsct', hsct, [hsct], 'Chọn hồ sơ chủ trương'), { req: true })}
+        <p class="cap">Kế thừa từ hồ sơ chủ trương HS-${y}-0150</p>
+        ${k.table([['Mã đề tài / dự án', 150], ['Nguồn vốn', 200], ['Loại chi phí', 220], ['Khoản mục chi phí', 300], ['ĐVT', 70], ['Còn lại khả dụng', 160, 'r'], ['SL còn được mua', 130, 'r'], ['Số lượng đề xuất', 140], ['Giá trị dự tính (VNĐ)', 170], ['Hình thành gói thầu', 150]], rowsT,
+    (r) => `<td>${esc(p.code)}</td><td>Vốn sản xuất kinh doanh</td><td>PL2 - Chi phí vật tư thiết bị</td><td>${k.clamp(r.x.name)}</td><td>Bộ</td><td class="r num">${num(r.v)} VNĐ</td><td class="r num">1 Bộ</td>
+      <td><input class="vctl" value="1" disabled></td><td><input class="vctl" value="${num(r.v)}" disabled></td><td>${k.dash}</td>`)}</section>
+      <section class="vcard"><h3>Thông tin chung</h3><div class="grid3">
+        ${k.field('Mã hồ sơ', inp('', 'Hệ thống tự sinh', true))}${k.field('Tên hồ sơ', inp(`Đầu tư tài sản cố định dự án ${p.name}`, ''), { req: true, cls: 'span2' })}
+        ${k.field('Loại hồ sơ', sel('sxi-lhs', 'Phê duyệt KĐT', ['Phê duyệt KĐT'], '', true), { req: true })}
+        ${k.field('Tờ trình chủ trương đã phê duyệt', inp(`150/TTr-TTVT — ngày 27/11/${y}`, '', true))}
+        ${k.field('Tổng mức vốn KĐT (VNĐ)', inp(num(total), '', true), { req: true })}
+        ${k.field('Đơn vị đề xuất', inp(p.unit || 'Trung tâm Sản xuất', '', true))}${k.field('Người tạo', inp(pName(pid()), '', true))}${k.field('Ngày tạo', inp(dmy(D.sxToday), '', true))}
+        ${k.field('Lĩnh vực', sel('sxi-lv', 'Viễn thông - CNTT', ['Viễn thông - CNTT'], '', true))}
+        ${k.field('Loại khoản đầu tư', sel('sxi-lk', 'Sản xuất kinh doanh', ['Sản xuất kinh doanh'], '', true))}
+        ${k.field('Tính chất tài sản', sel('sxi-tc', 'Cần tích hợp hệ thống trước khi sử dụng', ['Cần tích hợp hệ thống trước khi sử dụng'], '', true))}
+        ${k.field('Hình thành tài sản cố định', sel('sxi-ht', 'Theo hồ sơ chủ trương', ['Theo hồ sơ chủ trương'], '', true))}
+        ${k.field('Thời gian thực hiện', `<div class="row">${inp(dmy(p.start), '')}<span>-</span>${inp(dmy(p.end), '')}</div>`)}
+        ${k.field('Mật', sel('sxi-mat2', 'Không', ['Không', 'Mật']))}
+        ${k.field('Mục tiêu', `<textarea class="vctl" rows="2">Đầu tư tài sản cố định phục vụ sản xuất ${esc(p.product)} của dự án ${esc(p.code)}.</textarea>`, { cls: 'span3' })}</div></section></div>`;
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target; if (!t.closest) return;
+    const m = t.closest('[data-sxi-menu]');
+    if (m) { INV.menu = INV.menu === m.dataset.sxiMenu ? null : m.dataset.sxiMenu; rerender(); return; }
+    const g = t.closest('[data-sxi-go]');
+    if (g) { INV.menu = null; location.hash = '#/' + g.dataset.sxiGo; return; }
+    if (INV.menu && !t.closest('.sxi-menu')) { INV.menu = null; rerender(); }
+    const ty = t.closest('[data-sxi-type]');
+    if (ty) { INV.type[ty.dataset.sxiCode] = ty.dataset.sxiType; INV.st[ty.dataset.sxiCode] = 'all'; rerender(); return; }
+    const s = t.closest('[data-sxi-st]');
+    if (s) { INV.st[s.dataset.sxiCode] = s.dataset.sxiSt; rerender(); return; }
+    const v = t.closest('[data-sxi-view]');
+    if (v) { const [c, r] = v.dataset.sxiView.split('|'); invViewDlg(c, r); return; }
+    const sv = t.closest('[data-sxi-save], [data-sxi-send]');
+    if (sv) { toast(sv.dataset.sxiSave ? '<b>Thành công</b><br>Lưu nháp thành công!' : '<b>Thành công</b><br>Gửi thành công!'); location.hash = '#/' + (sv.dataset.sxiSave || sv.dataset.sxiSend); }
+  });
 
   async function delP(ref) {
     const x = byCode(ref);
@@ -463,5 +612,5 @@
   }
   function reset() { U = blank(); persist(); }
 
-  window.SxMs = { route, enter, reset, all, byCode, chain, projectTab, totalOf, detail, ctx, preset, stOf: apprSt, sendOf: sendSt, label, viewTitle: 'Xem chi tiết đề xuất mua sắm', tabKey: (code) => 'ms:' + code };
+  window.SxMs = { route, enter, reset, all, byCode, chain, projectTab, invest, phase4, tscd, investForm, totalOf, detail, ctx, preset, stOf: apprSt, sendOf: sendSt, label, viewTitle: 'Xem chi tiết đề xuất mua sắm', tabKey: (code) => 'ms:' + code };
 })();

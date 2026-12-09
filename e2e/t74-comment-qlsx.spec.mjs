@@ -114,8 +114,10 @@ test('#97: Chi tiết dự án — thứ tự tab, Mã / Tên nhiệm vụ, bư�
   await expect(info).toContainText('Mã nhiệm vụ');
   await expect(info.locator('a[data-go^="sx/cong-viec/NV-SX-"]')).toHaveCount(1);
   await tab(page, 'plan');
-  await expect(page.locator('[data-sx-plan] tbody')).toContainText('Đề xuất mua sắm');
-  await expect(page.locator('[data-sx-plan] tbody')).toContainText('Tiến độ cung ứng');
+  // hoaidt10 09/12: bước 4 = Đề xuất mua sắm vật tư + Đề xuất mua sắm tài sản cố định; bỏ Tiến độ cung ứng.
+  await expect(page.locator('[data-sx-plan] tbody')).toContainText('Đề xuất mua sắm vật tư');
+  await expect(page.locator('[data-sx-plan] tbody')).toContainText('Đề xuất mua sắm tài sản cố định');
+  await expect(page.locator('[data-sx-plan] tbody')).not.toContainText('Tiến độ cung ứng');
   await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-001');
   await tab(page, 'plan');
   // Cột STT của cây đánh số phân cấp (2.1, 3.1, 3.2.1 …) — chính là số mục người review dùng.

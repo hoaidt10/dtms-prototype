@@ -39,9 +39,8 @@
     { label: 'Dự án sản xuất', icon: 'view_list', path: 'sx/du-an', scr: 'SX-02', notes: soon('S1', 'SX-02…04') },
     /* hoaidt10 09/12: bỏ menu Chuyển giao từ nghiên cứu — hồ sơ chuyển giao và sản phẩm sẵn sàng xem ở tab Hồ sơ chuyển giao của dự án (đồng bộ từ dự án COP1 chọn khi thêm mới).
        Route #/sx/chuyen-giao, #/sx/san-pham giữ cho liên kết từ việc của tôi / báo cáo. */
-    { label: 'Cung ứng vật tư', icon: 'phan_he_mua_sam', open: true, children: [
-      { label: 'Nhu cầu vật tư', path: 'sx/nhu-cau', scr: 'SX-17' },
-      { label: 'Đề xuất mua sắm', path: 'sx/mua-sam', scr: 'SX-10' }] },
+    /* hoaidt10 09/12: bỏ menu Cung ứng vật tư (Nhu cầu vật tư, Đề xuất mua sắm) — đề xuất mua sắm vật tư / tài sản cố định lập và theo dõi ở tab Đầu tư mua sắm của dự án.
+       Route #/sx/nhu-cau, #/sx/mua-sam giữ cho liên kết từ việc của tôi / tổng quan / báo cáo. */
     { label: 'Bất thường sản xuất', icon: 'menu_square', path: 'sx/bat-thuong', scr: 'SX-08', notes: soon('S6', 'SX-08') },
     { label: 'Thay đổi kỹ thuật', icon: 'phan_he_quy_trinh', path: 'sx/thay-doi', scr: 'SX-09', notes: soon('S7', 'SX-09') },
     { label: 'Nghiệm thu sản phẩm', icon: 'chuc_danh_khoa_hoc', path: 'sx/nghiem-thu', scr: 'SX-12', notes: soon('S8', 'SX-12') },
@@ -563,6 +562,29 @@
     { ref: 'DX0001', code: '', api: 'ERR', approved: '2026-11-14', approver: 'sxld', apiErr: 'Không kết nối được ĐTMS (hết thời gian chờ). Bấm Gửi lại để gửi lại.', project: 'DA-SX-2026-001', dm: 'DMVT-2026-004', dot: 2, title: 'Mua sắm bổ sung đầu nối MIL-DTL-38999 VT-25 đợt 2',
       creator: 'sxpm', created: '2026-11-12', priority: 'Thường', period: '12/2026 – 03/2027', lines: [['CON-MIL-38999', 120]] },
   ];
+  /* hoaidt10 09/12 — tab Đầu tư mua sắm của dự án: đề xuất mua sắm vật tư lập thẳng trên ĐTMS (ngoài các đề xuất từ MBOM ở trên) và hồ sơ mua sắm tài sản cố định (hồ sơ phê duyệt KĐT).
+     phase: DRAFT Dự thảo | SENT Đã đề xuất (đang phê duyệt trên ĐTMS) | WAIT Đã đề xuất, đã duyệt — chờ mua sắm | DONE Hoàn thành (đã nhập kho / bàn giao).
+     D.sxTscd: hạng mục tài sản cố định cần đầu tư của dự án (mục con "Đề xuất mua sắm tài sản cố định" ở tab Kế hoạch); rec = hồ sơ đã lập, chưa có = Chưa bắt đầu. */
+  D.sxInvestVt = {
+    'DA-SX-2026-001': [
+      { code: 'ĐXMS-2026-0161', title: 'Mua sắm công cụ dụng cụ đo kiểm đài VT-25', value: 154000000, creator: 'sxpm', created: '2026-11-28', phase: 'DRAFT' },
+      { code: 'ĐXMS-2026-0155', title: 'Thuê dịch vụ gia công cơ khí CNC vỏ đài VT-25', value: 420000000, creator: 'sxpm', created: '2026-11-05', phase: 'SENT' }],
+    'DA-SX-2026-002': [
+      { code: 'ĐXMS-2026-0150', title: 'Mua sắm phần tử quang học, cảm biến ảnh khối quang học QĐ-12', value: 2220000000, creator: 'sxpm', created: '2026-10-20', phase: 'SENT' },
+      { code: 'ĐXMS-2026-0142', title: 'Mua sắm vật tư, linh kiện chế thử khối nguồn QĐ-12', value: 111200000, creator: 'sxpm', created: '2026-06-10', phase: 'DONE' }],
+  };
+  D.sxTscd = {
+    'DA-SX-2026-001': [
+      { key: 'TS1', name: 'Đầu tư hệ thống đo kiểm RF tự động cho đài VT-25', rec: { code: 'HS-KĐT-2026-0044', value: 8200000000, creator: 'sxpm', created: '2026-11-26', phase: 'DRAFT' } },
+      { key: 'TS2', name: 'Đầu tư buồng thử môi trường nhiệt độ – độ ẩm', rec: { code: 'HS-KĐT-2026-0039', value: 12500000000, creator: 'sxpm', created: '2026-08-25', phase: 'WAIT' } },
+      { key: 'TS3', name: 'Đầu tư phòng đo kiểm tương thích điện từ (EMC)', rec: { code: 'HS-KĐT-2026-0031', value: 18900000000, creator: 'sxpm', created: '2026-05-12', phase: 'DONE' } },
+      { key: 'TS4', name: 'Đầu tư bàn rung kiểm tra độ bền cơ học', rec: null }],
+    'DA-SX-2026-002': [
+      { key: 'TS1', name: 'Đầu tư thiết bị căn chỉnh trục quang', rec: { code: 'HS-KĐT-2026-0046', value: 6400000000, creator: 'sxpm', created: '2026-10-02', phase: 'SENT' } },
+      { key: 'TS2', name: 'Đầu tư bàn thử rung cho khối quang học', rec: null }],
+    'DA-SX-2026-003': [
+      { key: 'TS1', name: 'Đầu tư bộ đồ gá kiểm tra chức năng (FCT) bộ phát WM-6', rec: { code: 'HS-KĐT-2026-0028', value: 1850000000, creator: 'sxk2', created: '2026-04-08', phase: 'DONE' } }],
+  };
 
   /* ---------- T71 S5 — Bán thành phẩm & tiến độ (SX-11) ----------
      Nhật ký sản lượng mẫu: [hạng mục bước 9, ngày, số đạt (mốc: % hoàn thành), số lỗi, nguồn ('TAY' nhập tay | 'TRAM' trạm đo VMMS), người nhập, ghi chú].

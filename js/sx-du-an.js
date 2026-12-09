@@ -116,12 +116,11 @@
     if (/^B9\./.test(key) && window.SxBtp) { const r = window.SxBtp.progress(p, key.slice(3)); return { key, name, who: who(p, role), s, e, pct: r.pct, act: r.act }; }
     /* T74 #97: mốc Ký hợp đồng tổng thầu (M1, đầu giai đoạn 3) vẫn đọc nhật ký sản lượng / mốc như trước. */
     if (key === 'M1' && window.SxBtp) { const r = window.SxBtp.progress(p, 'M1'); return { key, name, who: who(p, role), s, e, pct: r.pct, act: r.act }; }
-    /* T74 #97: bước 4 có 2 mục con — Đề xuất mua sắm (% dòng nhu cầu VHT mua đã gửi ĐTMS), Tiến độ cung ứng (% số lượng đã tập kết / nhu cầu). Chưa có nhu cầu vật tư → theo công việc / ngày. */
-    if (/^B4\./.test(key) && window.SxNc) {
-      const r = sup4(p, key.slice(3));
-      if (r != null) return { key, name, who: who(p, role), s, e, pct: r, act: r >= 100 ? Math.min(e, today()) : null };
-      const w4 = window.SxCv && (window.SxCv.planProgress(p.code, key) || window.SxCv.planProgress(p.code, 'B4'));
-      if (w4) return { key, name, who: who(p, role), s, e, pct: w4.pct, act: w4.act };
+    /* hoaidt10 09/12 (thay T74 #97): bước 4 = Đề xuất mua sắm vật tư + nhóm Đề xuất mua sắm tài sản cố định (mục con = hạng mục TSCĐ); bỏ Tiến độ cung ứng.
+       Trạng thái mua sắm (Chưa bắt đầu / Đã đề xuất / Chờ mua sắm / Hoàn thành) lấy từ tab Đầu tư mua sắm (SxMs.phase4), thay trạng thái theo ngày. */
+    if (/^B4\.(VT|TS)/.test(key) && window.SxMs) {
+      const ph = window.SxMs.phase4(p, key.slice(3));
+      return { key, name, who: who(p, role), s, e, pct: PH4[ph][2], act: ph === 'DONE' ? Math.min(e, today()) : null, ms: ph };
     }
     /* (b) Q10: bước 11 lấy % từ thử nghiệm thực tế (kịch bản 20%, kế hoạch duyệt 50%, kết quả Đạt 100%). */
     if (key === 'B11' && window.SxNt && window.SxNt.trialPct(p) != null) return { key, name, who: who(p, role), s, e, pct: window.SxNt.trialPct(p), act: null };
@@ -135,23 +134,10 @@
     }
     return { key, name, who: who(p, role), s, e, pct, act };
   }
-  /* % mục con bước 4 từ Nhu cầu vật tư (SX-17): MS = dòng VHT mua có thiếu / có đề xuất → tỷ lệ đã gửi ĐTMS; CU = số lượng tập kết / nhu cầu. null = không có dữ liệu. GIẢ LẬP P-270. */
-  let IN4 = false; // Nhu cầu vật tư tính ngày cần từ planOf → chặn gọi lồng (lần lồng trả null, mục con theo công việc / ngày)
-  function sup4(p, part) {
-    if (IN4) return null;
-    let rows;
-    IN4 = true;
-    try { rows = window.SxNc.all().filter((r) => r.project === p.code); } finally { IN4 = false; }
-    if (LATE4.includes(p.status)) return rows.length ? 100 : null; // đã vào sản xuất: mua sắm, cung ứng coi như xong
-    if (part === 'MS') {
-      const need = rows.filter((r) => r.buyer === 'VHT' && (r.short > 0 || r.prop));
-      return need.length ? Math.round(need.filter((r) => r.prop && r.prop.sent).length / need.length * 100) : null;
-    }
-    const q = rows.reduce((a, r) => a + (r.qty || 0), 0);
-    if (!q) return null;
-    return Math.min(100, Math.round(rows.reduce((a, r) => a + Math.min(r.qty || 0, (r.sup && r.sup.qty) || 0), 0) / q * 100));
-  }
-  const LATE4 = ['IN_PRODUCTION', 'ACCEPTANCE', 'DONE'];
+  /* Trạng thái mua sắm của mục bước 4: [nhãn, màu, % hoàn thành]. Nhóm TSCĐ lấy trạng thái thấp nhất của các mục con. GIẢ LẬP P-270 (% theo trạng thái). */
+  const PH4 = { NONE: ['Chưa bắt đầu', 'default', 0], SENT: ['Đã đề xuất', 'info', 40], WAIT: ['Chờ mua sắm', 'warning', 70], DONE: ['Hoàn thành', 'success', 100] };
+  const PH4_ORDER = ['NONE', 'SENT', 'WAIT', 'DONE'];
+  const ms4 = (node) => Object.assign(node, { ms: PH4_ORDER[Math.min(...node.children.filter((x) => x.ms).map((x) => PH4_ORDER.indexOf(x.ms)))] || 'NONE' });
   function roll(node) {
     /* T74 #97: hạng mục thêm mới chưa phê duyệt (pending) hiện trên cây nhưng không tính vào ngày, % của nhóm. */
     const k = node.children.filter((x) => !x.pending);
@@ -175,10 +161,14 @@
         const rel = gk === 'G3' ? G3SPAN[k] : [i / list.length, (i + 1) / list.length];
         const [s, e] = span(ga + (gb - ga) * rel[0], ga + (gb - ga) * rel[1]);
         const label = /^B\d/.test(k) ? `${k.slice(1)}. ${n}` : n; // mục ngoài 15 bước QT (M1) không đánh số
-        /* T74 #97: bước 4 = nhóm 2 mục con Đề xuất mua sắm, Tiến độ cung ứng. */
+        /* hoaidt10 09/12: bước 4 = Đề xuất mua sắm vật tư (mục lá) + Đề xuất mua sắm tài sản cố định (nhóm, mục con = hạng mục TSCĐ của dự án; chưa có hạng mục thì là mục lá). */
         if (k === 'B4') {
-          return ovr(p, roll({ key: k, name: label, who: who(p, role),
-            children: [['MS', 'Đề xuất mua sắm', [0, 0.6]], ['CU', 'Tiến độ cung ứng', [0.2, 1]]].map(([ck, cn, [a, b]]) => leaf(p, gi, `B4.${ck}`, cn, role, s + (e - s) * a, s + (e - s) * b)).concat(extraLeaves(p, k, base)) }));
+          const ts = window.SxMs ? window.SxMs.tscd(p) : [], ta = s + (e - s) * 0.1, tb = e, n = ts.length;
+          const vt = leaf(p, gi, 'B4.VT', 'Đề xuất mua sắm vật tư', role, s, s + (e - s) * 0.6);
+          const tsN = !n ? leaf(p, gi, 'B4.TS', 'Đề xuất mua sắm tài sản cố định', role, ta, tb)
+            : ovr(p, ms4(roll({ key: 'B4.TS', name: 'Đề xuất mua sắm tài sản cố định', who: who(p, role),
+              children: ts.map((x, i) => leaf(p, gi, `B4.TS.${x.key}`, x.name, role, ta + (tb - ta) * 0.6 * i / n, ta + (tb - ta) * (0.4 + 0.6 * (i + 1) / n))) })));
+          return ovr(p, roll({ key: k, name: label, who: who(p, role), children: [vt, tsN].concat(extraLeaves(p, k, base)) }));
         }
         if (k !== 'B9') return leaf(p, gi, k, label, role, s, e);
         return ovr(p, roll({ key: k, name: `${k.slice(1)}. ${n}`, who: who(p, role),
@@ -189,7 +179,7 @@
   }
   const leaves = (rows) => rows.flatMap((r) => (r.children ? leaves(r.children) : [r]));
   const progressOf = (p) => { const g = planOf(p); return roll({ children: g }).pct; };
-  const stOf = (r) => (r.pending ? ['Chưa phê duyệt', 'warning'] : r.pct >= 100 ? ['Hoàn thành', 'success'] : today() < r.s ? ['Chưa bắt đầu', 'default'] : today() > r.e ? ['Chậm tiến độ', 'error'] : ['Đang thực hiện', 'info']);
+  const stOf = (r) => (r.pending ? ['Chưa phê duyệt', 'warning'] : r.ms ? PH4[r.ms].slice(0, 2) : r.pct >= 100 ? ['Hoàn thành', 'success'] : today() < r.s ? ['Chưa bắt đầu', 'default'] : today() > r.e ? ['Chậm tiến độ', 'error'] : ['Đang thực hiện', 'info']);
   const delay = (r) => (r.act ? Math.max(0, Math.round((r.act - r.e) / DAY)) : r.pct < 100 && today() > r.e ? Math.round((today() - r.e) / DAY) : null);
   const lateCount = (p) => leaves(planOf(p)).filter((r) => stOf(r)[0] === 'Chậm tiến độ').length;
 
@@ -471,11 +461,12 @@
         ${k.kv('Người tạo', esc(pName(p.creator)))}${k.kv('Ngày tạo', esc(dmy(p.created)))}${k.kv('Kế hoạch gốc', p.baseline ? 'Chốt ngày ' + esc(dmy(p.baseline)) : 'Chưa chốt')}
         ${k.kv('Điều kiện sản xuất', window.SxCg.gateBadge(p))}</div>`);
     /* Cột Thao tác của tab Kế hoạch: nút Xem chi tiết đi tới màn / tab tương ứng của mục (4 → Đề xuất mua sắm, 5 → tab Hồ sơ chuyển giao, 6–7 → tab Điều kiện sản xuất, 9 → Bán thành phẩm & tiến độ, 10 → Chất lượng & nghiệm thu). */
-    const NAV = { B4: ['go', 'sx/mua-sam'], B5: ['tab', 'cg'], B6: ['tab', 'm4'], B7: ['tab', 'm4'], B9: ['tab', 'btp'], B10: ['tab', 'nt'], B11: ['tab', 'nt'], B12: ['tab', 'nt'], B13: ['tab', 'nt'], B14: ['go', 'sx/nghiem-thu'], B15: ['tab', 'docs'] };
+    /* hoaidt10 09/12: bước 4 và mọi mục con (Đề xuất mua sắm vật tư, Đề xuất mua sắm tài sản cố định và hạng mục TSCĐ) → tab Đầu tư mua sắm. */
+    const NAV = { B4: ['tab', 'ms'], B5: ['tab', 'cg'], B6: ['tab', 'm4'], B7: ['tab', 'm4'], B9: ['tab', 'btp'], B10: ['tab', 'nt'], B11: ['tab', 'nt'], B12: ['tab', 'nt'], B13: ['tab', 'nt'], B14: ['go', 'sx/nghiem-thu'], B15: ['tab', 'docs'] };
     /* Thao tác: icon Xem chi tiết (mục có màn riêng → mở màn / tab đó; còn lại → hộp thoại chi tiết hạng mục) và Sửa (mọi dòng chưa Hoàn thành → popup sửa kế hoạch, lý do + Gửi duyệt). */
     const EYE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M2.5 12S5.5 5.5 12 5.5 21.5 12 21.5 12 18.5 18.5 12 18.5 2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/></svg>';
     const detailBtn = (r) => {
-      const n = NAV[r.key.split('.').slice(1).join('.')], at = 'class="vbtn icon ghost" aria-label="Xem chi tiết" title="Xem chi tiết"';
+      const nk = r.key.split('.').slice(1).join('.'), n = /^B4(\.|$)/.test(nk) ? NAV.B4 : NAV[nk], at = 'class="vbtn icon ghost" aria-label="Xem chi tiết" title="Xem chi tiết"';
       const view = !n ? `<button type="button" ${at} data-sxkh-view="${esc(p.code)}|${esc(r.okey)}">${EYE}</button>`
         : n[0] === 'go' ? `<button type="button" ${at} data-go="${n[1]}">${EYE}</button>`
           : `<button type="button" ${at} data-sxda-tab="${n[1]}" data-sxda-code="${esc(p.code)}">${EYE}</button>`;
@@ -499,7 +490,7 @@
         { h: 'Trạng thái', w: 150, align: 'c', cell: (r) => badge(...stOf(r)) },
       ].concat([{ h: 'Thao tác', w: 110, align: 'c', cell: (r) => detailBtn(r) }]);
       /* Giữ thứ tự giai đoạn theo kế hoạch; mặc định thu gọn nhóm đã hoàn thành hết để dòng đang thực hiện / chậm tiến độ hiện ngay (bấm mở lại được). */
-      const open = T.open[p.code] || (T.open[p.code] = new Set(['G1', 'G2', 'G2.B4', 'G3', 'G3.B9', 'G4'].filter((k) => { const r = plan.find((g) => g.key === k.split('.')[0]); const n = r && (k.includes('.') ? (r.children || []).find((c) => c.key === k.split('.')[1]) : r); return !n || n.pct < 100; })));
+      const open = T.open[p.code] || (T.open[p.code] = new Set(['G1', 'G2', 'G2.B4', 'G2.B4.TS', 'G3', 'G3.B9', 'G4'].filter((k) => { const r = plan.find((g) => g.key === k.split('.')[0]); const n = r && (k.includes('.') ? (r.children || []).find((c) => c.key === k.split('.')[1]) : r); return !n || n.pct < 100; })));
       const keyed = (rows, pre) => rows.map((r) => Object.assign({}, r, { okey: r.okey || r.key, key: pre ? `${pre}.${r.key.split('.').pop()}` : r.key, children: r.children ? keyed(r.children, pre ? `${pre}.${r.key.split('.').pop()}` : r.key) : null }));
       const cap = p.baseline ? `Kế hoạch gốc chốt ngày ${dmy(p.baseline)}${p.planNo ? ` · Kế hoạch số ${p.planNo}` : ''}` : 'Chưa có kế hoạch gốc — kế hoạch được chốt khi phê duyệt kế hoạch sản xuất';
       return `<section class="vcard" data-sx-plan><div class="vcard-h"><h3>Kế hoạch</h3><div class="row"><span class="cap">${esc(cap)}</span>${window.SxKh ? window.SxKh.planBtn(p) : ''}</div></div>
@@ -519,7 +510,7 @@
       ${head({ title: o.title || 'Xem chi tiết dự án sản xuất', back: o.back || 'sx/du-an', lg: true, info: o.info || info, right })}
       ${o.bar || ''}
       ${alerts}
-      ${k.tabs('sx:' + p.code, [['info', 'Thông tin chung'], ['plan', 'Kế hoạch'], ['kh', 'Phê duyệt kế hoạch'], ['ns', 'Nhân sự'], ['cg', 'Hồ sơ chuyển giao'], ['m4', 'Điều kiện sản xuất'], ['ms', 'Mua sắm & hợp đồng'], ['btp', 'Tiến độ và chất lượng'], ['bt', 'Bất thường & thay đổi'], ['nt', 'Nghiệm thu sản phẩm (OQC)']].concat(p.khoi === 'K1' ? [['vmms', 'Dữ liệu VMMS']] : [['mes', 'Dữ liệu MES']], [['docs', 'Tài liệu'], ['hist', 'Lịch sử']]),
+      ${k.tabs('sx:' + p.code, [['info', 'Thông tin chung'], ['plan', 'Kế hoạch'], ['kh', 'Phê duyệt kế hoạch'], ['ns', 'Nhân sự'], ['cg', 'Hồ sơ chuyển giao'], ['m4', 'Điều kiện sản xuất'], ['ms', 'Đầu tư mua sắm'], ['btp', 'Tiến độ và chất lượng'], ['bt', 'Bất thường & thay đổi'], ['nt', 'Nghiệm thu sản phẩm (OQC)']].concat(p.khoi === 'K1' ? [['vmms', 'Dữ liệu VMMS']] : [['mes', 'Dữ liệu MES']], [['docs', 'Tài liệu'], ['hist', 'Lịch sử']]),
     { info: tInfo, kh: tKh, plan: tPlan, ns: () => window.SxKh.tabStaff(p), cg: () => window.SxCg.projectCg(p), m4: () => window.SxCg.projectM4(p), ms: () => window.SxMs.projectTab(p), btp: () => window.SxBtp.projectTab(p), bt: () => window.SxBt.projectTab(p), nt: () => window.SxNt.projectTab(p), vmms: () => window.SxVmms.projectTab(p), mes: () => window.SxMes.projectTab(p), docs: tDocs, hist: tHist })}</div>`;
   }
   const T = { open: {} };
@@ -529,7 +520,7 @@
     const find = (rows, pre, path) => { for (const r of rows) { const k = pre ? `${pre}.${r.key.split('.').pop()}` : r.key; if (r.key === okey) return path.concat([k]); const f = r.children && find(r.children, k, path.concat([k])); if (f) return f; } return null; };
     const path = find(planOf(p), '', []);
     K().setTab('sx:' + code, 'plan');
-    const open = T.open[code] || (T.open[code] = new Set(['G1', 'G2', 'G2.B4', 'G3', 'G3.B9', 'G4']));
+    const open = T.open[code] || (T.open[code] = new Set(['G1', 'G2', 'G2.B4', 'G2.B4.TS', 'G3', 'G3.B9', 'G4']));
     if (path) path.slice(0, -1).forEach((k) => open.add(k));
     rerender();
     if (!path) return;
@@ -779,6 +770,8 @@
     const [a, b] = parts;
     if (a === 'create') return form(null);
     if (a && b === 'edit') return form(decodeURIComponent(a));
+    /* hoaidt10 09/12: [Lập đề xuất mua sắm] ở tab Đầu tư mua sắm — màn điều hướng sang ĐTMS (Vật tư / Linh kiện → Lập đề xuất mua sắm; Tài sản cố định → Thêm mới hồ sơ phê duyệt KĐT). */
+    if (a && (b === 'lap-dxms' || b === 'lap-kdt') && window.SxMs) return window.SxMs.investForm(decodeURIComponent(a), b);
     if (a) { if (b === 'ke-hoach') K().setTab('sx:' + decodeURIComponent(a), 'plan'); else if (['info', 'kh', 'ns', 'cg', 'm4', 'ms', 'btp', 'bt', 'nt', 'vmms', 'mes', 'docs', 'hist'].includes(b)) K().setTab('sx:' + decodeURIComponent(a), b); return detail(decodeURIComponent(a)); }
     return list();
   }

@@ -99,10 +99,10 @@ test('SX-04 Kế hoạch & mốc: bước 9 theo mô hình tổ chức; giai đo
     const g3 = SxDuAn.planOf(SxDuAn.byCode(c))[2];
     return [c, { b9: g3.children.find((x) => x.key === 'B9').children.map((x) => x.key), b11: g3.children.some((x) => x.key === 'B11') }];
   })));
-  // T74 #97: VMC tổng thầu — M1 Ký hợp đồng tổng thầu lên đầu giai đoạn 3, bỏ M2 Vật tư về đủ (trùng Tiến độ cung ứng của bước 4).
+  // T74 #97: VMC tổng thầu — M1 Ký hợp đồng tổng thầu lên đầu giai đoạn 3, bỏ M2 Vật tư về đủ. hoaidt10 09/12: bước 4 = Đề xuất mua sắm vật tư + tài sản cố định.
   expect(kids['DA-SX-2026-001']).toEqual({ b9: ['B9.M3', 'B9.M4'], b11: true });
   expect(await page.evaluate(() => SxDuAn.planOf(SxDuAn.byCode('DA-SX-2026-001'))[2].children.map((x) => x.key).slice(0, 2))).toEqual(['M1', 'B8']);
-  expect(await page.evaluate(() => SxDuAn.planOf(SxDuAn.byCode('DA-SX-2026-003'))[1].children[0].children.map((x) => x.name))).toEqual(['Đề xuất mua sắm', 'Tiến độ cung ứng']);
+  expect(await page.evaluate(() => SxDuAn.planOf(SxDuAn.byCode('DA-SX-2026-003'))[1].children[0].children.map((x) => x.name))).toEqual(['Đề xuất mua sắm vật tư', 'Đề xuất mua sắm tài sản cố định']);
   expect(kids['DA-SX-2026-002'].b9).toEqual(['B9.BTP1', 'B9.BTP2', 'B9.BTP3', 'B9.BTP4', 'B9.BTP5']);
   expect(kids['DA-SX-2026-003']).toEqual({ b9: ['B9.L1', 'B9.L2', 'B9.L3', 'B9.L4', 'B9.L5', 'B9.L6'], b11: false });
   const g1 = await page.evaluate(() => SxDuAn.planOf(SxDuAn.byCode('DA-SX-2026-002'))[0].pct);
