@@ -439,15 +439,17 @@
     /* Góp ý 25/11: ở màn Xử lý công việc chỉ hiện thông tin chính của dự án (ẩn mã, căn cứ, mục tiêu, OKR, yêu cầu…); xem đủ ở Chi tiết dự án. */
     const tInfoTask = () => k.card('Thông tin chính của dự án', `<div class="ginfo c3">
         ${k.kv('Tên dự án', `<a class="link" data-go="${href(p)}" title="Xem chi tiết dự án">${esc(p.name)}</a>`, 'span2')}${k.kv('Trạng thái', stBadge(p))}
-        ${k.kv('Sản phẩm', esc(`${p.product} — ${(prodOf(p.product) || {}).name || ''}`))}${k.kv('Số lượng', `${num(p.qty)} ${esc(p.unitName)}`)}${k.kv('Giám đốc dự án', esc(pName(p.pm)))}
+        ${k.kv('Sản phẩm', esc(`${p.product} — ${(prodOf(p.product) || {}).name || ''}`))}${k.kv('Giám đốc dự án', esc(pName(p.pm)))}
         ${k.kv('Thời gian thực hiện', esc(`${dmy(p.start)} – ${dmy(p.end)}`))}${k.kv('Tiến độ chung', `${prog}%`)}${k.kv('Đơn vị sản xuất', p.factory ? esc(catName('sx-don-vi', p.factory)) : null)}</div>`);
     const tInfo = () => (o.task ? tInfoTask() : tInfoFull());
     const tInfoFull = () => k.card('Thông tin chung', `<div class="ginfo c3">
         ${k.kv('Mã dự án', esc(p.code))}${k.kv('Tên dự án', esc(p.name), 'span2')}
-        ${k.kv('Trạng thái', stBadge(p))}${k.kv('Khối', esc(KHOI[p.khoi]))}${k.kv('Mức độ', esc(D.sxTier[p.tier === 'TRONG_YEU' ? 'TRONG_YEU' : 'THUONG']))}${k.kv('Mô hình tổ chức sản xuất', esc(catName('sx-mo-hinh', p.model)))}
-        ${k.kv('Sản phẩm', esc(`${p.product} — ${(prodOf(p.product) || {}).name || ''}`))}${k.kv('Phiên bản', esc(p.version))}${k.kv('Số lượng', `${num(p.qty)} ${esc(p.unitName)}`)}
-        ${k.kv('Căn cứ hình thành', esc(D.sxBasis[(p.basis || [])[0]] || ''))}${k.kv('Văn bản căn cứ', p.pakd && pakdOf(p.pakd) ? `<a class="link" data-go="sx/pasxkd/${encodeURIComponent(p.pakd)}">${esc(`${(p.basis || [])[1] || ''} — ${pakdOf(p.pakd).title}`)}</a>` : esc((p.basis || [])[1] || ''), 'span2')}
-        ${k.kv('Kế hoạch sản xuất kinh doanh năm', p.khsxkd ? esc(((D.sxKhsxkd || []).find((x) => x.code === p.khsxkd) || {}).title || p.khsxkd) : null)}${k.kv('Có thử nghiệm thực tế', p.trial ? 'Có' : 'Không')}
+        ${k.kv('Trạng thái', stBadge(p))}${k.kv('Khối', esc(KHOI[p.khoi]))}${k.kv('Mức độ', esc(D.sxTier[p.tier === 'TRONG_YEU' ? 'TRONG_YEU' : 'THUONG']))}
+        ${/* hoaidt10 09/12: theo form Thêm mới — bỏ Căn cứ hình thành, Văn bản căn cứ (thay bằng Phương án sản xuất kinh doanh đã phê duyệt), Phiên bản, Số lượng / Đơn vị tính; thêm Chuyển giao từ nghiên cứu. */ ''}
+        ${k.kv('Phương án sản xuất kinh doanh đã phê duyệt', p.pakd && pakdOf(p.pakd) ? `<a class="link" data-go="sx/pasxkd/${encodeURIComponent(p.pakd)}">${esc(`${pakdOf(p.pakd).no || (p.basis || [])[1] || ''} — ${pakdOf(p.pakd).title}`)}</a>` : null, 'span2')}
+        ${k.kv('Kế hoạch sản xuất kinh doanh năm', p.khsxkd ? esc(((D.sxKhsxkd || []).find((x) => x.code === p.khsxkd) || {}).title || p.khsxkd) : null)}
+        ${(() => { const c1 = window.SxCg && window.SxCg.cop1ByCode(p.cop1 || (window.SxCg.cop1Of(p) || {}).code); return k.kv('Chuyển giao từ nghiên cứu', c1 ? esc(`${c1.code} — ${c1.name}`) : null, 'span2'); })()}
+        ${k.kv('Sản phẩm', esc(`${p.product} — ${(prodOf(p.product) || {}).name || ''}`))}${k.kv('Mô hình tổ chức sản xuất', esc(catName('sx-mo-hinh', p.model)))}${k.kv('Có thử nghiệm thực tế', p.trial ? 'Có' : 'Không')}
         ${k.kv('Dự án đợt trước', p.prev ? `<a class="link" data-go="${href({ code: p.prev })}">${esc(p.prev)}</a>` : null)}
         ${k.kv('Đơn vị sản xuất', p.factory ? esc(catName('sx-don-vi', p.factory)) : null)}${k.kv('Giám đốc dự án', esc(pName(p.pm)))}${k.kv('Khách hàng / đơn vị sử dụng', esc(p.customer || ''))}
         ${nvKv(p, k)}
