@@ -67,3 +67,23 @@ test('Bắt buộc chọn Chuyển giao từ nghiên cứu', async ({ page }) =>
   await expect(page.locator('.vfield.invalid', { hasText: 'Chuyển giao từ nghiên cứu' })).toHaveCount(1);
   expect(page.errors).toEqual([]);
 });
+
+test('Thêm mới: bỏ Căn cứ hình thành, Phiên bản; PASXKD không bắt buộc; 3 ô / dòng', async ({ page }) => {
+  await fresh(page, '#/sx/du-an');
+  await as(page, 'sxk2', '#/sx/du-an/create');
+  const form = page.locator('[data-sx-form] .grid3');
+  await expect(page.locator('[data-vsel="sxf-basis"]')).toHaveCount(0);
+  await expect(form).not.toContainText('Căn cứ hình thành');
+  await expect(form.locator('.vfield', { hasText: /^Phiên bản/ })).toHaveCount(0);
+  await expect(form.locator('.span2, .span3')).toHaveCount(1); // chỉ Mục tiêu
+  await page.locator('#sxf-name').fill('Sản xuất trạm 5G không theo PASXKD');
+  await pick(page, 'sxf-cop1', 'DA-NC-2025-030');
+  await pick(page, 'sxf-model', 'VMC_TONG_THAU');
+  await pick(page, 'sxf-trial', 'N');
+  await pick(page, 'sxf-pm', 'sxk2');
+  await page.locator('#sxf-start').fill('01/01/2027');
+  await page.locator('#sxf-end').fill('30/06/2027');
+  await page.locator('button[type="submit"]').click();
+  await expect(page).toHaveURL(/#\/sx\/du-an\/DA-SX-2026-\d{3}$/);
+  expect(page.errors).toEqual([]);
+});

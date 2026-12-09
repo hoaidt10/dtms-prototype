@@ -282,6 +282,7 @@
         'Khuôn task-create (mode create / edit), trang riêng có route (B6). Lưu = tạo dự án ở trạng thái <b>Lập kế hoạch</b>, chưa khởi tạo quy trình; luồng Phê duyệt kế hoạch sản xuất khởi tạo từ dự án ở S2.',
         'Mã dự án do hệ thống sinh (P-242). Khối quyết định danh mục hồ sơ chuyển giao (27 / 20 hồ sơ); Mô hình tổ chức quyết định cách chia kế hoạch ở bước 9 (bán thành phẩm / mốc tổng VMC / lô gia công) — đều là cấu hình danh mục.',
         '<b>Căn cứ hình thành</b> (QT-TTSX-4A11 §5.1: quy trình bắt đầu khi phương án sản xuất kinh doanh được phê duyệt): Phương án sản xuất kinh doanh → chọn từ danh sách PAKD đã phê duyệt, hệ thống điền sẵn sản phẩm, số lượng, khách hàng, ngày kết thúc, kế hoạch SXKD năm (sửa được); một PAKD lập một dự án (GIẢ LẬP P-264). Nhiệm vụ được giao / Hợp đồng → nhập số văn bản và đính kèm văn bản.',
+        '<b>hoaidt10 09/12 (lần 2)</b>: bỏ <b>Căn cứ hình thành</b> và <b>Phiên bản</b> (phiên bản lấy theo dự án COP1, xem ở tab Hồ sơ chuyển giao); <b>Phương án sản xuất kinh doanh đã phê duyệt</b> không bắt buộc; Thông tin chung 3 ô / dòng.',
         '<b>hoaidt10 09/12</b>: bỏ <b>Số lượng</b>, <b>Đơn vị tính</b> (sản lượng lập ở kế hoạch). Thêm <b>Chuyển giao từ nghiên cứu</b> (bắt buộc): chọn dự án nghiên cứu (COP1) ở trạng thái <b>Hoàn thành</b> nghiệm thu, cùng khối; chọn PASXKD thì điền sẵn dự án COP1 có sản phẩm của PASXKD. Chọn xong, Sản phẩm / Phiên bản lấy theo COP1; khi lưu, hồ sơ COP1 đã release theo phiên bản và sản phẩm sẵn sàng đồng bộ sang tab <b>Hồ sơ chuyển giao</b> của dự án (GIẢ LẬP P-271).',
         '<b>Sản phẩm</b> chỉ chọn trong Kho sản phẩm sẵn sàng sản xuất: chuyển giao R&D → sản xuất (biên bản thành phần đủ điều kiện sản xuất) là đầu vào của quy trình (QT §5.2 mục 27; P-263).',
         '<b>Có thử nghiệm thực tế</b> quyết định bước 11 của kế hoạch (nút rẽ "TN?" của lưu đồ QT-TTSX-4A11-LD). <b>Dự án đợt trước</b>: liên kết các đợt sản xuất cùng sản phẩm (P-265).',
@@ -300,36 +301,30 @@
     const khs = (D.sxKhsxkd || []).filter((x) => !v.khoi || x.khoi === v.khoi).map((x) => ({ value: x.code, label: x.title }));
     const prevs = all().filter((x) => (!p || x.code !== p.code) && (!v.product || x.product === v.product)).map((x) => ({ value: x.code, label: `${x.code} — ${x.name}` }));
     const sel = (id, key, opts, o) => vSelect(Object.assign({ id, value: v[key], searchable: true, placeholder: 'Chọn ' + ((o && o.ph) || ''), invalid: !!err[key], options: opts,
-      onChange: (x) => { keep(); v[key] = x; delete err[key]; if (key === 'khoi' && prod && prod.khoi !== x) v.product = null; if (key === 'khoi' && v.cop1 && (window.SxCg.cop1ByCode(v.cop1) || {}).khoi !== x) v.cop1 = null; if (key === 'cop1') fillCop1(x); if (key === 'pakd') fillPakd(x); if (key === 'basisKind' && x !== 'PAKD') v.pakd = null; rerender(); } }, o || {}));
-    const isPakd = v.basisKind === 'PAKD';
-    const basisFields = isPakd
-      ? k.field('Phương án sản xuất kinh doanh đã phê duyệt', sel('sxf-pakd', 'pakd', pakds, { ph: 'phương án sản xuất kinh doanh' }), { req: true, err: err.pakd, cls: 'span2' })
-      : `${k.field('Số, ký hiệu văn bản căn cứ', `<input class="vctl" id="sxf-basisNo" maxlength="255" placeholder="Nhập số, ký hiệu văn bản" value="${esc(v.basisNo)}" ${err.basisNo ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.basisNo })}
-         ${k.field('Văn bản căn cứ', `<label class="vbtn secondary">${icon('upload')} ${v.basisFile ? esc(v.basisFile) : 'Tải file lên'}<input type="file" hidden id="sxf-basisFile"></label>`, { req: !p, err: err.basisFile })}`;
+      onChange: (x) => { keep(); v[key] = x; delete err[key]; if (key === 'khoi' && prod && prod.khoi !== x) v.product = null; if (key === 'khoi' && v.cop1 && (window.SxCg.cop1ByCode(v.cop1) || {}).khoi !== x) v.cop1 = null; if (key === 'cop1') fillCop1(x); if (key === 'pakd') fillPakd(x); rerender(); } }, o || {}));
+    /* hoaidt10 09/12: bỏ Căn cứ hình thành; PASXKD đã phê duyệt không bắt buộc (dự án cũ căn cứ Nhiệm vụ / Hợp đồng giữ nguyên căn cứ khi sửa). */
     return `<form class="pg" data-sx-form="${p ? esc(p.code) : ''}">
       ${head({ title: p ? 'Chỉnh sửa dự án sản xuất' : 'Thêm mới dự án sản xuất', back, lg: true, info,
     right: `<button type="button" class="vbtn secondary grey" data-go="${back}">Huỷ</button><button type="submit" class="vbtn primary">Lưu</button>` })}
       <section class="vcard"><h3>Thông tin chung</h3>
         <div class="grid3">
           ${k.field('Mã dự án', `<input class="vctl" value="${p ? esc(p.code) : ''}" placeholder="Hệ thống tự sinh" disabled>`)}
-          ${k.field('Tên dự án', `<input class="vctl" id="sxf-name" maxlength="500" placeholder="Nhập tên dự án" value="${esc(v.name)}" ${err.name ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.name, cls: 'span2' })}
+          ${k.field('Tên dự án', `<input class="vctl" id="sxf-name" maxlength="500" placeholder="Nhập tên dự án" value="${esc(v.name)}" ${err.name ? 'aria-invalid="true"' : ''}>`, { req: true, err: err.name })}
           ${k.field('Khối', sel('sxf-khoi', 'khoi', Object.entries(KHOI).map(([value, label]) => ({ value, label })), { searchable: false, ph: 'khối' }), { req: true, err: err.khoi })}
           ${k.field('Mức độ', sel('sxf-tier', 'tier', Object.entries(D.sxTier).map(([value, label]) => ({ value, label })), { searchable: false, ph: 'mức độ' }), { req: true, err: err.tier })}
-          ${k.field('Căn cứ hình thành', sel('sxf-basis', 'basisKind', Object.entries(D.sxBasis).filter(([value]) => !!p || value === 'PAKD').map(([value, label]) => ({ value, label })), { searchable: false, ph: 'căn cứ', disabled: !p }), { req: true, err: err.basisKind })}
-          ${basisFields}
+          ${k.field('Phương án sản xuất kinh doanh đã phê duyệt', sel('sxf-pakd', 'pakd', pakds, { clear: true, ph: 'phương án sản xuất kinh doanh' }), { err: err.pakd })}
           ${k.field('Kế hoạch sản xuất kinh doanh năm', sel('sxf-khsxkd', 'khsxkd', khs, { searchable: false, clear: true, ph: 'kế hoạch sản xuất kinh doanh năm' }))}
-          ${k.field('Chuyển giao từ nghiên cứu', sel('sxf-cop1', 'cop1', cop1s, { ph: 'dự án nghiên cứu (COP1) đã hoàn thành nghiệm thu' }), { req: true, err: err.cop1, cls: 'span2' })}
+          ${k.field('Chuyển giao từ nghiên cứu', sel('sxf-cop1', 'cop1', cop1s, { ph: 'dự án nghiên cứu (COP1) đã hoàn thành nghiệm thu' }), { req: true, err: err.cop1 })}
+          ${k.field('Sản phẩm', sel('sxf-product', 'product', prods, { ph: 'sản phẩm sẵn sàng sản xuất' }), { req: true, err: err.product })}
           ${k.field('Mô hình tổ chức sản xuất', sel('sxf-model', 'model', k.catOpts('sx-mo-hinh'), { searchable: false, ph: 'mô hình' }), { req: true, err: err.model })}
-          ${k.field('Sản phẩm', sel('sxf-product', 'product', prods, { ph: 'sản phẩm sẵn sàng sản xuất' }), { req: true, err: err.product, cls: 'span2' })}
-          ${k.field('Phiên bản', `<input class="vctl" value="${esc(prodVer(v))}" placeholder="Theo sản phẩm" disabled>`)}
           ${k.field('Đơn vị sản xuất', sel('sxf-factory', 'factory', k.catOpts('sx-don-vi'), { clear: true, ph: 'đơn vị sản xuất' }))}
           ${k.field('Có thử nghiệm thực tế', sel('sxf-trial', 'trial', [{ value: 'Y', label: 'Có' }, { value: 'N', label: 'Không' }], { searchable: false, ph: 'có / không' }), { req: true, err: err.trial })}
-          ${k.field('Dự án đợt trước', sel('sxf-prev', 'prev', prevs, { clear: true, ph: 'dự án đợt trước' }), { cls: 'span2' })}
+          ${k.field('Dự án đợt trước', sel('sxf-prev', 'prev', prevs, { clear: true, ph: 'dự án đợt trước' }))}
           ${k.field('Giám đốc dự án', sel('sxf-pm', 'pm', D.personas.filter((x) => x.urd === 'R-SX-PM').map((x) => ({ value: x.id, label: `${x.name} — ${x.unit}` })), { ph: 'giám đốc dự án' }), { req: true, err: err.pm })}
-          ${k.field('Khách hàng / đơn vị sử dụng', `<input class="vctl" id="sxf-customer" maxlength="255" placeholder="Nhập khách hàng / đơn vị sử dụng" value="${esc(v.customer)}">`)}
           ${k.field('Ngày bắt đầu', window.UI.vDate('id="sxf-start"', v.start, { invalid: !!err.start }), { req: true, err: err.start })}
           ${k.field('Ngày kết thúc', window.UI.vDate('id="sxf-end"', v.end, { invalid: !!err.end }), { req: true, err: err.end })}
-          ${k.field('Mục tiêu', `<textarea class="vctl" id="sxf-goal" rows="3" maxlength="2000" placeholder="Nhập mục tiêu, kết quả then chốt">${esc(v.goal)}</textarea>`, { cls: 'span3' })}
+          ${k.field('Khách hàng / đơn vị sử dụng', `<input class="vctl" id="sxf-customer" maxlength="255" placeholder="Nhập khách hàng / đơn vị sử dụng" value="${esc(v.customer)}">`)}
+          ${k.field('Mục tiêu', `<textarea class="vctl" id="sxf-goal" rows="3" maxlength="2000" placeholder="Nhập mục tiêu, kết quả then chốt">${esc(v.goal)}</textarea>`, { cls: 'span2' })}
         </div></section></form>`;
   }
   /* Chọn PAKD: điền sẵn theo phương án sản xuất kinh doanh (người dùng sửa được); sản phẩm chưa chuyển giao thì để trống để chọn sản phẩm sẵn sàng sản xuất. */
@@ -373,14 +368,9 @@
     const v = F.v, err = F.err = {};
     if (!v.name.trim()) err.name = 'Bạn cần nhập Tên dự án.';
     if (!v.khoi) err.khoi = 'Bạn cần chọn Khối.';
-    if (!v.basisKind) err.basisKind = 'Bạn cần chọn Căn cứ hình thành.';
-    else if (v.basisKind === 'PAKD') {
-      if (!v.pakd) err.pakd = 'Bạn cần chọn Phương án sản xuất kinh doanh đã phê duyệt.';
-      else if (!pakdOk(pakdOf(v.pakd))) err.pakd = 'Phương án sản xuất kinh doanh chưa được phê duyệt.';
+    if (v.pakd) {
+      if (!pakdOk(pakdOf(v.pakd))) err.pakd = 'Phương án sản xuất kinh doanh chưa được phê duyệt.';
       else if (pakdUsedBy(v.pakd, F.code)) err.pakd = `Phương án sản xuất kinh doanh đã được lập dự án ${pakdUsedBy(v.pakd, F.code).code}.`;
-    } else {
-      if (!v.basisNo.trim()) err.basisNo = 'Bạn cần nhập Số, ký hiệu văn bản căn cứ.';
-      if (!F.code && !v.basisFile) err.basisFile = 'Bạn cần tải lên Văn bản căn cứ.';
     }
     if (!v.cop1) err.cop1 = 'Bạn cần chọn Chuyển giao từ nghiên cứu.';
     else if ((window.SxCg.cop1ByCode(v.cop1) || {}).status !== 'DONE') err.cop1 = 'Dự án nghiên cứu chưa hoàn thành nghiệm thu.';
@@ -398,9 +388,9 @@
     else if (s && ms(e) <= ms(s)) err.end = 'Ngày kết thúc phải sau Ngày bắt đầu.';
     if (Object.keys(err).length) { rerender(); return; }
     const prod = prodOf(v.product);
-    const pk = v.basisKind === 'PAKD' ? pakdOf(v.pakd) : null;
-    const data = { name: v.name.trim(), khoi: v.khoi, tier: v.tier, basis: pk ? ['PAKD', `PAKD số ${pk.no} ngày ${dmy(pk.date)}`] : [v.basisKind, v.basisNo.trim()], pakd: pk ? pk.code : null,
-      basisFile: pk ? '' : v.basisFile, khsxkd: v.khsxkd || null, product: v.product, version: prodVer(v), cop1: v.cop1, cop1At: v.cop1 !== (F.code && (byCode(F.code) || {}).cop1) || !F.code ? nowStamp() : (byCode(F.code) || {}).cop1At, model: v.model, qty: Number(v.qty) || 0, unitName: v.unitName,
+    const pk = v.pakd ? pakdOf(v.pakd) : null, old = F.code ? byCode(F.code) : null;
+    const data = { name: v.name.trim(), khoi: v.khoi, tier: v.tier, basis: pk ? ['PAKD', `PAKD số ${pk.no} ngày ${dmy(pk.date)}`] : old && !old.pakd ? old.basis || null : null, pakd: pk ? pk.code : null,
+      basisFile: pk ? '' : (old && old.basisFile) || '', khsxkd: v.khsxkd || null, product: v.product, version: prodVer(v), cop1: v.cop1, cop1At: v.cop1 !== (F.code && (byCode(F.code) || {}).cop1) || !F.code ? nowStamp() : (byCode(F.code) || {}).cop1At, model: v.model, qty: Number(v.qty) || 0, unitName: v.unitName,
       trial: v.trial === 'Y', prev: v.prev || null, factory: v.factory || null, pm: v.pm, start: s, end: e, customer: v.customer.trim(), goal: v.goal.trim() };
     let code = F.code;
     if (code) {
@@ -411,8 +401,8 @@
       const n = Math.max(0, ...all().filter((p) => p.code.startsWith('DA-SX-2026-')).map((p) => Number(p.code.slice(-3)))) + 1;
       code = 'DA-SX-2026-' + String(n).padStart(3, '0');
       /* Văn bản căn cứ vào tab Tài liệu: PAKD lấy từ hệ thống nguồn (GIẢ LẬP P-264), Nhiệm vụ / Hợp đồng là tệp người dùng tải lên. */
-      const doc = pk ? [`PAKD ${pk.no.replace(/\//g, '-')}.pdf`, 'PAKD', 'v1.0', Flow.state.persona, D.sxToday] : [v.basisFile, v.basisKind, 'v1.0', Flow.state.persona, D.sxToday];
-      U.created.unshift(Object.assign({ code, status: 'PLANNING', perf: 0, cap: 0, baseline: null, creator: Flow.state.persona, created: D.sxToday, docs: [doc], hist: [] }, data));
+      const doc = pk ? [`PAKD ${pk.no.replace(/\//g, '-')}.pdf`, 'PAKD', 'v1.0', Flow.state.persona, D.sxToday] : null;
+      U.created.unshift(Object.assign({ code, status: 'PLANNING', perf: 0, cap: 0, baseline: null, creator: Flow.state.persona, created: D.sxToday, docs: doc ? [doc] : [], hist: [] }, data));
       addHist(code, 'Tạo dự án', pk ? `Từ phương án sản xuất kinh doanh ${pk.no}` : '');
       /* Gắn dự án vào nhiệm vụ đơn vị của PASXKD (nhiệm vụ → PASXKD → dự án). */
       if (pk && pk.nv && window.SxCv && window.SxCv.linkProject) window.SxCv.linkProject(pk.nv, code);
