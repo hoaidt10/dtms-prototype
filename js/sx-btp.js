@@ -141,9 +141,9 @@
   }
   const BTP_CSS = '<style data-btp-css>.btp-f{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}.btp-f .vfield{width:180px;margin:0}'
     + '.btp-f .btp-sum{margin-left:auto;padding-bottom:8px}.btp-note{font-size:12px}'
-    + '.btp-mt th.btp-grp{border-left:1px solid #E4E7EC}.btp-mt th.btp-grp .faint{font-weight:400;font-size:12px}.btp-mt thead tr.btp-sub th{top:auto}</style>';
+    + '.btp-mt td.btp-day,.btp-mt td.ord{vertical-align:top;border-right:1px solid #E4E7EC}.btp-mt tr:not(.btp-dlast) td:not([rowspan]){border-bottom-style:dashed}</style>';
 
-  /* hoaidt10 09/12: dự án có hạng mục sản xuất theo module / sản phẩm (D.sxProdItems) — 2 bảng mỗi dòng một ngày (mới nhất trước), mỗi hạng mục một nhóm cột, 7 ngày / trang.
+  /* hoaidt10 09/12: dự án có hạng mục sản xuất theo module / sản phẩm (D.sxProdItems) — 2 bảng theo ngày (mới nhất trước), mỗi ngày một nhóm dòng — mỗi hạng mục một dòng, 7 ngày / trang.
      7 ngày gần nhất theo ngày của số liệu VMMS / MES; phần lũy kế trước đó trải đều các ngày làm việc từ ngày bắt đầu hạng mục (GIẢ LẬP P-250). Dự án khác giữ bảng dạng cây. */
   function modDaily(p) {
     const its = (D.sxProdItems || {})[p.code]; if (!its) return null;
@@ -162,14 +162,15 @@
       .map((t) => ({ t, v: per.map((m, i) => { const x = m.get(t); if (x) cum[i] += x.ok; return x ? Object.assign({ cum: cum[i] }, x) : null; }) }));
     return { its, rows };
   }
+  /* hoaidt10 09/12 (sửa): hạng mục xếp dọc — mỗi ngày một nhóm dòng (ô Ngày gộp), mỗi hạng mục một dòng; dự án nhiều module vẫn hiển thị được. Phân trang theo ngày (7 ngày / trang). */
   function modTable(id, its, rows, sub, cell) {
     const k = K(), L = k.LST[id] || (k.LST[id] = { page: 1, size: 7, psOpen: false });
     const pages = Math.max(1, Math.ceil(rows.length / L.size)); if (L.page > pages) L.page = pages;
-    const off = (L.page - 1) * L.size, n = sub.length;
-    const head = `<thead><tr><th class="ord" rowspan="2">STT</th><th rowspan="2" style="width:120px;min-width:120px">Ngày</th>${its.map((it) => `<th class="c btp-grp" colspan="${n}">${esc(it.name)}<div class="faint">Mục tiêu ${num(it.target)} ${esc(it.unit)}</div></th>`).join('')}</tr>
-      <tr class="btp-sub">${its.map(() => sub.map(([h, w]) => `<th class="r" style="width:${w}px;min-width:${w}px">${h}</th>`).join('')).join('')}</tr></thead>`;
-    const body = rows.slice(off, off + L.size).map((r, i) => `<tr><td class="ord">${off + i + 1}</td><td class="num">${esc(dmy(iso(r.t)))}</td>${r.v.map((x, j) => (x ? cell(x, its[j]) : sub.map(() => `<td class="r">${k.dash}</td>`).join(''))).join('')}</tr>`).join('')
-      || `<tr><td class="vtable-empty" colspan="${2 + its.length * n}"><img src="assets/empty-table.svg" alt="">Chưa có dữ liệu</td></tr>`;
+    const off = (L.page - 1) * L.size, n = its.length;
+    const head = `<thead><tr><th class="ord">STT</th><th style="width:120px;min-width:120px">Ngày</th><th style="width:380px;min-width:300px">Hạng mục</th>${sub.map(([h, w]) => `<th class="r" style="width:${w}px;min-width:${w}px">${h}</th>`).join('')}</tr></thead>`;
+    const body = rows.slice(off, off + L.size).map((r, i) => r.v.map((x, j) => `<tr class="${j === n - 1 ? 'btp-dlast' : ''}">${j === 0 ? `<td class="ord" rowspan="${n}">${off + i + 1}</td><td class="num btp-day" rowspan="${n}">${esc(dmy(iso(r.t)))}</td>` : ''}
+      <td>${esc(its[j].name)}<div class="faint btp-note">Mục tiêu ${num(its[j].target)} ${esc(its[j].unit)}</div></td>${x ? cell(x, its[j]) : sub.map(() => `<td class="r">${k.dash}</td>`).join('')}</tr>`).join('')).join('')
+      || `<tr><td class="vtable-empty" colspan="${3 + sub.length}"><img src="assets/empty-table.svg" alt="">Chưa có dữ liệu</td></tr>`;
     return `<div class="vtable-vp"><table class="vtable btp-mt">${head}<tbody>${body}</tbody></table></div>`
       + window.UI.pager({ id, total: rows.length, page: L.page, size: L.size, open: L.psOpen, sizes: [7, 14, 30] });
   }
@@ -186,7 +187,7 @@
     const qual = modTable('btp-mqual-' + p.code, M.its, r2, [['Số đạt', 100], ['Số lỗi IPQC', 110], ['Tỷ lệ lỗi', 100]],
       (x) => `${td(num(x.ok))}${td(num(x.ng), x.ng ? 't-err' : '')}${td(x.ok + x.ng ? pctTxt(x.ng, x.ok + x.ng) : k.dash)}`);
     return `<section class="vcard pad24" data-btp-prog><div class="vcard-h"><h3>Tiến độ sản lượng theo hạng mục</h3><span class="cap">Sản lượng từng ngày theo hạng mục, mới nhất trước</span></div>${alerts}${note}${filterBar(p, 'prog', sum1)}${prog}</section>
-      <section class="vcard pad24" data-btp-qual><div class="vcard-h"><h3>Chất lượng theo hạng mục</h3><span class="cap">Số đạt, số lỗi IPQC từng ngày theo hạng mục, mới nhất trước</span></div>${filterBar(p, 'qual', sum2)}${qual}</section>`;
+      <section class="vcard pad24" data-btp-qual><div class="vcard-h"><h3>Chất lượng theo hạng mục (IPQC)</h3><span class="cap">Số đạt, số lỗi IPQC từng ngày theo hạng mục, mới nhất trước</span></div>${filterBar(p, 'qual', sum2)}${qual}</section>`;
   }
   function projectTab(p) {
     const k = K(), list = items(p), risk = list.filter((x) => x.st[0] === 'Có nguy cơ chậm');
@@ -260,7 +261,7 @@
     const S = window.SxKq;
     return `<div data-sx-btp>${BTP_CSS}${S ? S.prodBlocks(p) : ''}
       <section class="vcard pad24" data-btp-prog><div class="vcard-h"><h3>Tiến độ sản lượng theo hạng mục</h3><span class="cap">${esc(KIND[p.model] || '')} · mở hạng mục để xem sản lượng từng ngày</span></div>${alerts}${note}${filterBar(p, 'prog', sum1)}${prog}</section>
-      <section class="vcard pad24" data-btp-qual><div class="vcard-h"><h3>Chất lượng theo hạng mục</h3><span class="cap">Số đạt, số lỗi IPQC theo hạng mục · mở hạng mục để xem lỗi theo loại</span></div>${filterBar(p, 'qual', sum2)}${qual}</section>
+      <section class="vcard pad24" data-btp-qual><div class="vcard-h"><h3>Chất lượng theo hạng mục (IPQC)</h3><span class="cap">Số đạt, số lỗi IPQC theo hạng mục · mở hạng mục để xem lỗi theo loại</span></div>${filterBar(p, 'qual', sum2)}${qual}</section>
       ${S ? S.iqcBlock(p) : ''}</div>`;
   }
   document.addEventListener('change', (e) => {

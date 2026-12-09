@@ -45,20 +45,22 @@ test('Gia công theo lô (DA-003, vai Nhà máy): lấy số từ trạm đo, nh
   expect(page.errors).toEqual([]);
 });
 
-test('DA-001: 2 bảng theo hạng mục mỗi dòng một ngày (Module khuếch đại RF 25W, Module VT-25), 7 ngày / trang; không còn Tiến độ VTLK', async ({ page }) => {
+test('DA-001: 2 bảng theo ngày, hạng mục xếp dọc (Module khuếch đại RF 25W, Module VT-25), 7 ngày / trang; Chất lượng theo hạng mục (IPQC); không còn Tiến độ VTLK', async ({ page }) => {
   // hoaidt10 09/12 (thay ca VMC theo mốc — bảng chỉ xem từ 08/12, không còn nút Cập nhật).
   await fresh(page, '#/sx/du-an');
   await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-001');
   await tab(page);
   for (const sec of ['[data-btp-prog]', '[data-btp-qual]']) {
     const s = page.locator(sec);
-    await expect(s.locator('thead th.btp-grp')).toHaveCount(2);
-    await expect(s.locator('thead')).toContainText('Module khuếch đại công suất RF 25W');
-    await expect(s.locator('thead')).toContainText('Module VT-25 — Đài thu phát vô tuyến chiến thuật VT-25');
-    await expect(s.locator('tbody tr')).toHaveCount(7);
-    await expect(s.locator('tbody tr').first()).toContainText('16/11/2026'); // mới nhất trước
+    await expect(s.locator('thead')).toContainText('Hạng mục');
+    await expect(s.locator('td.btp-day')).toHaveCount(7); // 7 ngày / trang, mỗi ngày một nhóm dòng
+    await expect(s.locator('tbody tr')).toHaveCount(14); // 2 hạng mục / ngày
+    await expect(s.locator('td.btp-day').first()).toHaveText('16/11/2026'); // mới nhất trước
+    await expect(s.locator('tbody tr').nth(0)).toContainText('Module khuếch đại công suất RF 25W');
+    await expect(s.locator('tbody tr').nth(1)).toContainText('Module VT-25 — Đài thu phát vô tuyến chiến thuật VT-25');
   }
-  await expect(page.locator('[data-btp-prog] tbody tr').first()).toContainText('22 (55,0%)'); // khớp Kết quả sản xuất (22 / 40 bộ)
+  await expect(page.locator('[data-btp-qual] h3')).toHaveText('Chất lượng theo hạng mục (IPQC)');
+  await expect(page.locator('[data-btp-prog] tbody tr').nth(1)).toContainText('22 (55,0%)'); // khớp Kết quả sản xuất (22 / 40 bộ)
   await page.locator('[data-btp-prog] .pgn[data-pg="2"]').click();
   await expect(page.locator('[data-btp-prog] tbody tr').first()).toContainText('09/11/2026');
   await expect(page.locator('[data-kq-vtlk]')).toHaveCount(0);
