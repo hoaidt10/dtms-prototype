@@ -106,6 +106,14 @@
   const tipAll = (root) => { if (!location.hash.startsWith('#/sx/')) return; root.querySelectorAll('a[data-go]:not([title]), button[data-go]:not([title])').forEach((el) => { if (el.tagName === 'BUTTON' && el.textContent.trim()) return; el.title = tipOf(el.dataset.go); }); };
   let tipQueued = false;
   new MutationObserver(() => { if (tipQueued) return; tipQueued = true; Promise.resolve().then(() => { tipQueued = false; tipAll(document); }); }).observe(document.documentElement, { childList: true, subtree: true });
+  /* hoaidt10 10/12: nút thao tác (Sửa, Xoá, Cập nhật… không có data-go riêng) trong dòng bấm được của danh sách (tr.click[data-go]) chỉ chạy thao tác của nút,
+     không mở chi tiết theo dòng — tạm gỡ data-go của dòng trong lần bấm (bắt ở pha capture, trả lại sau khi các bộ xử lý chạy xong). */
+  document.addEventListener('click', (e) => {
+    if (!location.hash.startsWith('#/sx/') || !e.target.closest) return;
+    const b = e.target.closest('.acts button, .acts label'); if (!b || b.closest('[data-go]') !== b.closest('tr.click[data-go]')) return;
+    const tr = b.closest('tr.click[data-go]'); if (!tr) return;
+    const go = tr.dataset.go; tr.removeAttribute('data-go'); setTimeout(() => { if (tr.isConnected) tr.dataset.go = go; }, 0);
+  }, true);
   function nameCode(name, code, o) {
     const k = window.Thau.kit, opt = o || {}, label = name ? k.clamp(name) : esc(code || '');
     const head = opt.go ? `<a class="link" data-go="${opt.go}" title="${esc(opt.tip || tipOf(opt.go))}">${label}</a>` : label;

@@ -128,6 +128,7 @@
         '<b>T74 (comment #98, #100, #101):</b> <b>Trạng thái</b> theo bước đang chạy của luồng — Chờ tiếp nhận (bước 2), Đang đề xuất giải pháp (3), Chờ đánh giá giải pháp (4), Đang xử lý (5), Chờ đánh giá kết quả xử lý (6), Đang lưu hồ sơ (7), Đã đóng; quá hạn không còn là trạng thái mà tô đỏ ở Hạn xử lý và Còn lại. <b>Người lập chọn Phân loại và Mức độ ngay khi Thêm mới</b> (bắt buộc), kèm Dự đoán sơ bộ nguyên nhân và hồ sơ đính kèm theo mục của BM.QLBT.01 (chỉ phiếu BM.QLBT.01 bắt buộc); bước 2 Giám đốc dự án chỉ tiếp nhận, phân tích nguyên nhân, đính kèm tài liệu — phân loại / mức độ sai thì <b>Trả lại người lập</b> (sửa phiếu ở bước 1 rồi gửi lại). Lệch SX-KS-K1 §3.2 bước 2 (phân loại do QLSX) theo ý người review — GIẢ LẬP P-238.',
         'Loại và mức độ theo danh mục <b>Loại bất thường và SLA</b>: loại quyết định đơn vị triển khai (Loại 1 QLSX, Loại 2 R&D, Loại 3 Nhà máy), mức độ quyết định số ngày làm việc. Hạn = ngày tiếp nhận + số ngày làm việc (bỏ thứ Bảy, Chủ nhật; chưa tính ngày lễ — GIẢ LẬP P-251). Loại 3 theo quy trình nhà máy, không có hạn (P-240).',
         'Cột Còn lại: số ngày làm việc tới hạn; quá hạn tô đỏ. Kiểm tra Không đạt quay lại bước đề xuất phương án.',
+        '<b>Góp ý 10/12:</b> danh sách tổng hợp phiếu của các dự án — không Thêm mới, không cột Thao tác (lập, sửa, xoá phiếu ở tab Bất thường & thay đổi của dự án). Tìm kiếm nâng cao: Phiếu bất thường (tên hoặc mã), Sản phẩm (theo tên), Đơn vị xử lý.',
         '<b>Cột và tìm kiếm nâng cao:</b> thêm Mã SP, Serial, Nhóm nguyên nhân, Ngày xử lý (ngày đóng phiếu) và Mã TĐKT liên kết (yêu cầu thay đổi kỹ thuật mở từ phiếu). Nhóm nguyên nhân lấy từ danh mục Nhóm nguyên nhân bất thường.',
       ],
       q: ['P-238', 'P-240', 'P-251'], src: 'task-management/task-management.component · /task-management',
@@ -135,24 +136,25 @@
     const ST = ST_LIST;
     return k.listPage({
       id: 'sxbt', exp: 'Danh sach phieu bat thuong', title: 'Danh sách phiếu bất thường', ph: 'Tìm kiếm theo mã, tiêu đề, dự án', info,
-      right: canCreate() ? `<button class="vbtn primary" data-sxbt-new>${icon('add')} Thêm mới</button>` : '',
+      /* hoaidt10 10/12: danh sách tổng hợp — không Thêm mới, không cột Thao tác (lập / sửa / xoá phiếu ở tab Bất thường & thay đổi của dự án). */
       rows: () => visible().map((x) => Object.assign(x, { st: stOf(x), step: stepOf(x), who: whoOf(x), ecrCode: ((window.SxTd && window.SxTd.ecrOf(x.code)) || {}).code || '' })).sort((a, b) => (a.code < b.code ? 1 : -1)),
       kwText: (x) => `${x.code} ${x.title} ${x.project}`,
-      empty: () => ({ code: '', title: '', project: null, type: null, sev: null, st: [], sp: '', serial: '', nn: null, ecr: '' }),
-      match: (x, f) => k.has(f.code, x.code) && k.has(f.title, x.title) && (!f.project || x.project === f.project) && (!f.type || x.type === f.type) && (!f.sev || String(x.sev) === String(f.sev)) && k.inSet(f.st, x.st[0])
-        && k.has(f.sp, x.spMa || '') && k.has(f.serial, x.serial || '') && (!f.nn || (x.causes || []).includes(f.nn)) && k.has(f.ecr, x.ecrCode || ''),
-      adv: (txt, sel) => `${txt('code', 'Mã phiếu')}${txt('title', 'Tiêu đề')}
+      empty: () => ({ q: '', project: null, type: null, sev: null, st: [], sp: '', serial: '', nn: null, ecr: '', unit: null }),
+      match: (x, f) => k.has(f.q, `${x.code} ${x.title}`) && (!f.unit || x.unitText === f.unit) && (!f.project || x.project === f.project) && (!f.type || x.type === f.type) && (!f.sev || String(x.sev) === String(f.sev)) && k.inSet(f.st, x.st[0])
+        && k.has(f.sp, x.spTen || '') && k.has(f.serial, x.serial || '') && (!f.nn || (x.causes || []).includes(f.nn)) && k.has(f.ecr, x.ecrCode || ''),
+      adv: (txt, sel) => `${txt('q', 'Phiếu bất thường').replace('Nhập phiếu bất thường', 'Nhập tên hoặc mã phiếu')}
         ${sel('project', 'Dự án', { options: P().visible().map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` })) })}
-        ${txt('sp', 'Mã SP')}${txt('serial', 'Serial')}
+        ${txt('sp', 'Sản phẩm').replace('Nhập sản phẩm', 'Nhập tên sản phẩm')}${txt('serial', 'Serial')}
         ${sel('type', 'Loại bất thường', { options: k.catOpts('sx-bat-thuong') })}
         ${sel('sev', 'Mức độ', { searchable: false, options: Object.entries(D.sxSev).map(([value, label]) => ({ value, label })) })}
         ${sel('nn', 'Nhóm nguyên nhân', { searchable: false, options: k.catOpts('sx-nhom-nguyen-nhan') })}${txt('ecr', 'Thay đổi kỹ thuật liên kết')}
+        ${sel('unit', 'Đơn vị xử lý', { searchable: false, options: Object.values(UNIT_TEXT).map((v) => ({ value: v, label: v })) })}
         ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: ST.map((x) => ({ value: x, label: x })) })}`,
       /* Góp ý 26/11 mục 3: bỏ cột Mã phiếu / Mã SP — mã kèm dưới tên (SxChung.nameCode); dự án hiện tên kèm mã. */
-      cols: [['Thao tác', 100, 'c'], ['Trạng thái', 160, 'c'], ['Phiếu bất thường', 300], ['Dự án', 220], ['Sản phẩm', 200], ['Serial', 130], ['Loại', 90], ['Mức độ', 140], ['Nhóm nguyên nhân', 220], ['Đơn vị xử lý', 190],
+      cols: [['Trạng thái', 160, 'c'], ['Phiếu bất thường', 300], ['Dự án', 220], ['Sản phẩm', 200], ['Serial', 130], ['Loại', 90], ['Mức độ', 140], ['Nhóm nguyên nhân', 220], ['Đơn vị xử lý', 190],
         ['Bước hiện tại', 240], ['Người đang xử lý', 170], ['Ngày tiếp nhận', 130], ['Hạn xử lý', 120], ['Còn lại', 110, 'r'], ['Ngày xử lý', 120], ['Thay đổi kỹ thuật liên kết', 170]],
       href,
-      cell: (x) => `${actCell(x)}<td class="c">${badge(...x.st)}</td><td>${NC(x.title, x.code, { go: href(x), tip: 'Xem chi tiết phiếu bất thường' })}</td><td>${PJ(x.project)}</td>
+      cell: (x) => `<td class="c">${badge(...x.st)}</td><td>${NC(x.title, x.code, { go: href(x), tip: 'Xem chi tiết phiếu bất thường' })}</td><td>${PJ(x.project)}</td>
         <td>${x.spMa ? NC(prodName(x.spMa), x.spMa) : k.dash}</td><td>${x.serial ? esc(x.serial) : k.dash}</td>
         <td>${x.type ? esc(typeText(x.type)) : k.dash}</td><td>${x.sev ? esc(D.sxSev[x.sev]) : k.dash}</td><td>${(x.causes || []).length ? k.clamp(causesText(x)) : k.dash}</td><td>${x.unitText ? k.clamp(x.unitText) : k.dash}</td>
         <td>${x.step ? k.clamp(x.step) : k.dash}</td><td>${x.who ? k.clamp(x.who) : k.dash}</td><td class="num">${x.received ? esc(dmy(x.received)) : k.dash}</td>

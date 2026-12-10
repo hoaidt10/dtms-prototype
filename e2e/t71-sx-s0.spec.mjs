@@ -13,7 +13,7 @@ test('Vào phân hệ từ Danh sách Phân hệ: topbar QLSX, sidebar đủ m�
   await expect(page.locator('.topbar .brand-text')).toContainText('QLSX');
   await expect(page.locator('.sb-head .t')).toHaveText('Quản lý sản xuất');
   // hoaidt10 09/12: menu hiện tại — bỏ Chuyển giao từ nghiên cứu, Cung ứng vật tư, Thay đổi kỹ thuật, Nghiệm thu sản phẩm, Báo cáo, Mẫu thông báo.
-  await expect(page.locator('.sb-nav .nav .l')).toHaveText(['Tổng quan', 'Quản lý nhiệm vụ', 'Nhiệm vụ đơn vị', 'Việc của tôi', 'Phương án sản xuất kinh doanh', 'Dự án sản xuất',
+  await expect(page.locator('.sb-nav .nav .l')).toHaveText(['Tổng quan', 'Quản lý nhiệm vụ', 'Nhiệm vụ đơn vị', 'Việc của tôi', 'Phương án sản xuất kinh doanh', 'Dự án sản xuất', 'Đầu tư mua sắm',
     'Bất thường sản xuất', 'Hồ sơ, tài liệu', 'Quản lý quy trình']);
   await expect(page.locator('.sb-nav [data-go="sx/tong-quan"]')).toHaveClass(/active/);
   await expect(page.locator('main')).toContainText('Số dự án'); // T71 S13: Tổng quan đã dựng

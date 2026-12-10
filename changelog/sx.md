@@ -9,6 +9,13 @@
 
 ## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
+## 2026-12-10 · Menu Đầu tư mua sắm; Bất thường bỏ Thao tác / Thêm mới; tìm kiếm nâng cao các danh sách
+- Menu mới **Đầu tư mua sắm** (#/sx/dau-tu-mua-sam, SX-24): tổng hợp tab Đầu tư mua sắm của mọi dự án trong phạm vi xem, thêm cột Dự án (tên, mã), cột Đề xuất mua sắm 2 dòng (mã, tên); chỉ xem. Tìm kiếm nâng cao: Đề xuất mua sắm (mã / tên), Dự án, Loại, Trạng thái, Đề tài / nhiệm vụ, Giá trị đề xuất từ – đến, Người tạo.
+- Bất thường sản xuất: bỏ cột Thao tác và Thêm mới ở danh sách (tab dự án giữ). Tìm kiếm nâng cao: Phiếu bất thường (tên / mã), Sản phẩm theo tên, Đơn vị xử lý; bỏ Mã SP.
+- Nhiệm vụ đơn vị: ô Nhiệm vụ (tên / mã), Người đầu mối → Chủ nhiệm, bỏ Nguồn; thêm cột Dự án, Mức ưu tiên. Việc của tôi: ô Công việc (tên / mã), bỏ Người thực hiện.
+- Phương án SXKD: chuyển sang khuôn danh sách chung — ô tìm kiếm, tìm kiếm nâng cao (Phương án, Sản phẩm, Điều kiện đầu vào, Trạng thái, Dự án sản xuất), Xuất Excel. Dự án sản xuất: tìm theo Dự án (tên / mã), Sản phẩm.
+- Nút thao tác trong dòng danh sách (Sửa, Xoá…) không còn mở chi tiết theo dòng (sx-chung.js). Test `e2e/sx-danh-sach-tong-hop.spec.mjs`; sửa sx-cong-viec-con, t71-sx-s0.
+
 ## 2026-12-09 · Bỏ menu Thay đổi kỹ thuật, Nghiệm thu sản phẩm, Báo cáo, Mẫu thông báo
 - Sidebar còn: Tổng quan, Quản lý nhiệm vụ, Phương án sản xuất kinh doanh, Dự án sản xuất, Bất thường sản xuất, Hồ sơ tài liệu, Quản lý quy trình.
 - Route #/sx/thay-doi, #/sx/nghiem-thu, #/sx/bao-cao/…, #/sx/mau-thong-bao giữ cho liên kết từ Việc của tôi / Tổng quan / tab dự án.

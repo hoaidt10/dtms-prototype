@@ -40,6 +40,8 @@
     if (parts[0] === 'chuyen-giao' || parts[0] === 'san-pham') return window.SxCg.route(parts);
     /* T71 S4: Đề xuất mua sắm từ sản xuất (sx-mua-sam.js). */
     if (parts[0] === 'mua-sam' || parts[0] === 'goi-thau-hd') return window.SxMs.route(parts);
+    /* hoaidt10 10/12: menu Đầu tư mua sắm — tổng hợp tab Đầu tư mua sắm của các dự án (sx-mua-sam.js investAll). */
+    if (parts[0] === 'dau-tu-mua-sam') return window.SxMs.investAll();
     /* T71 S10: Nhu cầu vật tư (sx-nhu-cau.js). */
     if (parts[0] === 'nhu-cau') return window.SxNc.route(parts.slice(1));
     /* T71 S11: Hồ sơ dự án, Biểu mẫu tài liệu, Bài học kinh nghiệm (sx-ho-so.js). */

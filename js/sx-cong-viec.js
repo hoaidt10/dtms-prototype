@@ -222,7 +222,8 @@
   const kwText = (x) => `${x.code} ${x.title} ${x.flowName || ''} ${x.project || ''} ${pName(x.owner)}`;
   const kwAll = (x) => [x].concat(x.subs || []).map(kwText).join(' ');
   const matchAll = (x, f, k) => [x].concat(x.subs || []).some((y) => match(y, f, k));
-  const match = (x, f, k) => k.has(f.code, x.code) && k.has(f.title, `${x.title} ${x.flowName || ''}`) && (!f.project || x.project === f.project) && (!f.owner || x.owner === f.owner)
+  /* hoaidt10 10/12: một ô Nhiệm vụ / Công việc tìm theo tên hoặc mã. */
+  const match = (x, f, k) => k.has(f.q, `${x.code} ${x.title} ${x.flowName || ''}`) && (!f.project || x.project === f.project) && (!f.owner || x.owner === f.owner)
     && k.inSet(f.st, x.stg || x.st[0]) && (!f.prio || x.prio === f.prio) && (!f.src || x.src === f.src) && (!f.loai || loaiOf(x) === f.loai);
   /* T74 #94 / #96: dòng Nhiệm vụ đơn vị. Độ trễ (ngày) = ngày hoàn thành (chưa xong: hôm nay) trừ hạn, không trễ để trống (P-269). */
   const lateDays = (x) => { const end = x.done ? (x.doneAt || x.due) : D.sxToday; const d = Math.round((ms(String(end).slice(0, 10)) - ms(x.due)) / DAY); return d > 0 ? d : 0; };
@@ -230,11 +231,11 @@
     const late = lateDays(x), pj = x.project && P().byCode(x.project);
     /* Góp ý 27/11: thêm icon Cập nhật tiến độ (nhiệm vụ chưa gắn dự án, chưa xong); bỏ cột Giai đoạn. */
     return `<td class="c"><div class="acts">${canUpdate(x) ? iconBtn('reload', 'Cập nhật tiến độ', `data-sxcv-upd="${esc(x.code)}"`) : ''}${canEdit(x) ? iconBtn('edit', 'Sửa', `data-go="${href(x)}/edit"`) : ''}${canDel(x) ? iconBtn('del', 'Xoá', `data-sxcv-del="${esc(x.code)}"`) : ''}</div></td>
-      <td class="c">${badge(...x.st)}</td><td>${NC(x.title, x.code, { go: href(x), tip: 'Xem chi tiết nhiệm vụ' })}${pj ? `<div class="faint">Dự án ${esc(pj.name)} (${esc(pj.code)}) · ${esc(D.sxStatus[pj.status] || '')}</div>` : ''}</td>
+      <td class="c">${badge(...x.st)}</td><td>${NC(x.title, x.code, { go: href(x), tip: 'Xem chi tiết nhiệm vụ' })}</td><td>${pj ? NC(pj.name, pj.code) : k.dash}</td>
       <td>${k.clamp(pName(x.owner))}<div class="faint">${k.clamp(unitOf(x.owner))}</div></td>
       <td><div style="display:flex;align-items:center;gap:8px"><div class="hd-bar" style="flex:1" role="img" aria-label="Tiến độ ${x.pct}%"><span style="width:${x.pct}%"></span></div><span class="num">${x.pct}%</span></div>${x.byProject ? '<div class="faint">Theo tiến độ dự án</div>' : ''}</td>
       <td class="num">${esc(dmy(x.created || x.start))}</td><td class="num${x.st[0] === 'Quá hạn' ? ' due-over' : ''}">${esc(dmy(x.due))}</td>
-      <td class="r num ${late ? 't-err' : ''}">${late ? late : k.dash}</td>`;
+      <td class="r num ${late ? 't-err' : ''}">${late ? late : k.dash}</td><td class="c">${badge(...D.sxPrio[x.prio || 'TB'])}</td>`;
   }
   /* Dòng Việc của tôi: công việc từ kế hoạch (Thêm công việc con, Cập nhật tiến độ, Sửa, Xoá) hoặc việc quy trình (mở màn Xử lý; link tới màn nghiệp vụ). */
   /* sub = dòng công việc con nằm dưới việc cha: cột Công việc cha là chữ thường (việc cha ở ngay dòng trên), tránh bấm nhầm sang việc cha. */
@@ -264,7 +265,7 @@
     const info = {
       scr: dv ? 'SX-16' : 'SX-15', name: dv ? 'Danh sách nhiệm vụ đơn vị' : 'Việc của tôi', uc: 'SX-ULNL nhóm Quản lý công việc (Quản lý việc cá nhân, Quản lý nhiệm vụ đơn vị); SX-KS-K1 §3.1 bước 3 (kick-off giao nhiệm vụ PM / Sub PM); CDS-BT-03COP COP2',
       notes: dv ? [
-        '<b>Nhiệm vụ đơn vị</b> (góp ý 26/11): nhiệm vụ sản xuất giao cho đơn vị (người đầu mối) — Nhiệm vụ → Phương án SXKD → Dự án. Nhiệm vụ gắn dự án <b>theo dõi tiến độ dự án</b>: % và Hoàn thành lấy theo tiến độ kế hoạch của dự án, không cập nhật tay; nhiệm vụ chưa có dự án cập nhật tay. Việc giao theo bước kế hoạch (kick-off, Giao việc ở tab Kế hoạch) <b>không còn là nhiệm vụ đơn vị</b> mà là công việc ở Việc của tôi. Phạm vi xem: người đầu mối, người giao, cùng đơn vị, PM dự án, Lãnh đạo Khối.',
+        '<b>Nhiệm vụ đơn vị</b> (góp ý 26/11): nhiệm vụ sản xuất giao cho đơn vị (chủ nhiệm) — Nhiệm vụ → Phương án SXKD → Dự án. Nhiệm vụ gắn dự án <b>theo dõi tiến độ dự án</b>: % và Hoàn thành lấy theo tiến độ kế hoạch của dự án, không cập nhật tay; nhiệm vụ chưa có dự án cập nhật tay. Việc giao theo bước kế hoạch (kick-off, Giao việc ở tab Kế hoạch) <b>không còn là nhiệm vụ đơn vị</b> mà là công việc ở Việc của tôi. Phạm vi xem: chủ nhiệm, người giao, cùng đơn vị, PM dự án, Lãnh đạo Khối.',
         '<b>T74 (comment #94 / #96):</b> cột như Quản lý nhiệm vụ KHCN — Nhiệm vụ (mã, tên), Chủ nhiệm · Đơn vị, Giai đoạn, Tiến độ (thanh %), Ngày nhận nhiệm vụ, Hạn xử lý, <b>Độ trễ (ngày)</b> = ngày hoàn thành (chưa xong: hôm nay) trừ hạn, không trễ để trống (GIẢ LẬP P-269).',
         'Ô chỉ số = lọc nhanh (bấm lại ô đang chọn hoặc Tổng số để bỏ lọc). Xoá: nhiệm vụ chưa cập nhật tiến độ; người giao. Xuất Excel theo bộ lọc (BE .xlsx; prototype .csv). Nhập Excel: file mẫu, kiểm lỗi từng dòng, chỉ ghi khi Xác nhận nhập.',
       ] : [
@@ -286,17 +287,17 @@
       id: ID(kind), title: dv ? 'Danh sách nhiệm vụ đơn vị' : 'Việc của tôi', ph: 'Tìm kiếm theo mã, tên công việc, dự án', info, right,
       top: `${dv ? '' : remindBar()}<div data-sxcv-list="${kind}"${dv ? '' : ' data-sx-tasks'}>${tiles}</div>`,
       rows: () => rowsOf(kind), kwText: dv ? kwText : kwAll,
-      empty: () => ({ code: '', title: '', project: null, owner: null, st: [], prio: null, src: null, loai: null }),
+      empty: () => ({ q: '', project: null, owner: null, st: [], prio: null, src: null, loai: null }),
       match: (x, f) => (dv ? match(x, f, k) : matchAll(x, f, k)),
-      adv: (txt, sel) => `${txt('code', 'Mã công việc')}${txt('title', 'Tên công việc')}
+      /* hoaidt10 10/12: Nhiệm vụ đơn vị — ô Nhiệm vụ (tên / mã), Chủ nhiệm, bỏ Nguồn; Việc của tôi — ô Công việc (tên / mã), Phân loại, bỏ Người thực hiện. */
+      adv: (txt, sel) => `${txt('q', dv ? 'Nhiệm vụ' : 'Công việc').replace(/placeholder="[^"]*"/, `placeholder="Nhập tên hoặc mã ${dv ? 'nhiệm vụ' : 'công việc'}"`)}
         ${dv ? '' : sel('loai', 'Phân loại', { searchable: false, options: Object.entries(LOAI).map(([value, v]) => ({ value, label: v[0] })) })}
         ${sel('project', 'Dự án', { options: P().visible().map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` })) })}
-        ${sel('owner', dv ? 'Người đầu mối' : 'Người thực hiện', { options: people })}
+        ${dv ? sel('owner', 'Chủ nhiệm', { options: people }) : ''}
         ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: ST.map((x) => ({ value: x, label: x })) })}
-        ${sel('prio', 'Mức ưu tiên', { searchable: false, options: Object.entries(D.sxPrio).map(([value, v]) => ({ value, label: v[0] })) })}
-        ${dv ? sel('src', 'Nguồn', { searchable: false, options: Object.entries(D.sxWorkSrc).map(([value, label]) => ({ value, label })) }) : ''}`,
+        ${sel('prio', 'Mức ưu tiên', { searchable: false, options: Object.entries(D.sxPrio).map(([value, v]) => ({ value, label: v[0] })) })}`,
       /* T74 #94 / #96: Nhiệm vụ đơn vị theo bộ cột của KHCN. Việc của tôi giữ bộ cột Việc cá nhân cũ + Phân loại. */
-      cols: dv ? [['Thao tác', 130, 'c'], ['Trạng thái', 150, 'c'], ['Nhiệm vụ', 380], ['Chủ nhiệm · Đơn vị', 260], ['Tiến độ', 190], ['Ngày nhận nhiệm vụ', 150], ['Hạn xử lý', 120], ['Độ trễ (ngày)', 120, 'r']]
+      cols: dv ? [['Thao tác', 130, 'c'], ['Trạng thái', 150, 'c'], ['Nhiệm vụ', 340], ['Dự án', 300], ['Chủ nhiệm · Đơn vị', 260], ['Tiến độ', 190], ['Ngày nhận nhiệm vụ', 150], ['Hạn xử lý', 120], ['Độ trễ (ngày)', 120, 'r'], ['Mức ưu tiên', 120, 'c']]
         : [['Thao tác', 150, 'c'], ['Trạng thái', 160, 'c'], ['Phân loại', 180, 'c'], ['Công việc', 340], ['Dự án', 240], ['Hạng mục kế hoạch', 220], ['Công việc cha', 240],
           ['Người thực hiện', 200], ['Người giao', 170], ['Ngày bắt đầu', 120], ['Hạn hoàn thành', 130], ['Ngày hoàn thành', 130], ['Còn lại', 110, 'r'], ['Hoàn thành', 110, 'r'], ['Mức ưu tiên', 120, 'c']],
       href: (x) => x.go || href(x),
@@ -312,7 +313,7 @@
     /* Việc của tôi: xuất kèm công việc con ngay sau việc cha, STT n.j. */
     const dv = kind === 'DV', l = filtered(kind).flatMap((x, i) => [Object.assign(x, { no: i + 1 })].concat(dv ? [] : (x.subs || []).map((y, j) => Object.assign(y, { st: y.st || stOf(y), no: `${i + 1}.${j + 1}` }))));
     const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-    const headRow = ['STT', 'Mã công việc', 'Tên công việc', 'Trạng thái', 'Dự án', 'Hạng mục kế hoạch', 'Công việc cha', dv ? 'Đơn vị thực hiện' : 'Người thực hiện', dv ? 'Người đầu mối' : 'Người giao',
+    const headRow = ['STT', 'Mã công việc', 'Tên công việc', 'Trạng thái', 'Dự án', 'Hạng mục kế hoạch', 'Công việc cha', dv ? 'Đơn vị thực hiện' : 'Người thực hiện', dv ? 'Chủ nhiệm' : 'Người giao',
       'Ngày bắt đầu', 'Hạn hoàn thành', 'Hoàn thành (%)', 'Mức ưu tiên'].concat(dv ? ['Nguồn'] : ['Phân loại']);
     const lines = [[dv ? 'DANH SÁCH NHIỆM VỤ ĐƠN VỊ' : 'DANH SÁCH VIỆC CỦA TÔI'], [], headRow].concat(l.map((x) => [x.no, x.code, x.kind === 'QT' ? `${x.title} (${x.flowName})` : x.title, x.st[0], x.project || '', planName(x), x.parent || '',
       dv ? unitOf(x.owner) : pName(x.owner), x.kind === 'QT' ? 'Quy trình' : pName(dv ? x.owner : x.assigner), dmy(x.start), dmy(x.due), x.kind === 'QT' ? (x.done ? 100 : '') : x.pct,
@@ -363,7 +364,7 @@
       const m = vModal({ title: 'Kết quả nhập dữ liệu', size: 'xl', body: `<div class="imp-res" data-sxcv-imp>
           <div class="imp-top"><span class="imp-sum">${ok.length}/${res.length} dòng hợp lệ</span><button type="button" class="vbtn primary" data-imp-again>${icon('upload')} Nhập file mới</button></div>
           <div class="vtable-vp"><table class="vtable cat"><thead><tr><th class="ord">STT</th><th class="c" style="min-width:110px">Kết quả</th><th style="min-width:260px">Nội dung lỗi</th>
-            <th style="min-width:280px">Tên công việc</th><th style="min-width:140px">Dự án</th><th style="min-width:180px">${kind === 'DV' ? 'Người đầu mối' : 'Người thực hiện'}</th><th style="min-width:120px">Ngày bắt đầu</th><th style="min-width:130px">Hạn hoàn thành</th><th style="min-width:120px">Mức ưu tiên</th></tr></thead>
+            <th style="min-width:280px">Tên công việc</th><th style="min-width:140px">Dự án</th><th style="min-width:180px">${kind === 'DV' ? 'Chủ nhiệm' : 'Người thực hiện'}</th><th style="min-width:120px">Ngày bắt đầu</th><th style="min-width:130px">Hạn hoàn thành</th><th style="min-width:120px">Mức ưu tiên</th></tr></thead>
             <tbody>${body}</tbody></table></div></div>`,
       actions: `<button class="vbtn secondary" data-close>Hủy</button><button class="vbtn primary" id="imp-ok" ${ok.length ? '' : 'disabled'}>Xác nhận nhập</button>` });
       m.el.querySelector('[data-imp-again]').onclick = () => { file = null; m.close(); pick(); };
@@ -406,7 +407,7 @@
         'Khuôn task-create (mode create / edit), trang riêng có route (B6). Mã do hệ thống sinh: NV-SX-… nhiệm vụ đơn vị, CV-SX-… việc cá nhân.',
         'Mở từ <b>Giao việc</b> ở tab Kế hoạch & mốc: Dự án và Hạng mục kế hoạch khoá sẵn. Mở từ <b>Thêm công việc con</b>: khoá Công việc cha; hạn việc con không được sau hạn việc cha.',
         '<b>Nhiệm vụ đơn vị chưa có dự án</b> (hoaidt10 23/11): nhiệm vụ sản xuất được giao trước khi có dự án — đầu mối lập Phương án sản xuất kinh doanh từ nhiệm vụ; PASXKD được phê duyệt thì lập dự án, dự án tự gắn vào nhiệm vụ.',
-        'Việc cá nhân: người không phải PM / Sub PM / Lãnh đạo chỉ tạo việc cho chính mình. Nhiệm vụ đơn vị: Đơn vị thực hiện = đơn vị của người đầu mối (thật: danh mục đơn vị + nhân sự từ hệ thống Nhân sự).',
+        'Việc cá nhân: người không phải PM / Sub PM / Lãnh đạo chỉ tạo việc cho chính mình. Nhiệm vụ đơn vị: Đơn vị thực hiện = đơn vị của chủ nhiệm (thật: danh mục đơn vị + nhân sự từ hệ thống Nhân sự).',
       ],
       q: ['P-254'], src: 'task-management/components/task-create · /task-management/create',
     };
@@ -427,8 +428,8 @@
           ${k.field('Dự án sản xuất', sel('cvf-project', 'project', P().visible().map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` })), { ph: 'dự án', clear: true }), { err: err.project })}
           ${dv ? '' /* Góp ý 30/11: nhiệm vụ đơn vị bỏ Hạng mục kế hoạch */ : k.field('Hạng mục kế hoạch', sel('cvf-plan', 'plan', leafOpts(v.project), { ph: 'hạng mục', clear: true, disabled: !!F.lock.plan || !v.project }))}
           ${!dv && v.parent ? k.field('Công việc cha', sel('cvf-parent', 'parent', parents, { ph: 'công việc cha', clear: true }), { err: err.parent }) : '' /* Góp ý 26/11: nhiệm vụ đơn vị không có Công việc cha; công việc con mở từ Thêm công việc con (khoá việc cha) */}
-          ${k.field(dv ? 'Người đầu mối' : 'Người thực hiện', sel('cvf-owner', 'owner', ppl, { ph: dv ? 'người đầu mối' : 'người thực hiện' }), { req: true, err: err.owner })}
-          ${k.field(dv ? 'Đơn vị thực hiện' : 'Người giao', `<input class="vctl" value="${esc(dv ? unitOf(v.owner) : pName(x ? x.assigner : pid()))}" placeholder="${dv ? 'Theo người đầu mối' : ''}" disabled>`)}
+          ${k.field(dv ? 'Chủ nhiệm' : 'Người thực hiện', sel('cvf-owner', 'owner', ppl, { ph: dv ? 'chủ nhiệm' : 'người thực hiện' }), { req: true, err: err.owner })}
+          ${k.field(dv ? 'Đơn vị thực hiện' : 'Người giao', `<input class="vctl" value="${esc(dv ? unitOf(v.owner) : pName(x ? x.assigner : pid()))}" placeholder="${dv ? 'Theo chủ nhiệm' : ''}" disabled>`)}
           ${k.field('Mức ưu tiên', sel('cvf-prio', 'prio', Object.entries(D.sxPrio).map(([value, p]) => ({ value, label: p[0] })), { searchable: false, ph: 'mức ưu tiên' }), { req: true })}
           ${k.field('Ngày bắt đầu', window.UI.vDate('id="cvf-start"', v.start, { invalid: !!err.start }), { req: true, err: err.start })}
           ${k.field('Hạn hoàn thành', window.UI.vDate('id="cvf-due"', v.due, { invalid: !!err.due }), { req: true, err: err.due })}
@@ -444,7 +445,7 @@
     keep();
     const v = F.v, err = F.err = {}, x = F.code && byCode(F.code), kind = x ? x.kind : F.kind;
     if (!v.title.trim()) err.title = kind === 'DV' ? 'Bạn cần nhập Tên nhiệm vụ đơn vị.' : 'Bạn cần nhập Tên công việc.';
-    if (!v.owner) err.owner = kind === 'DV' ? 'Bạn cần chọn Người đầu mối.' : 'Bạn cần chọn Người thực hiện.';
+    if (!v.owner) err.owner = kind === 'DV' ? 'Bạn cần chọn Chủ nhiệm.' : 'Bạn cần chọn Người thực hiện.';
     const s = fromDmy(v.start), e = fromDmy(v.due);
     if (!s) err.start = 'Bạn cần nhập Ngày bắt đầu đúng định dạng DD/MM/YYYY.';
     if (!e) err.due = 'Bạn cần nhập Hạn hoàn thành đúng định dạng DD/MM/YYYY.';
@@ -497,7 +498,7 @@
         ${k.kv('Dự án sản xuất', x.project ? `<a class="link" data-go="sx/du-an/${encodeURIComponent(x.project)}">${esc(x.project)}</a>` : null)}${dv ? '' /* góp ý 30/11: bỏ Hạng mục kế hoạch */ : k.kv('Hạng mục kế hoạch', x.plan ? esc(planName(x)) : null, 'span2')}
         ${dv && window.SxPa ? k.kv('Phương án sản xuất kinh doanh', ((pa) => (pa ? `<a class="link" data-go="sx/pasxkd/${encodeURIComponent(pa.code)}">${esc(pa.no)} — ${esc(pa.title)}</a>` : null))(window.SxPa.all().find((y) => y.nv === x.code)), 'span3') : ''}
         ${dv ? '' /* Góp ý 26/11: nhiệm vụ đơn vị không có Công việc cha */ : k.kv('Công việc cha', anc.length ? anc.map((a) => NC(a.title, a.code, { go: href(a), tip: 'Xem chi tiết công việc cha' })).join('') : null, 'span3')}
-        ${k.kv(dv ? 'Người đầu mối' : 'Người thực hiện', esc(pName(x.owner)))}${k.kv('Đơn vị thực hiện', esc(unitOf(x.owner)))}${k.kv('Người giao', esc(pName(x.assigner)))}
+        ${k.kv(dv ? 'Chủ nhiệm' : 'Người thực hiện', esc(pName(x.owner)))}${k.kv('Đơn vị thực hiện', esc(unitOf(x.owner)))}${k.kv('Người giao', esc(pName(x.assigner)))}
         ${k.kv('Ngày bắt đầu', esc(dmy(x.start)))}${k.kv('Hạn hoàn thành', esc(dmy(x.due)))}${k.kv('Ngày hoàn thành', x.doneAt ? esc(dmy(x.doneAt)) : null)}
         ${k.kv('Mức ưu tiên', badge(...D.sxPrio[x.prio || 'TB']))}${k.kv('Nhắc trước hạn', `${x.remind == null ? 2 : x.remind} ngày`)}${dv ? k.kv('Nguồn', esc(D.sxWorkSrc[x.src] || '')) : ''}
         ${k.kv('Mô tả', esc(x.desc || ''), 'span3')}${k.kv('Ngày tạo', esc(dmy(x.created)))}</div>`);

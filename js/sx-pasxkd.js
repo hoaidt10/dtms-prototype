@@ -190,13 +190,32 @@
     const cnt = (g) => rows.filter(GROUP[g]).length;
     const kpi = [['ALL', 'Tổng số', ''], ['DRAFT', 'Đang chuẩn bị / trả lại', 'warn'], ['SUBMITTED', 'Chờ phê duyệt', 'info'], ['APPROVED', 'Đã duyệt, chưa lập dự án', 'ok'], ['PROJECT', 'Đã lập dự án', '']]
       .map(([g, l, cls]) => `<button type="button" class="sxpa-kpi ${cls} ${F.st === g ? 'on' : ''}" data-sxpa-f="${g}"><span>${l}</span><b>${cnt(g)}</b></button>`).join('');
-    const pcs = (x) => { if (x.status === 'APPROVED') return '<span class="faint">Đã đủ</span>'; const r = check(x); return `<span class="num ${r.ready ? '' : 't-err'}">${r.okN}/4</span>`; };
-    const tbl = window.SxChung.table([['Thao tác', 100, 'c'], ['Phương án sản xuất kinh doanh', 380], ['Nhiệm vụ', 300], ['Sản phẩm', 110], ['Số lượng', 110, 'r'], ['Người lập', 160], ['Đủ đầu vào', 100, 'c'], ['Trạng thái', 150, 'c'], ['Dự án sản xuất', 300]], show,
-      (x) => { const p = projectOf(x.code); return `<td class="c"><div class="acts">${editable(x) ? ib2('edit', 'Sửa', `data-sxpa-edit="${esc(x.code)}"`) : ''}${canDelPa(x) ? ib2('del', 'Xoá', `data-sxpa-del="${esc(x.code)}"`) : ''}</div></td><td>${NC(x.title, x.no, { go: href(x), tip: 'Xem chi tiết phương án sản xuất kinh doanh' })}</td>
-        <td>${x.nv ? NC(((CV() && CV().byCode(x.nv)) || {}).title, x.nv, { go: `sx/cong-viec/${encodeURIComponent(x.nv)}`, tip: 'Xem chi tiết nhiệm vụ' }) : k.dash}</td><td>${esc(x.product)}</td><td class="r num">${num(x.qty)} ${esc(x.unitName || '')}</td>
-        <td>${k.clamp(pName(x.pm))}</td><td class="c">${pcs(x)}</td><td class="c">${stBadge(x)}</td><td>${p ? NC(p.name, p.code, { go: `sx/du-an/${encodeURIComponent(p.code)}`, tip: 'Xem chi tiết dự án' }) : k.dash}</td>`; });
     const right = canCreate() ? `<button type="button" class="vbtn primary" data-sxpa-new="">${icon('add')} Thêm mới</button>` : '';
-    return `<div class="pg" data-sx-pa-list>${head({ title: 'Phương án sản xuất kinh doanh', info, right })}<div class="sxpa-kpis">${kpi}</div>${k.card('Danh sách phương án sản xuất kinh doanh', tbl)}</div>`;
+    const pcs = (x) => { if (x.status === 'APPROVED') return '<span class="faint">Đã đủ</span>'; const r = check(x); return `<span class="num ${r.ready ? '' : 't-err'}">${r.okN}/4</span>`; };
+    /* hoaidt10 10/12: khuôn danh sách chung (Thau.kit.listPage) — ô tìm kiếm, Tìm kiếm nâng cao (Phương án tên / mã, Sản phẩm, Điều kiện đầu vào, Trạng thái, Dự án sản xuất), Xuất Excel; ô chỉ số giữ lọc nhanh. */
+    const stKey = (x) => (x.status === 'APPROVED' && projectOf(x.code) ? 'PROJECT' : x.status);
+    const ST_OPTS = [['DRAFT', STATUS.DRAFT[0]], ['RETURNED', STATUS.RETURNED[0]], ['SUBMITTED', STATUS.SUBMITTED[0]], ['APPROVED', STATUS.APPROVED[0]], ['PROJECT', 'Đã lập dự án']];
+    const readyOf = (x) => (x.status === 'APPROVED' || check(x).ready ? 'OK' : 'NO');
+    const projTxt = (x) => { const p = projectOf(x.code); return p ? `${p.code} ${p.name}` : ''; };
+    const prodTxt = (x) => { const pr = prodOf(x.product); return `${x.product} ${pr ? pr.name : ''}`; };
+    const html = k.listPage({
+      id: 'sxpa', exp: 'Danh sach phuong an san xuat kinh doanh', title: 'Phương án sản xuất kinh doanh', ph: 'Tìm kiếm theo mã, tên phương án, sản phẩm', info, right,
+      top: `<div class="sxpa-kpis">${kpi}</div>`,
+      rows: () => show, kwText: (x) => `${x.no} ${x.code} ${x.title} ${prodTxt(x)}`,
+      empty: () => ({ q: '', prod: '', ready: null, st: [], proj: '' }),
+      match: (x, f) => k.has(f.q, `${x.no} ${x.code} ${x.title}`) && k.has(f.prod, prodTxt(x)) && (!f.ready || readyOf(x) === f.ready) && k.inSet(f.st, stKey(x)) && k.has(f.proj, projTxt(x)),
+      adv: (txt, sel) => `${txt('q', 'Phương án sản xuất kinh doanh').replace(/placeholder="[^"]*"/, 'placeholder="Nhập tên hoặc mã phương án"')}
+        ${txt('prod', 'Sản phẩm').replace(/placeholder="[^"]*"/, 'placeholder="Nhập mã hoặc tên sản phẩm"')}
+        ${sel('ready', 'Điều kiện đầu vào', { searchable: false, options: [{ value: 'OK', label: 'Đủ 4/4 nội dung đầu vào' }, { value: 'NO', label: 'Chưa đủ đầu vào' }] })}
+        ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: ST_OPTS.map(([value, label]) => ({ value, label })) })}
+        ${txt('proj', 'Dự án sản xuất').replace(/placeholder="[^"]*"/, 'placeholder="Nhập tên hoặc mã dự án"')}`,
+      cols: [['Thao tác', 100, 'c'], ['Phương án sản xuất kinh doanh', 380], ['Nhiệm vụ', 300], ['Sản phẩm', 110], ['Số lượng', 110, 'r'], ['Người lập', 160], ['Đủ đầu vào', 100, 'c'], ['Trạng thái', 150, 'c'], ['Dự án sản xuất', 300]],
+      href,
+      cell: (x) => { const p = projectOf(x.code); return `<td class="c"><div class="acts">${editable(x) ? ib2('edit', 'Sửa', `data-sxpa-edit="${esc(x.code)}"`) : ''}${canDelPa(x) ? ib2('del', 'Xoá', `data-sxpa-del="${esc(x.code)}"`) : ''}</div></td><td>${NC(x.title, x.no, { go: href(x), tip: 'Xem chi tiết phương án sản xuất kinh doanh' })}</td>
+        <td>${x.nv ? NC(((CV() && CV().byCode(x.nv)) || {}).title, x.nv, { go: `sx/cong-viec/${encodeURIComponent(x.nv)}`, tip: 'Xem chi tiết nhiệm vụ' }) : k.dash}</td><td>${esc(x.product)}</td><td class="r num">${num(x.qty)} ${esc(x.unitName || '')}</td>
+        <td>${k.clamp(pName(x.pm))}</td><td class="c">${pcs(x)}</td><td class="c">${stBadge(x)}</td><td>${p ? NC(p.name, p.code, { go: `sx/du-an/${encodeURIComponent(p.code)}`, tip: 'Xem chi tiết dự án' }) : k.dash}</td>`; },
+    });
+    return html.replace('<div class="pg">', '<div class="pg" data-sx-pa-list>');
   }
 
   /* ---------- SX-23 Chi tiết ---------- */

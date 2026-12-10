@@ -37,6 +37,8 @@
     /* COP2 B1 (CDS-BT-03COP tr. 84–85): Nhiệm vụ → Phương án sản xuất kinh doanh (hoàn thiện đầu vào, phê duyệt) → Dự án — sx-pasxkd.js. */
     { label: 'Phương án sản xuất kinh doanh', icon: 'menu_square', path: 'sx/pasxkd', scr: 'SX-22', badge: () => (window.SxPa ? window.SxPa.myCount() : 0) },
     { label: 'Dự án sản xuất', icon: 'view_list', path: 'sx/du-an', scr: 'SX-02', notes: soon('S1', 'SX-02…04') },
+    /* hoaidt10 10/12: menu Đầu tư mua sắm — danh sách tổng hợp đề xuất / hồ sơ đầu tư mua sắm của các dự án (chỉ xem; lập ở tab Đầu tư mua sắm của dự án). */
+    { label: 'Đầu tư mua sắm', icon: 'menu_square', path: 'sx/dau-tu-mua-sam', scr: 'SX-24' },
     /* hoaidt10 09/12: bỏ menu Chuyển giao từ nghiên cứu — hồ sơ chuyển giao và sản phẩm sẵn sàng xem ở tab Hồ sơ chuyển giao của dự án (đồng bộ từ dự án COP1 chọn khi thêm mới).
        Route #/sx/chuyen-giao, #/sx/san-pham giữ cho liên kết từ việc của tôi / báo cáo. */
     /* hoaidt10 09/12: bỏ menu Cung ứng vật tư (Nhu cầu vật tư, Đề xuất mua sắm) — đề xuất mua sắm vật tư / tài sản cố định lập và theo dõi ở tab Đầu tư mua sắm của dự án.

@@ -215,10 +215,11 @@
       right: canCreate() ? `<button type="button" class="vbtn secondary" data-sxda-import>${icon('upload')} Nhập Excel</button><button class="vbtn primary" data-go="sx/du-an/create">${icon('add')} Thêm mới</button>` : '',
       top: `<div data-sxda-list>${tiles}</div>`,
       rows: () => visible().map(rowOf).filter((p) => dTileOk(DTILE.cur, p)), kwText: (p) => `${p.code} ${p.name} ${p.prodN}`,
-      empty: () => ({ code: '', name: '', khoi: null, model: null, st: [], factory: null, pm: null, late: null }),
-      match: (p, f) => k.has(f.code, p.code) && k.has(f.name, p.name) && (!f.khoi || p.khoi === f.khoi) && (!f.model || p.model === f.model) && k.inSet(f.st, p.status)
+      empty: () => ({ q: '', prod: '', khoi: null, model: null, st: [], factory: null, pm: null, late: null }),
+      /* hoaidt10 10/12: tìm theo Dự án (một ô cho tên hoặc mã) và Sản phẩm (mã hoặc tên). */
+      match: (p, f) => k.has(f.q, `${p.code} ${p.name}`) && k.has(f.prod, p.prodN) && (!f.khoi || p.khoi === f.khoi) && (!f.model || p.model === f.model) && k.inSet(f.st, p.status)
         && (!f.factory || p.factory === f.factory) && (!f.pm || p.pm === f.pm) && (!f.late || (f.late === 'CO') === p.late > 0),
-      adv: (txt, sel) => `${txt('code', 'Mã dự án')}${txt('name', 'Tên dự án')}
+      adv: (txt, sel) => `${txt('q', 'Dự án').replace('Nhập dự án', 'Nhập tên hoặc mã dự án')}${txt('prod', 'Sản phẩm').replace('Nhập sản phẩm', 'Nhập mã hoặc tên sản phẩm')}
         ${sel('khoi', 'Khối', { searchable: false, options: Object.entries(KHOI).map(([value, label]) => ({ value, label })) })}
         ${sel('model', 'Mô hình tổ chức', { options: k.catOpts('sx-mo-hinh') })}
         ${sel('st', 'Trạng thái', { multi: true, searchable: false, options: Object.entries(D.sxStatus).map(([value, label]) => ({ value, label })) })}
