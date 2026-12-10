@@ -9,6 +9,11 @@
 
 ## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
+## 2026-12-10 · Tab Đầu tư mua sắm: block Danh mục vật tư (eBOM); chỉ lập ĐXMS vật tư khi danh mục đã phê duyệt
+- Block **Danh mục vật tư** đầu tab: 3 bước (Kỹ sư khai báo → Giám đốc dự án phê duyệt trên VOffice → Lập ĐXMS), bảng Sản phẩm → Module → Vật tư (Nguồn vốn, Loại chi phí, Khoản mục chi phí, ĐVT, Còn lại khả dụng, Số lượng đề xuất, Giá trị dự tính, Đề xuất mua sắm), tổng giá trị dự tính / còn lại khả dụng. Theo màn "Danh mục mua sắm theo sản phẩm (eBOM)".
+- Danh mục chưa phê duyệt (hoặc chưa có): [Lập đề xuất mua sắm] › Vật tư / Linh kiện bị khoá; mở thẳng route lap-dxms cũng bị chặn. Tài sản cố định không phụ thuộc danh mục.
+- Dữ liệu mẫu `D.sxBom` (DA-001 đã phê duyệt, DA-002 chờ phê duyệt). Test: sx-dau-tu-mua-sam, t71-sx-s4 (bảng danh sách đánh dấu `data-sxi-dx`).
+
 ## 2026-12-10 · Tab Hồ sơ chuyển giao: lý do / ngày thay đổi phiên bản, tải tệp; Sản phẩm sẵn sàng có lịch sử phiên bản
 - Tab con Hồ sơ chuyển giao: bỏ cột Trạng thái; thêm Lý do thay đổi phiên bản, Ngày thay đổi; Ngày release = ngày release lần đầu; cột Tệp tải xuống được (icon + tên tệp). Dòng tóm tắt thêm "từ công đoạn Nghiên cứu".
 - Tab con Sản phẩm sẵn sàng: thêm Lịch sử phiên bản (các phiên bản cùng mã đã release từ COP1), Lý do thay đổi phiên bản, Ngày thay đổi. `D.sxCop1` products thêm phần tử thứ 4 = lý do thay đổi (VT-25 v2.1_HW_Rev3).

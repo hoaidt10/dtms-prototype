@@ -573,6 +573,23 @@
       { code: 'ĐXMS-2026-0131', title: 'Mua sắm phần tử quang học, cảm biến ảnh khối quang học QĐ-12', value: 2220000000, creator: 'sxpm', created: '2026-10-20', phase: 'SENT' },
       { code: 'ĐXMS-2026-0142', title: 'Mua sắm vật tư, linh kiện chế thử khối nguồn QĐ-12', value: 111200000, creator: 'sxpm', created: '2026-06-10', phase: 'DONE' }],
   };
+  /* hoaidt10 10/12: Danh mục vật tư (eBOM) theo sản phẩm của dự án — Sản phẩm → Module → Vật tư, block đầu tab Đầu tư mua sắm.
+     Kỹ sư khai báo → Giám đốc dự án phê duyệt trên VOffice → mới lập được đề xuất mua sắm vật tư (ĐXMS). st: DRAFT đang khai báo | WAIT chờ phê duyệt | OK đã phê duyệt.
+     Dòng vật tư: [mã, tên, thông số, ĐVT, số lượng đề xuất, đơn giá dự tính (đồng), mã ĐXMS đã lập hoặc null]. avail = còn lại khả dụng của nguồn vốn (đồng). GIẢ LẬP. */
+  D.sxBom = {
+    'DA-SX-2026-001': { st: 'OK', by: 'sxsub', at: '2026-10-14', approver: 'sxpm', vo: 'VO-2026-4114', fund: 'Vốn sản xuất kinh doanh', cost: 'PL2 - Chi nguyên liệu, vật liệu', avail: 290000000,
+      mods: [
+        ['MD-VT25-01', 'Khối khuếch đại công suất RF 25W', [['VT-001', 'MMIC GaN 10 W', 'Pout ≥ 10 W, dải 30–512 MHz', 'cái', 4, 18500000, 'ĐXMS-2026-0135'],
+          ['VT-002', 'Bo mạch PCB Rogers 6 lớp', 'Rogers 4350B, 6 lớp, dày 1,6 mm', 'cái', 4, 6200000, 'ĐXMS-2026-0135'], ['VT-003', 'Bộ lọc thông dải', 'Băng thông 30–512 MHz, suy hao ≤ 1 dB', 'cái', 4, 3100000, null]]],
+        ['MD-VT25-02', 'Khối nguồn', [['VT-004', 'Nguồn DC-DC 28 V', 'Vào 18–36 V, ra 28 V / 5 A', 'cái', 2, 2400000, null]]],
+        ['MD-VT25-03', 'Vỏ, tản nhiệt và đấu nối', [['VT-005', 'Vỏ nhôm gia công CNC (nắp, thân vỏ)', 'Nhôm 6061, anode đen, theo bản vẽ', 'bộ', 2, 4500000, 'ĐXMS-2026-0129'],
+          ['VT-007', 'Tản nhiệt', 'Nhôm định hình, Rth ≤ 0,5 °C/W', 'cái', 2, 1200000, null], ['VT-006', 'Đầu nối SMA', 'DC–18 GHz, 50 Ω', 'cái', 16, 350000, null],
+          ['VT-008', 'Vật tư phụ (cáp, ốc vít, keo)', 'Theo danh mục kèm theo', 'lô', 1, 2000000, null]]]] },
+    'DA-SX-2026-002': { st: 'WAIT', by: 'sxsub', at: '2026-12-08', approver: null, vo: 'VO-2026-4290', fund: 'Vốn sản xuất kinh doanh', cost: 'PL2 - Chi nguyên liệu, vật liệu', avail: 180000000,
+      mods: [
+        ['MD-QD12-01', 'Khối quang học', [['VT-101', 'Cụm thấu kính hồng ngoại', 'Tiêu cự 75 mm, F/1.2', 'bộ', 3, 21000000, null], ['VT-102', 'Gương phản xạ phủ vàng', 'Ø 50 mm, phản xạ ≥ 98 %', 'cái', 6, 2800000, null]]],
+        ['MD-QD12-02', 'Khối nguồn và điều khiển', [['VT-103', 'Bo mạch điều khiển FPGA', 'Theo thiết kế R&D Rev2', 'cái', 3, 9500000, null], ['VT-104', 'Nguồn DC-DC 12 V', 'Vào 18–32 V, ra 12 V / 3 A', 'cái', 3, 1600000, null]]]] },
+  };
   D.sxTscd = {
     'DA-SX-2026-001': [
       { key: 'TS1', name: 'Đầu tư hệ thống đo kiểm RF tự động cho đài VT-25', rec: { code: 'HS-2026-0026-2', value: 8200000000, creator: 'sxpm', created: '2026-11-26', phase: 'DRAFT' } },

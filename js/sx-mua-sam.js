@@ -437,11 +437,43 @@
 .sxi-pill .n{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#F1F1F2;font-size:12px}
 .sxi-pill.on{border-color:#FFAEAB;background:#FFF1F0;color:#D7001F;font-weight:500}.sxi-pill.on .n{background:#FFD8D6;color:#B30024}
 .vbadge.sxi-ts{background:#EFE9FF;border-color:#D3C4FF;color:#5B3FB3}.sxi-code{color:#D7001F;font-weight:500}.sxi-nv .cap{display:block;margin-top:2px;color:#5D5E61;font-size:12px}
-.sxi-menu .more-pop{min-width:220px}.sxi-top{margin-bottom:16px}.sxi-top .sxi-f:last-child{margin-bottom:0}
+.sxi-menu .more-pop{min-width:260px}[data-sxi-bom]{margin-bottom:16px}
+.sxb-steps{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;margin-bottom:12px;border:1px solid #E4E7EC;border-radius:10px}.sxb-step{flex:1;display:flex;gap:10px;font-size:13px}.sxb-step .cap{color:#5D5E61;font-size:12px;margin:2px 0 4px}
+.sxb-step .no{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#F1F1F2;color:#5D5E61;font-weight:600}
+.sxb-step.done .no{background:#12B76A;color:#fff}.sxb-step.cur .no{background:#E5002D;color:#fff}.sxb-step.cur b{color:#D7001F}.sxb-sep{flex:none;width:40px;border-top:1px solid #98A2B3;margin-top:13px}
+.sxb-t tr.sxb-mod td{background:#F7F8FC}.sxb-tag{font-size:11px;padding:0 6px}.sxb-t tr.sxb-foot td{background:#F9FAFB;border-top:1px solid #E4E7EC}.sxb-ok{color:#067647}[data-sxi-bom] .hd-alert{margin-bottom:12px}.sxi-top{margin-bottom:16px}.sxi-top .sxi-f:last-child{margin-bottom:0}
 .sxi-range{display:flex;align-items:center;gap:8px}.sxi-range .vctl{flex:1;min-width:0}
 .sxi-note{display:flex;gap:8px;align-items:center;padding:10px 14px;margin-bottom:16px;border:1px dashed #B3C4FF;border-radius:8px;background:#F4F6FF;color:#3A59AD;font-size:13px}`;
     document.head.appendChild(st);
   })();
+  /* ---------- Block Danh mục vật tư (hoaidt10 10/12) ----------
+     eBOM theo sản phẩm của dự án: Sản phẩm → Module → Vật tư (D.sxBom), theo màn Danh mục mua sắm theo sản phẩm (eBOM). Chỉ xem.
+     3 bước: Kỹ sư khai báo danh mục → Giám đốc dự án phê duyệt trên VOffice → lập đề xuất mua sắm (ĐXMS). Chưa phê duyệt thì [Lập đề xuất mua sắm] › Vật tư / Linh kiện bị khoá. */
+  const bomOf = (p) => (D.sxBom || {})[p.code] || null;
+  const bomOk = (p) => { const b = bomOf(p); return !!b && b.st === 'OK'; };
+  const BOM_ST = { DRAFT: ['Đang khai báo', 'warning'], WAIT: ['Chờ phê duyệt', 'info'], OK: ['Đã phê duyệt', 'success'] };
+  function bomBlock(p) {
+    const k = K(), b = bomOf(p), c = p.code;
+    if (!b) return `<section class="vcard pad24" data-sxi-bom><div class="vcard-h"><h3>Danh mục vật tư</h3>${badge('Chưa khai báo', 'default')}</div>
+      <div class="hd-alert warning">${icon('info')}<span>Dự án chưa có danh mục vật tư (eBOM) được phê duyệt — chưa lập được đề xuất mua sắm vật tư.</span></div></section>`;
+    const ok = b.st === 'OK', step = (n, t, d, st, done, cur) => `<div class="sxb-step ${done ? 'done' : cur ? 'cur' : ''}"><span class="no">${done ? '✓' : n}</span><div><b>${t}</b><div class="cap">${d}</div>${badge(...st)}</div></div>`;
+    const lines = b.mods.flatMap((m) => m[2]), total = lines.reduce((a, l) => a + l[4] * l[5], 0), nProp = lines.filter((l) => l[6]).length;
+    const steps = `<div class="sxb-steps">${step(1, 'Kỹ sư khai báo danh mục vật tư', `${esc(pName(b.by))} · Sản phẩm → Module → Vật tư, số lượng, giá trị dự tính`, ['Hoàn thành', 'success'], true)}<span class="sxb-sep"></span>
+      ${step(2, 'Giám đốc dự án phê duyệt trên VOffice', ok ? `Đã duyệt · ${esc(b.vo)} · ${esc(dmy(b.at))}` : `Đã trình · ${esc(b.vo)} · ${esc(dmy(b.at))}`, ok ? ['Hoàn thành', 'success'] : ['Chờ phê duyệt', 'info'], ok, !ok)}<span class="sxb-sep"></span>
+      ${step(3, 'Lập đề xuất mua sắm (ĐXMS)', 'Chuyển danh mục vật tư sang đề xuất mua sắm', ok ? (nProp === lines.length ? ['Hoàn thành', 'success'] : ['Đang thực hiện', 'warning']) : ['Chưa thực hiện', 'default'], ok && nProp === lines.length, ok && nProp < lines.length)}</div>`;
+    const alert = ok ? `<div class="hd-alert success">${icon('info')}<span>Danh mục vật tư đã được Giám đốc dự án ${esc(pName(b.approver))} phê duyệt trên VOffice (${esc(b.vo)} · ${esc(dmy(b.at))}). Danh mục là căn cứ lập đề xuất mua sắm.</span></div>`
+      : `<div class="hd-alert warning">${icon('info')}<span>Danh mục vật tư đang chờ Giám đốc dự án phê duyệt trên VOffice (${esc(b.vo)}). Chỉ lập được đề xuất mua sắm vật tư khi danh mục đã được phê duyệt.</span></div>`;
+    const head = `<thead><tr><th class="ord">STT</th><th style="min-width:200px">Nguồn vốn</th><th style="min-width:200px">Loại chi phí</th><th style="min-width:320px">Khoản mục chi phí</th><th style="width:70px">ĐVT</th><th class="r" style="min-width:150px">Còn lại khả dụng</th><th class="r" style="min-width:120px">Số lượng đề xuất</th><th class="r" style="min-width:150px">Giá trị dự tính (đồng)</th><th style="min-width:160px">Đề xuất mua sắm</th></tr></thead>`;
+    const body = b.mods.map(([mc, mn, ls], i) => `<tr class="sxb-mod"><td class="ord">1.${i + 1}</td><td colspan="8"><span class="vbadge info sxb-tag">Module</span> <b>${esc(mc)}</b> <b>${esc(mn)}</b> <span class="faint">· ${ls.length} vật tư</span></td></tr>`
+      + ls.map(([vc, vn, spec, dvt, qty, price, dx], j) => `<tr><td class="ord">1.${i + 1}.${j + 1}</td><td>${esc(b.fund)}</td><td>${esc(b.cost)}</td><td>${esc(vn)}<div class="faint">${esc(vc)} · ${esc(spec)}</div></td><td>${esc(dvt)}</td>
+        <td class="r num">${num(b.avail)} đồng</td><td class="r num">${num(qty)}</td><td class="r num">${num(qty * price)}</td>
+        <td>${dx ? `<a class="link sxi-code" data-sxi-open="luong/${encodeURIComponent(dx)}" data-sxi-code="${esc(c)}" title="Xem chi tiết đề xuất mua sắm">${esc(dx)}</a>` : '<span class="faint">Chưa đề xuất</span>'}</td></tr>`).join('')).join('');
+    const foot = `<tr class="sxb-foot"><td colspan="7" class="r"><b>Tổng giá trị dự tính</b></td><td class="r num"><b>${num(total)} đồng</b></td><td></td></tr>
+      <tr class="sxb-foot"><td colspan="7" class="r"><b>Còn lại khả dụng</b></td><td class="r num"><b class="${b.avail - total < 0 ? 't-err' : 'sxb-ok'}">${num(b.avail - total)} đồng</b></td><td></td></tr>`;
+    return `<section class="vcard pad24" data-sxi-bom><div class="vcard-h"><h3>Danh mục vật tư</h3>${badge(...BOM_ST[b.st])}</div>${steps}${alert}
+      <h4 class="ginfo-sub">Sản phẩm ${esc(p.product)} → Module → Vật tư <span class="faint" style="font-weight:400">· ${lines.length} vật tư · ${b.mods.length} module</span></h4>
+      <div class="vtable-vp"><table class="vtable sxb-t">${head}<tbody>${body}${foot}</tbody></table></div></section>`;
+  }
   function projectTab(p) {
     const k = K(), rows = invest(p), c = p.code;
     const can = p.status !== 'DONE' && (isAdmin() || p.pm === pid());
@@ -457,12 +489,13 @@
     const nvCell = nv ? `<div class="sxi-nv"><b>${esc(nv.code)}</b><span class="cap">${esc(nv.title)}</span></div>` : `<div class="sxi-nv"><b>${esc(p.code)}</b><span class="cap">${esc(p.name)}</span></div>`;
     const menu = INV.menu === c;
     const btn = can ? `<div class="more dt-sync sxi-menu"><button type="button" class="vbtn primary" data-sxi-menu="${esc(c)}" aria-expanded="${menu}">${icon('add')} Lập đề xuất mua sắm ${icon('chev')}</button>
-      ${menu ? `<div class="more-pop" data-sxi-pop><button type="button" class="vbtn ghost" data-sxi-go="sx/du-an/${encodeURIComponent(c)}/lap-dxms">Vật tư / Linh kiện</button>
+      ${menu ? `<div class="more-pop" data-sxi-pop>${bomOk(p) ? `<button type="button" class="vbtn ghost" data-sxi-go="sx/du-an/${encodeURIComponent(c)}/lap-dxms">Vật tư / Linh kiện</button>`
+        : '<button type="button" class="vbtn ghost" disabled title="Danh mục vật tư chưa được phê duyệt — chưa lập được đề xuất mua sắm vật tư">Vật tư / Linh kiện <span class="faint">(chờ phê duyệt danh mục)</span></button>'}
         <button type="button" class="vbtn ghost" data-sxi-go="sx/du-an/${encodeURIComponent(c)}/lap-kdt">Tài sản cố định</button></div>` : ''}</div>` : '';
     /* Mã / icon mở màn ĐTMS qua data-sxi-open: ghi nhớ tab này để nút ← của màn ĐTMS quay về (RET bên dưới). */
     const view = (x) => `<button type="button" class="vbtn icon ghost" aria-label="Xem chi tiết" title="Xem chi tiết" data-sxi-open="${x.go}" data-sxi-code="${esc(c)}">${EYE}</button>`;
-    return `<div data-sx-ms>
-      <section class="vcard pad24"><div class="vcard-h"><h3>Danh sách đề xuất mua sắm</h3>${btn}</div>
+    return `<div data-sx-ms>${bomBlock(p)}
+      <section class="vcard pad24" data-sxi-dx><div class="vcard-h"><h3>Danh sách đề xuất mua sắm</h3>${btn}</div>
         ${filters}
         ${window.SxChung.table([['Thao tác', 80, 'c'], ['Trạng thái', 130], ['Loại', 140], ['Mã đề xuất / hồ sơ', 170], ['Tên đề xuất mua sắm', 380], ['Đề tài / nhiệm vụ', 380], ['Giá trị đề xuất (đồng)', 170, 'r'], ['Người tạo', 160], ['Ngày tạo', 110]], list,
     (x) => `${window.SxChung.acts(view(x))}<td>${badge(...INV_PH[x.phase])}</td><td>${badge(...INV_TY[x.type])}</td>
@@ -519,6 +552,8 @@
     if (!p) return window.Screens.phanHe({ label: 'Dự án sản xuất', notes: [] }, null);
     const back = `sx/du-an/${encodeURIComponent(p.code)}/ms`, isTs = kind === 'lap-kdt';
     const title = isTs ? 'Thêm mới hồ sơ phê duyệt KĐT' : 'Lập đề xuất mua sắm';
+    /* hoaidt10 10/12: mở thẳng route khi danh mục vật tư chưa được phê duyệt — chặn. */
+    if (!isTs && !bomOk(p)) return `<div class="pg">${head({ title, back, lg: true })}${k.emptyCard('Danh mục vật tư chưa được phê duyệt', 'Chỉ lập được đề xuất mua sắm vật tư khi danh mục vật tư của dự án đã được Giám đốc dự án phê duyệt.')}</div>`;
     const info = {
       scr: 'SCR-SX-01', name: title + ' (mở từ tab Đầu tư mua sắm của dự án sản xuất)', uc: 'hoaidt10 09/12 — tab Đầu tư mua sắm, nút Lập đề xuất mua sắm',
       notes: [isTs ? 'Chọn <b>Tài sản cố định</b> ở nút [Lập đề xuất mua sắm] → điều hướng sang màn <b>"Thêm mới hồ sơ phê duyệt KĐT"</b> của phân hệ Đầu tư mua sắm. Màn ở đây là bản tượng trưng; khi làm thật mở thẳng màn của ĐTMS, truyền mã dự án để chọn sẵn và bóc tách các hạng mục tài sản cố định của dự án.'
@@ -662,5 +697,5 @@
   }
   function reset() { U = blank(); persist(); }
 
-  window.SxMs = { route, enter, reset, all, byCode, chain, projectTab, invest, investAll, phase4, tscd, investForm, totalOf, detail, ctx, preset, stOf: apprSt, sendOf: sendSt, label, viewTitle: 'Xem chi tiết đề xuất mua sắm', tabKey: (code) => 'ms:' + code };
+  window.SxMs = { route, enter, reset, all, byCode, chain, projectTab, invest, investAll, bomOf, bomOk, phase4, tscd, investForm, totalOf, detail, ctx, preset, stOf: apprSt, sendOf: sendSt, label, viewTitle: 'Xem chi tiết đề xuất mua sắm', tabKey: (code) => 'ms:' + code };
 })();
