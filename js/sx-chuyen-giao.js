@@ -273,6 +273,8 @@
   const cop1Of = (p) => (p.cop1 ? cop1ByCode(p.cop1) : cop1Done().find((x) => x.products.some((y) => y[0] === p.product && y[1] === p.version)) || cop1Done().find((x) => x.products.some((y) => y[0] === p.product))) || null;
   const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
   /* Hồ sơ COP1 đã release: danh mục hồ sơ chuyển giao của khối (trừ biên bản thống nhất bước 4); phiên bản tài liệu + lịch sử release hư cấu theo thứ tự hồ sơ. */
+  const DOC_WHY = ['Cập nhật theo kết quả thử nghiệm nghiệm thu', 'Sửa sai khác giữa bản vẽ và mẫu thực tế', 'Bổ sung thông số theo yêu cầu của đơn vị sử dụng',
+    'Thay thế linh kiện ngừng sản xuất (EOL)', 'Điều chỉnh theo góp ý của hội đồng nghiệm thu'];
   function cop1Docs(c) {
     const rows = window.Catalog.rows('sx-ho-so-chuyen-giao').filter((r) => r.khoi === c.khoi && r.active !== false && r.buoc !== 4);
     const base = c.nt || D.sxToday;
@@ -280,10 +282,19 @@
       const n = i % 6 === 2 ? 3 : i % 4 === 1 ? 2 : 1;
       const hist = Array.from({ length: n }, (_, j) => [j === 2 ? 'v2.0' : j === 1 ? 'v1.1' : 'v1.0', addDays(base, -((n - 1 - j) * 45 + (i * 3) % 28 + 2))]);
       const [ver, rel] = hist[hist.length - 1];
-      return { code: r.code, name: r.name, nhom: r.nhom, req: r.bb !== 'N', ver, rel, hist, file: `${r.code} ${r.name} ${ver}.pdf` };
+      /* hoaidt10 10/12: lý do và ngày thay đổi của phiên bản hiện hành (hồ sơ chỉ có v1.0 thì chưa thay đổi). */
+      const why = n > 1 ? DOC_WHY[i % DOC_WHY.length] : '';
+      return { code: r.code, name: r.name, nhom: r.nhom, req: r.bb !== 'N', ver, rel, first: hist[0][1], hist, why, chg: n > 1 ? rel : null, file: `${r.code} ${r.name} ${ver}.pdf` };
     });
   }
-  const cop1Prods = (c) => c.products.map(([code, ver, rel]) => Object.assign({}, prod(code) || { code, name: code, khoi: c.khoi }, { ver, rel }));
+  /* hoaidt10 10/12: Sản phẩm sẵn sàng có lịch sử phiên bản (các phiên bản cùng mã đã release từ COP1, cũ → mới), lý do và ngày thay đổi của phiên bản. products: [mã, phiên bản, ngày release, lý do thay đổi]. */
+  const cop1Prods = (c) => c.products.map(([code, ver, rel, why]) => {
+    const hist = c.products.filter((y) => y[0] === code && y[2] && (!rel || y[2] <= rel)).sort((a, b) => (a[2] < b[2] ? -1 : 1)).map((y) => [y[1], y[2]]);
+    const changed = hist.length > 1;
+    return Object.assign({}, prod(code) || { code, name: code, khoi: c.khoi }, { ver, rel, hist, why: changed ? why || '' : '', chg: changed ? rel : null });
+  });
+  const dlCell = (k, f) => (f ? `<div class="cg-file"><span class="link clamp" data-dl="${esc(f)}" title="Tải xuống ${esc(f)}">${esc(f)}</span><button type="button" class="vbtn icon ghost sm" aria-label="Tải xuống" title="Tải xuống" data-dl="${esc(f)}">${icon('download')}</button></div>` : k.dash);
+  const histTxt = (k, h) => (h.length ? k.clamp(h.map(([v, t]) => `${v} (${dmy(t)})`).join(' → ')) : k.dash);
   const SUB = {};
   function projectCg(p) {
     const k = K(), c = cop1Of(p);
@@ -298,12 +309,14 @@
       ${k.kv('Chủ nhiệm', esc(c.pm || ''))}${k.kv('Hồ sơ đã release', `${ds.length} hồ sơ`)}${k.kv('Đồng bộ lần cuối', at ? esc(dmy(at)) : k.dash)}</div>`);
     const nav = `<nav class="tabs dx-tabs cg-sub" role="tablist">${[['hs', 'Hồ sơ chuyển giao'], ['sp', 'Sản phẩm sẵn sàng']].map(([v, l]) => `<button type="button" class="tab ${sub === v ? 'on' : ''}" role="tab" aria-selected="${sub === v}" data-cg-sub="${esc(p.code)}|${v}">${l}</button>`).join('')}</nav>`;
     const body = sub === 'sp'
-      ? k.card('Sản phẩm sẵn sàng sản xuất', paged(k, `sx-cg-sp:${p.code}`, [['Sản phẩm', 380], ['Phiên bản', 160], ['Khối', 90], ['Ngày phát hành', 140], ['Dự án nghiên cứu (COP1)', 200], ['Trạng thái', 190, 'c']], ps,
+      ? k.card('Sản phẩm sẵn sàng sản xuất', paged(k, `sx-cg-sp:${p.code}`, [['Sản phẩm', 340], ['Phiên bản', 150], ['Khối', 90], ['Ngày phát hành', 130], ['Lịch sử phiên bản', 280], ['Lý do thay đổi phiên bản', 280], ['Ngày thay đổi', 120], ['Dự án nghiên cứu (COP1)', 180], ['Trạng thái', 170, 'c']], ps,
           (x) => `<td>${NC(x.name, x.code)}${x.code === p.product && x.ver === p.version ? ` ${badge('Sản phẩm của dự án', 'info')}` : ''}</td><td>${esc(x.ver)}</td><td>${esc(KHOI[x.khoi] || '')}</td><td class="num">${x.rel ? esc(dmy(x.rel)) : k.dash}</td>
+            <td>${histTxt(k, x.hist)}</td><td>${x.why ? k.clamp(x.why) : k.dash}</td><td class="num">${x.chg ? esc(dmy(x.chg)) : k.dash}</td>
             <td>${esc(c.code)}</td><td class="c">${badge('Sẵn sàng sản xuất', 'success')}</td>`), 'Sản phẩm · phiên bản dự án nghiên cứu đã phát hành, đồng bộ từ COP1')
-      : k.card('Hồ sơ chuyển giao', paged(k, `sx-cg-rel:${p.code}`, [['Hồ sơ', 380], ['Nhóm', 180], ['Bắt buộc', 90, 'c'], ['Phiên bản', 90], ['Ngày release', 120], ['Lịch sử phiên bản', 220], ['Tệp', 260], ['Trạng thái', 120, 'c']], ds,
-          (d) => `<td>${NC(d.name, d.code)}</td><td>${k.clamp(NHOM[d.nhom] || d.nhom)}</td><td class="c">${d.req ? 'Có' : 'Không'}</td><td>${esc(d.ver)}</td><td class="num">${esc(dmy(d.rel))}</td>
-            <td>${k.clamp(d.hist.map(([v, t]) => `${v} (${dmy(t)})`).join(' → '))}</td><td>${k.clamp(d.file)}</td><td class="c">${badge('Đã release', 'success')}</td>`), `Đã đồng bộ ${ds.length} hồ sơ và ${ps.length} sản phẩm ở trạng thái Hoàn thành nghiệm thu`);
+      : k.card('Hồ sơ chuyển giao', paged(k, `sx-cg-rel:${p.code}`, [['Hồ sơ', 360], ['Nhóm', 170], ['Bắt buộc', 90, 'c'], ['Phiên bản', 90], ['Ngày release', 120], ['Lịch sử phiên bản', 240], ['Lý do thay đổi phiên bản', 260], ['Ngày thay đổi', 120], ['Tệp', 280]], ds,
+          (d) => `<td>${NC(d.name, d.code)}</td><td>${k.clamp(NHOM[d.nhom] || d.nhom)}</td><td class="c">${d.req ? 'Có' : 'Không'}</td><td>${esc(d.ver)}</td><td class="num">${esc(dmy(d.first))}</td>
+            <td>${histTxt(k, d.hist)}</td><td>${d.why ? k.clamp(d.why) : k.dash}</td><td class="num">${d.chg ? esc(dmy(d.chg)) : k.dash}</td><td>${dlCell(k, d.file)}</td>`),
+          `Đã đồng bộ ${ds.length} hồ sơ và ${ps.length} sản phẩm ở trạng thái Hoàn thành nghiệm thu từ công đoạn Nghiên cứu`);
     return `<div data-sx-cg>${sum}${nav}${body}</div>`;
   }
   document.addEventListener('click', (e) => {

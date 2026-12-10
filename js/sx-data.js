@@ -390,7 +390,7 @@
      GIẢ LẬP P-271 (API đồng bộ từ COP1). */
   D.sxCop1St = { DONE: ['Hoàn thành', 'success'], ACCEPTANCE: ['Đang nghiệm thu', 'info'], RUNNING: ['Đang thực hiện', 'default'] };
   D.sxCop1 = [
-    { code: 'DA-NC-2024-031', name: 'Nghiên cứu, thiết kế, chế tạo đài thu phát vô tuyến chiến thuật VT-25', khoi: 'K1', status: 'DONE', nt: '2026-01-20', pm: 'Nguyễn Văn Hùng', products: [['VT-25', 'v2.1_HW_Rev3', '2026-01-28'], ['VT-25', 'v2.0_HW_Rev2', '2025-05-12']] },
+    { code: 'DA-NC-2024-031', name: 'Nghiên cứu, thiết kế, chế tạo đài thu phát vô tuyến chiến thuật VT-25', khoi: 'K1', status: 'DONE', nt: '2026-01-20', pm: 'Nguyễn Văn Hùng', products: [['VT-25', 'v2.1_HW_Rev3', '2026-01-28', 'Thay linh kiện khuếch đại công suất ngừng sản xuất (EOL), cập nhật mạch nguồn theo kết quả thử nghiệm nghiệm thu'], ['VT-25', 'v2.0_HW_Rev2', '2025-05-12']] },
     { code: 'DA-NC-2025-004', name: 'Nghiên cứu, thiết kế tổ hợp quan sát quang điện tử QĐ-12', khoi: 'K1', status: 'DONE', nt: '2026-05-20', pm: 'Trần Minh Đức', products: [['QĐ-12', 'v1.0_HW_Rev2', '2026-05-28']] },
     { code: 'DA-NC-2025-018', name: 'Nghiên cứu, thiết kế đài ra-đa cảnh giới tầm thấp RĐ-40', khoi: 'K1', status: 'DONE', nt: '2026-09-08', pm: 'Lê Quang Vinh', products: [['RĐ-40', 'v1.3', '2026-09-15']] },
     { code: 'DA-NC-2025-022', name: 'Nghiên cứu, thiết kế tổ hợp trinh sát điện tử TS-08', khoi: 'K1', status: 'ACCEPTANCE', nt: null, pm: 'Phạm Thành Long', products: [['TS-08', 'v1.0_HW_Rev1', null]] },

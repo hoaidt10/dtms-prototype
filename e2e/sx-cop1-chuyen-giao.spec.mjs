@@ -39,9 +39,12 @@ test('Thêm mới: chọn COP1 Hoàn thành → đồng bộ hồ sơ và sản 
   const cg = page.locator('[data-sx-cg]');
   await expect(cg).toContainText('DA-NC-2024-045');
   await expect(cg).toContainText('Hoàn thành');
-  await expect(cg.locator('.vtable tbody tr').first()).toContainText('Đã release');
-  await expect(cg).toContainText('Lịch sử phiên bản');
-  await expect(cg).toContainText(/Đã đồng bộ \d+ hồ sơ và 1 sản phẩm ở trạng thái Hoàn thành nghiệm thu/);
+  // hoaidt10 10/12: bỏ cột Trạng thái; thêm Lý do thay đổi phiên bản, Ngày thay đổi; tệp tải xuống được.
+  await expect(cg.locator('thead')).not.toContainText('Trạng thái');
+  await expect(cg.locator('thead')).toContainText('Lịch sử phiên bảnLý do thay đổi phiên bảnNgày thay đổiTệp');
+  await cg.locator('.vtable tbody tr').first().locator('button[data-dl]').click();
+  await expect(page.locator('.toast-wrap')).toContainText('Đã tải xuống');
+  await expect(cg).toContainText(/Đã đồng bộ \d+ hồ sơ và 1 sản phẩm ở trạng thái Hoàn thành nghiệm thu từ công đoạn Nghiên cứu/);
   await page.locator('[data-cg-sub$="|sp"]').click();
   await expect(cg).toContainText('Bộ phát Wi-Fi Mesh WM-6');
   await expect(cg).toContainText('Sẵn sàng sản xuất');
@@ -57,6 +60,12 @@ test('Dự án mẫu: tab Hồ sơ chuyển giao suy dự án COP1 theo sản ph
   await expect(cg).toContainText('DA-NC-2024-031');
   await page.locator('[data-cg-sub$="|sp"]').click();
   await expect(cg.locator('.vtable tbody tr')).toHaveCount(2);
+  // hoaidt10 10/12: lịch sử phiên bản, lý do và ngày thay đổi của phiên bản.
+  await expect(cg.locator('thead')).toContainText('Lịch sử phiên bảnLý do thay đổi phiên bảnNgày thay đổi');
+  const v21 = cg.locator('.vtable tbody tr', { hasText: 'v2.1_HW_Rev3' });
+  await expect(v21).toContainText('v2.0_HW_Rev2 (12/05/2025) → v2.1_HW_Rev3 (28/01/2026)');
+  await expect(v21).toContainText('Thay linh kiện khuếch đại công suất ngừng sản xuất (EOL)');
+  await expect(v21).toContainText('28/01/2026');
   expect(page.errors).toEqual([]);
 });
 
@@ -86,4 +95,14 @@ test('Thêm mới: bỏ Căn cứ hình thành, Phiên bản; PASXKD không bắ
   await page.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/#\/sx\/du-an\/DA-SX-2026-\d{3}$/);
   expect(page.errors).toEqual([]);
+});
+
+test('Ảnh tab Hồ sơ chuyển giao (SXSHOT)', async ({ page }) => {
+  test.skip(!process.env.SXSHOT);
+  await fresh(page, '#/sx/du-an');
+  await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-001');
+  await page.locator('[data-ttab="cg"]').click();
+  await page.screenshot({ path: process.env.SXSHOT + '/cg-hs.png', fullPage: true });
+  await page.locator('[data-cg-sub$="|sp"]').click();
+  await page.screenshot({ path: process.env.SXSHOT + '/cg-sp.png', fullPage: true });
 });

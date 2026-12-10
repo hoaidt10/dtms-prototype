@@ -9,6 +9,11 @@
 
 ## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
+## 2026-12-10 · Tab Hồ sơ chuyển giao: lý do / ngày thay đổi phiên bản, tải tệp; Sản phẩm sẵn sàng có lịch sử phiên bản
+- Tab con Hồ sơ chuyển giao: bỏ cột Trạng thái; thêm Lý do thay đổi phiên bản, Ngày thay đổi; Ngày release = ngày release lần đầu; cột Tệp tải xuống được (icon + tên tệp). Dòng tóm tắt thêm "từ công đoạn Nghiên cứu".
+- Tab con Sản phẩm sẵn sàng: thêm Lịch sử phiên bản (các phiên bản cùng mã đã release từ COP1), Lý do thay đổi phiên bản, Ngày thay đổi. `D.sxCop1` products thêm phần tử thứ 4 = lý do thay đổi (VT-25 v2.1_HW_Rev3).
+- Chưa làm tab Danh mục BOM: chưa đọc được nội dung artifact nguồn.
+
 ## 2026-12-10 · Thêm kế hoạch chọn mọi hạng mục cha; Danh sách đề xuất mua sắm bỏ ô Tất cả / thống kê
 - Thêm kế hoạch: trường **Thuộc hạng mục** liệt kê mọi hạng mục đang có (giai đoạn, bước, mục con, hạng mục đã thêm kể cả chưa phê duyệt), thụt lề theo cấp. Hạng mục thêm dưới mục lá biến mục đó thành nhóm (`attach` trong sx-du-an.js); sau khi thêm, cây mở tới và tô sáng dòng mới.
 - Tab Đầu tư mua sắm của dự án: bỏ ô "Tất cả" của Trạng thái (bấm lại trạng thái đang chọn để bỏ lọc). Menu Đầu tư mua sắm: bỏ ô thống kê Loại / Trạng thái, lọc bằng Tìm kiếm nâng cao.
