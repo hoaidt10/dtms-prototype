@@ -312,7 +312,7 @@
     const tasks = freeTasks();
     /* Góp ý 27/11: phương án lập và duyệt được không cần nhiệm vụ hay dự án trước — Nhiệm vụ được giao không bắt buộc. */
     const kh = SCOPE[pid()];
-    const comps = [x ? txt(`Nhiệm vụ: **${x.nv || 'Không gắn nhiệm vụ'}**`) : sel('nv', 'Nhiệm vụ được giao (không bắt buộc)', { values: opts(tasks.map((t) => [t.code, `${t.code} — ${t.title}`])) }),
+    const comps = [x ? txt(`Nhiệm vụ: **${x.nv || 'Không gắn nhiệm vụ'}**`) : sel('nv', 'Nhiệm vụ được giao', { values: opts(tasks.map((t) => [t.code, `${t.code} — ${t.title}`])) }),
       tf('title', 'Tên phương án', req()), sel('khoi', 'Khối', req({ values: opts(Object.entries(KHOI)), layout: { columns: 8 } })),
       sel('product', 'Sản phẩm', req({ values: opts(D.sxProducts.map((p) => [p.code, `${p.code} — ${p.name} (${p.version})`])), layout: { columns: 8 } })),
       nf('qty', 'Số lượng', req({ validate: { required: true, min: 1 }, layout: { columns: 8 } })), sel('unitName', 'Đơn vị tính', req({ values: opts(['bộ', 'thiết bị', 'trạm', 'chiếc']), layout: { columns: 8 } })),

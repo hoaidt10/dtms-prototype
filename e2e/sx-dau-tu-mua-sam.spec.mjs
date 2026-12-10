@@ -21,8 +21,12 @@ test('Menu không còn Cung ứng vật tư; tab Đầu tư mua sắm có lọc 
   await expect(ms.locator('tbody tr')).toHaveCount(7);
   await ms.locator('[data-sxi-type="TS"]').click();
   await expect(ms.locator('tbody tr')).toHaveCount(3);
+  await expect(ms.locator('[data-sxi-st="all"]')).toHaveCount(0); // góp ý 10/12: bỏ ô Tất cả của Trạng thái
   await ms.locator('[data-sxi-st="DONE"]').click();
   await expect(ms.locator('tbody tr')).toHaveCount(1);
+  await ms.locator('[data-sxi-st="DONE"]').click(); // bấm lại để bỏ lọc
+  await expect(ms.locator('tbody tr')).toHaveCount(3);
+  await ms.locator('[data-sxi-st="DONE"]').click();
   await expect(ms.locator('tbody tr')).toContainText('HS-2026-0027-2');
   expect(await page.locator('main').innerText()).not.toMatch(BA);
   // Bấm mã: Tài sản cố định → Chi tiết hồ sơ KĐT; Vật tư → Chi tiết đề xuất mua sắm (ĐTMS).

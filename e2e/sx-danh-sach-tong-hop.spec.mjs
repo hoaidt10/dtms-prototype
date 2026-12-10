@@ -22,9 +22,7 @@ test('Menu Đầu tư mua sắm: tổng hợp các dự án, cột Dự án, kh�
   expect(n).toBeGreaterThan(7);
   await expect(pg.locator('tbody')).toContainText('DA-SX-2026-002');
   if (SHOT) await page.screenshot({ path: SHOT + '/inv.png', fullPage: true });
-  await pg.locator('[data-sxi-type="TS"]').click();
-  await expect(pg.locator('tbody tr').first()).toContainText('Tài sản cố định');
-  await pg.locator('[data-sxi-type="all"]').click();
+  await expect(pg.locator('.sxi-pill')).toHaveCount(0); // không có ô thống kê Loại / Trạng thái (góp ý 10/12)
   await page.getByRole('button', { name: 'Tìm kiếm nâng cao' }).click();
   await expect(advLabels(page)).toContainText(['Đề xuất mua sắm', 'Dự án', 'Loại', 'Trạng thái', 'Đề tài / nhiệm vụ', 'Giá trị đề xuất (đồng)', 'Người tạo']);
   await page.locator('[data-tf="sxinv:vmin"]').fill('10000000000');
@@ -106,4 +104,38 @@ test('Phương án SXKD: ô tìm kiếm, tìm kiếm nâng cao, Xuất Excel; D�
   await page.locator('[data-tf="sxda:q"]').fill('DA-SX-2026-001');
   await page.getByRole('button', { name: 'Tìm kiếm', exact: true }).click();
   await expect(page.locator('.pg tbody tr')).toHaveCount(1);
+});
+
+test('Thêm kế hoạch: Thuộc hạng mục chọn được mọi hạng mục của kế hoạch (bước lá, mục con, hạng mục đã thêm); hạng mục mới nằm dưới hạng mục đã chọn', async ({ page }) => {
+  await fresh(page, '#/sx/du-an');
+  await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-002/ke-hoach');
+  const plan = page.locator('[data-sx-plan]');
+  const add = async (name, opt) => {
+    await page.locator('[data-sxkh-add]').click();
+    await expect(page.locator('.vmodal')).toContainText('Thuộc hạng mục');
+    await page.locator('.vmodal [data-ef="khTen"]').fill(name);
+    await page.locator('.vmodal [data-vsel="ef-khCha"]').click();
+    const o = typeof opt === 'string' ? page.locator(`.vsel-panel [data-opt="${opt}"]`) : page.locator('.vsel-panel [data-opt]', { hasText: opt });
+    await o.first().click();
+    await page.locator('.vmodal [data-vsel="ef-khNguoi"]').click(); await page.locator('.vsel-panel [data-opt]').first().click();
+    await page.locator('.vmodal [data-ef="khKt"]').fill('31/12/2026');
+    await page.locator('.vmodal #ok').click();
+  };
+  // Danh sách Thuộc hạng mục có cả bước lá (bước 1) và mục con của bước 4.
+  await page.locator('[data-sxkh-add]').click();
+  await page.locator('.vmodal [data-vsel="ef-khCha"]').click();
+  await expect(page.locator('.vsel-panel [data-opt="B1"]')).toHaveCount(1);
+  await expect(page.locator('.vsel-panel [data-opt="B4.VT"]')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  if (await page.locator('.vmodal').count()) await page.locator('.vmodal [data-close]').first().click();
+  await expect(page.locator('.vmodal')).toHaveCount(0);
+  await add('Hạng mục con của bước 1', 'B1');
+  const row = plan.locator('tr', { hasText: 'Hạng mục con của bước 1' });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('Chưa phê duyệt');
+  // Hạng mục vừa thêm cũng chọn được làm hạng mục cha.
+  await add('Hạng mục cấp dưới nữa', /Hạng mục con của bước 1/);
+  await expect(plan.locator('tr', { hasText: 'Hạng mục cấp dưới nữa' })).toHaveCount(1);
+  if (SHOT) await page.screenshot({ path: SHOT + '/kh.png', fullPage: true });
+  expect(page.errors).toEqual([]);
 });

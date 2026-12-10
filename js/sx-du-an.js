@@ -175,7 +175,17 @@
           children: b9Kids(p).map(([ck, cn, cr, [a, b]]) => leaf(p, gi, `${k}.${ck}`, cn, cr, s + (e - s) * a, s + (e - s) * b)).concat(extraLeaves(p, k, base)) }));
       });
       return ovr(p, roll({ key: gk, name: gn, who: pName(p.pm), children: children.concat(extraLeaves(p, gk, base)) }));
-    });
+    }).map((g) => attach(p, g, base));
+  }
+  /* hoaidt10 10/12: Thêm kế hoạch chọn được mọi hạng mục đang có (giai đoạn, bước, mục con, hạng mục đã thêm) làm hạng mục cha —
+     hạng mục thêm dưới một mục lá biến mục đó thành nhóm; ngày, % của nhóm gộp từ mục con đã phê duyệt (chưa có mục con nào được duyệt thì giữ số của chính mục đó). */
+  function attach(p, node, base) {
+    const kids = (node.children || []).map((c) => attach(p, c, base));
+    const have = new Set(kids.map((c) => c.key));
+    const more = extraLeaves(p, node.key, base).filter((x) => !have.has(x.key)).map((x) => attach(p, x, base));
+    if (!more.length && !node.children) return node;
+    node.children = kids.concat(more);
+    return more.length && node.children.some((x) => !x.pending) ? ovr(p, roll(node)) : node;
   }
   const leaves = (rows) => rows.flatMap((r) => (r.children ? leaves(r.children) : [r]));
   const progressOf = (p) => { const g = planOf(p); return roll({ children: g }).pct; };

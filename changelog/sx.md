@@ -9,6 +9,11 @@
 
 ## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
+## 2026-12-10 · Thêm kế hoạch chọn mọi hạng mục cha; Danh sách đề xuất mua sắm bỏ ô Tất cả / thống kê
+- Thêm kế hoạch: trường **Thuộc hạng mục** liệt kê mọi hạng mục đang có (giai đoạn, bước, mục con, hạng mục đã thêm kể cả chưa phê duyệt), thụt lề theo cấp. Hạng mục thêm dưới mục lá biến mục đó thành nhóm (`attach` trong sx-du-an.js); sau khi thêm, cây mở tới và tô sáng dòng mới.
+- Tab Đầu tư mua sắm của dự án: bỏ ô "Tất cả" của Trạng thái (bấm lại trạng thái đang chọn để bỏ lọc). Menu Đầu tư mua sắm: bỏ ô thống kê Loại / Trạng thái, lọc bằng Tìm kiếm nâng cao.
+- PASXKD: nhãn "Nhiệm vụ được giao (không bắt buộc)" → "Nhiệm vụ được giao".
+
 ## 2026-12-10 · Menu Đầu tư mua sắm; Bất thường bỏ Thao tác / Thêm mới; tìm kiếm nâng cao các danh sách
 - Menu mới **Đầu tư mua sắm** (#/sx/dau-tu-mua-sam, SX-24): tổng hợp tab Đầu tư mua sắm của mọi dự án trong phạm vi xem, thêm cột Dự án (tên, mã), cột Đề xuất mua sắm 2 dòng (mã, tên); chỉ xem. Tìm kiếm nâng cao: Đề xuất mua sắm (mã / tên), Dự án, Loại, Trạng thái, Đề tài / nhiệm vụ, Giá trị đề xuất từ – đến, Người tạo.
 - Bất thường sản xuất: bỏ cột Thao tác và Thêm mới ở danh sách (tab dự án giữ). Tìm kiếm nâng cao: Phiếu bất thường (tên / mã), Sản phẩm theo tên, Đơn vị xử lý; bỏ Mã SP.

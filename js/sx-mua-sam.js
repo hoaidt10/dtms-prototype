@@ -450,7 +450,8 @@
     const byTy = rows.filter((x) => ty === 'all' || x.type === ty);
     const pill = (attr, v, cur, label, n) => `<button type="button" class="sxi-pill ${cur === v ? 'on' : ''}" ${attr}="${v}" data-sxi-code="${esc(c)}" aria-pressed="${cur === v}">${esc(label)} <span class="n">${n}</span></button>`;
     const filters = `<div class="sxi-f" data-sxi-types><span class="l">Loại</span>${pill('data-sxi-type', 'all', ty, 'Tất cả loại', rows.length)}${pill('data-sxi-type', 'VT', ty, 'Vật tư', rows.filter((x) => x.type === 'VT').length)}${pill('data-sxi-type', 'TS', ty, 'Tài sản cố định', rows.filter((x) => x.type === 'TS').length)}</div>
-      <div class="sxi-f" data-sxi-sts><span class="l">Trạng thái</span>${pill('data-sxi-st', 'all', st, 'Tất cả', byTy.length)}${['DRAFT', 'SENT', 'DONE'].map((s) => pill('data-sxi-st', s, st, INV_PH[s][0], byTy.filter((x) => stKey(x) === s).length)).join('')}</div>`;
+      <div class="sxi-f" data-sxi-sts><span class="l">Trạng thái</span>${['DRAFT', 'SENT', 'DONE'].map((s) => pill('data-sxi-st', s, st, INV_PH[s][0], byTy.filter((x) => stKey(x) === s).length)).join('')}</div>`;
+    /* hoaidt10 10/12: bỏ ô "Tất cả" của Trạng thái — bấm lại trạng thái đang chọn để bỏ lọc. */
     const list = byTy.filter((x) => st === 'all' || stKey(x) === st);
     const nv = nvOf(p);
     const nvCell = nv ? `<div class="sxi-nv"><b>${esc(nv.code)}</b><span class="cap">${esc(nv.title)}</span></div>` : `<div class="sxi-nv"><b>${esc(p.code)}</b><span class="cap">${esc(p.name)}</span></div>`;
@@ -475,25 +476,21 @@
   const ALL_ID = 'sxinv';
   const nvText = (p) => { const nv = nvOf(p); return nv ? [nv.code, nv.title] : [p.code, p.name]; };
   function investAll() {
-    const k = K(), key = '__all', ty = INV.type[key] || 'all', st = INV.st[key] || 'all';
+    const k = K();
     const stKey = (x) => (x.phase === 'WAIT' ? 'SENT' : x.phase);
     const base = P().visible().flatMap((p) => invest(p).map((x) => Object.assign({}, x, { project: p.code, projectName: p.name, nv: nvText(p), creatorN: pName(x.creator) })))
       .sort((a, b) => (a.created < b.created ? 1 : a.created > b.created ? -1 : 0));
-    const byTy = base.filter((x) => ty === 'all' || x.type === ty);
-    const pill = (attr, v, cur, label, n) => `<button type="button" class="sxi-pill ${cur === v ? 'on' : ''}" ${attr}="${v}" data-sxi-code="${key}" aria-pressed="${cur === v}">${esc(label)} <span class="n">${n}</span></button>`;
-    const filters = `<div class="vcard pad24 sxi-top" data-sxi-all><div class="sxi-f" data-sxi-types><span class="l">Loại</span>${pill('data-sxi-type', 'all', ty, 'Tất cả loại', base.length)}${pill('data-sxi-type', 'VT', ty, 'Vật tư', base.filter((x) => x.type === 'VT').length)}${pill('data-sxi-type', 'TS', ty, 'Tài sản cố định', base.filter((x) => x.type === 'TS').length)}</div>
-      <div class="sxi-f" data-sxi-sts><span class="l">Trạng thái</span>${pill('data-sxi-st', 'all', st, 'Tất cả', byTy.length)}${['DRAFT', 'SENT', 'DONE'].map((s) => pill('data-sxi-st', s, st, INV_PH[s][0], byTy.filter((x) => stKey(x) === s).length)).join('')}</div></div>`;
+    /* hoaidt10 10/12: menu không có ô thống kê Loại / Trạng thái — lọc bằng Tìm kiếm nâng cao. */
     const L = k.LST[ALL_ID], d = L ? L.d : {};
     const numIn = (f, ph) => `<input class="vctl num" inputmode="numeric" data-tf="${ALL_ID}:${f}" maxlength="18" placeholder="${ph}" value="${esc(d[f] || '')}">`;
     const toNum = (v) => { const s = String(v == null ? '' : v).replace(/[^0-9]/g, ''); return s ? Number(s) : null; };
     const info = { scr: 'SX-24', name: 'Danh sách đầu tư mua sắm', uc: 'Góp ý hoaidt10 10/12 — tổng hợp tab Đầu tư mua sắm của các dự án sản xuất',
       notes: ['Tổng hợp đề xuất mua sắm vật tư / linh kiện (ĐXMS trên ĐTMS) và hồ sơ phê duyệt KĐT tài sản cố định của <b>mọi dự án trong phạm vi xem</b> — cùng nguồn với tab Đầu tư mua sắm của Chi tiết dự án.',
         'Chỉ xem: không Thêm mới, Sửa, Xoá — lập đề xuất ở tab Đầu tư mua sắm của dự án. Bấm mã: Vật tư mở Chi tiết đề xuất mua sắm, Tài sản cố định mở Chi tiết hồ sơ KĐT (màn ĐTMS); nút ← quay lại danh sách này.',
-        'Lọc nhanh Loại / Trạng thái; Tìm kiếm nâng cao theo Đề xuất mua sắm (mã / tên), Dự án, Đề tài / nhiệm vụ, Giá trị đề xuất (đồng, từ – đến), Người tạo.'], q: [] };
+        'Không có ô thống kê Loại / Trạng thái (góp ý 10/12) — lọc bằng Tìm kiếm nâng cao theo Đề xuất mua sắm (mã / tên), Dự án, Loại, Trạng thái, Đề tài / nhiệm vụ, Giá trị đề xuất (đồng, từ – đến), Người tạo.'], q: [] };
     return '' + k.listPage({
       id: ALL_ID, exp: 'Danh sach dau tu mua sam', title: 'Danh sách đầu tư mua sắm', ph: 'Tìm kiếm theo mã, tên đề xuất, dự án', info,
-      top: filters,
-      rows: () => byTy.filter((x) => st === 'all' || stKey(x) === st), kwText: (x) => `${x.code || ''} ${x.title} ${x.project} ${x.projectName}`,
+      rows: () => base, kwText: (x) => `${x.code || ''} ${x.title} ${x.project} ${x.projectName}`,
       empty: () => ({ q: '', project: null, type: null, st: [], nv: '', vmin: '', vmax: '', creator: null }),
       match: (x, f) => { const a = toNum(f.vmin), b = toNum(f.vmax);
         return k.has(f.q, `${x.code || ''} ${x.title}`) && (!f.project || x.project === f.project) && (!f.type || x.type === f.type) && k.inSet(f.st, stKey(x)) && k.has(f.nv, x.nv.join(' '))
@@ -611,7 +608,7 @@
     const ty = t.closest('[data-sxi-type]');
     if (ty) { INV.type[ty.dataset.sxiCode] = ty.dataset.sxiType; INV.st[ty.dataset.sxiCode] = 'all'; rerender(); return; }
     const s = t.closest('[data-sxi-st]');
-    if (s) { INV.st[s.dataset.sxiCode] = s.dataset.sxiSt; rerender(); return; }
+    if (s) { const c = s.dataset.sxiCode; INV.st[c] = INV.st[c] === s.dataset.sxiSt ? 'all' : s.dataset.sxiSt; rerender(); return; }
     const sv = t.closest('[data-sxi-save], [data-sxi-send]');
     if (sv) { toast(sv.dataset.sxiSave ? '<b>Thành công</b><br>Lưu nháp thành công!' : '<b>Thành công</b><br>Gửi thành công!'); location.hash = '#/' + (sv.dataset.sxiSave || sv.dataset.sxiSend); }
   });

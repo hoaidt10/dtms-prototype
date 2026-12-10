@@ -251,15 +251,16 @@
   /* ---------- Thêm kế hoạch ---------- */
   const planBtn = (p) => (canPlan(p) ? `<button type="button" class="vbtn secondary" data-sxkh-add="${esc(p.code)}">${icon('add')} Thêm kế hoạch</button>` : '');
   async function addDlg(code) {
-    const p = P().byCode(code), g = P().planOf(p, true);
+    const p = P().byCode(code), g = P().planOf(p);
     const { sel, tf, dt, req, opts, txt } = window.EForms.b;
-    /* Thuộc: giai đoạn, hoặc bước đã có mục con (bước 4, bước 9) — hạng mục mới là lá của nhóm đó. */
-    const parents = g.flatMap((x) => [[x.key, `Giai đoạn ${x.key.slice(1)}. ${x.name}`]].concat(x.children.filter((c) => c.children).map((c) => [c.key, `— ${c.name}`])));
+    /* hoaidt10 10/12: Thuộc hạng mục — mọi hạng mục đang có trong kế hoạch (giai đoạn, bước, mục con, hạng mục đã thêm kể cả chưa phê duyệt), thụt lề theo cấp. */
+    const walk = (rows, d) => rows.flatMap((x) => [[x.key, d ? `${'— '.repeat(d)}${x.name}` : `Giai đoạn ${x.key.slice(1)}. ${x.name}`]].concat(x.children ? walk(x.children, d + 1) : []));
+    const parents = walk(g, 0);
     const names = staff(p).map((m) => [m.name, m.role ? `${m.name} — ${m.role}` : m.name]);
     const r = await window.EFormRun.open({ title: 'Thêm kế hoạch', schema: { id: 'sx-kh-add', components: [
       txt('Hạng mục mới được thêm vào cây Kế hoạch & mốc ở trạng thái **Chưa phê duyệt**; trình phê duyệt ở tab Phê duyệt kế hoạch.'),
       tf('khTen', 'Tên hạng mục / mốc', req({ validate: { required: true, maxLength: 500 } })),
-      sel('khCha', 'Thuộc', req({ searchable: true, values: opts(parents) })),
+      sel('khCha', 'Thuộc hạng mục', req({ searchable: true, values: opts(parents) })),
       sel('khNguoi', 'Người phụ trách', req({ searchable: true, values: opts(names), description: 'Chọn trong danh sách tab Nhân sự' })),
       dt('khBd', 'Ngày bắt đầu', req({ layout: { columns: 8 } })), dt('khKt', 'Ngày kết thúc', req({ layout: { columns: 8 } }))] },
     values: { khBd: dmy(D.sxToday) },
@@ -269,10 +270,12 @@
     const l = U.batches[code] || (U.batches[code] = []);
     let b = l.find((x) => x.st === 'DRAFT' || x.st === 'RETURNED');
     if (!b) { b = { id: 'bs' + (U.seq += 1), no: l.length + 1, st: 'DRAFT', by: pid(), created: nowStamp() }; l.push(b); }
-    (U.adds[code] || (U.adds[code] = [])).push({ key: 'X' + (U.seq += 1), name: v.khTen.trim(), parent: v.khCha, who: v.khNguoi, s: ms(fromDmy(v.khBd)), e: ms(fromDmy(v.khKt)), batch: b.id });
+    const nk = 'X' + (U.seq += 1);
+    (U.adds[code] || (U.adds[code] = [])).push({ key: nk, name: v.khTen.trim(), parent: v.khCha, who: v.khNguoi, s: ms(fromDmy(v.khBd)), e: ms(fromDmy(v.khKt)), batch: b.id });
     persist();
     P().log(code, 'Thêm kế hoạch', `${v.khTen.trim()} (chưa phê duyệt)`);
-    toast('<b>Thành công</b><br>Thêm kế hoạch thành công!'); rerender();
+    toast('<b>Thành công</b><br>Thêm kế hoạch thành công!');
+    P().focusPlan(code, nk); // mở các nhóm cha và tô sáng dòng vừa thêm
   }
 
   /* ---------- Phê duyệt kế hoạch: danh sách các lần phê duyệt ---------- */

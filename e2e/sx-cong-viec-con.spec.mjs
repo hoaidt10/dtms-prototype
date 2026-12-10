@@ -366,7 +366,7 @@ test('Góp ý 27/11: PASXKD lập không cần nhiệm vụ; Chi tiết PASXKD k
   // (1) Lập PASXKD không chọn nhiệm vụ.
   await as(page, 'sxpm', '#/sx/pasxkd');
   await page.locator('[data-sxpa-new]').first().click();
-  await expect(page.locator('.vmodal')).toContainText('Nhiệm vụ được giao (không bắt buộc)');
+  await expect(page.locator('.vmodal')).toContainText('Nhiệm vụ được giao');
   await page.locator('.vmodal [data-ef="title"]').fill('Phương án sản xuất độc lập');
   await page.locator('.vmodal [data-vsel="ef-product"]').click(); await page.locator('.vsel-panel [data-opt="VT-25"]').click();
   await page.locator('.vmodal [data-ef="qty"]').fill('10');
