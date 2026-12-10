@@ -175,11 +175,11 @@
       + card('Xuất hàng / kế hoạch giao hàng thành phẩm', 'Nguồn: Quản lý kho (phiếu xuất kho)', shipTb, 'data-kq-ship');
   }
 
-  /* ---------- Tab Tiến độ và chất lượng: Tiến độ VTLK theo hợp đồng mua sắm (góp ý 08/12: chuyển từ tab Nghiệm thu sản phẩm) ---------- */
+  /* ---------- Tiến độ VTLK theo hợp đồng mua sắm (góp ý 08/12: chuyển từ tab Nghiệm thu sản phẩm; hoaidt10 10/12: hiện ở tab con Tiến độ VTLK của tab Đầu tư mua sắm) ---------- */
   function vtlkBlock(p) {
     const k = K(), d = dataOf(p);
     const cap = 'Theo từng hợp đồng mua sắm của dự án · Nguồn: ĐTMS (lịch giao), Quản lý kho (hàng về)';
-    if (!d || !d.vtlk.length) return card('Tiến độ vật tư linh kiện (VTLK)', cap, empty('Chưa có hợp đồng mua sắm vật tư linh kiện của dự án.'), 'data-kq-vtlk');
+    if (!d || !d.vtlk.length) return CSS + card('Tiến độ vật tư linh kiện (VTLK)', cap, empty('Chưa có hợp đồng mua sắm vật tư linh kiện của dự án.'), 'data-kq-vtlk');
     const vt = d.vtlk.flatMap((h) => h.rows.map((r) => ({ h, r, late: r[3] && today() > r[4] ? r[3] : 0 })));
     const lateHd = d.vtlk.filter((h) => vt.some((x) => x.h === h && x.late)).length;
     const t = tiles([
@@ -206,7 +206,7 @@
         { h: 'Số ngày chậm', w: 100, align: 'r', cell: (x) => (!x.children && x.late ? `<span class="num t-err">${lateDays(x.r[4])}</span>` : k.dash) },
         { h: 'Trạng thái', w: 140, align: 'c', cell: (x) => (x.children ? (x.late ? badge('Có vật tư chậm', 'error') : x.full === x.n ? badge('Đã giao đủ', 'success') : badge('Đang giao', 'info')) : badge(...vtSt(x))) },
       ] });
-    return card('Tiến độ vật tư linh kiện (VTLK)', cap, t + vtTb, 'data-kq-vtlk');
+    return CSS + card('Tiến độ vật tư linh kiện (VTLK)', cap, t + vtTb, 'data-kq-vtlk'); // CSS: tab con Tiến độ VTLK mở độc lập với tab Tiến độ và chất lượng
   }
 
   window.SxKq = { isMes, srcText, dataOf, prodBlocks, iqcBlock, vtlkBlock, ntBlocks, matName };

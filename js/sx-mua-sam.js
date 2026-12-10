@@ -425,7 +425,7 @@
     if (!l.length) return LATE4.includes(p.status) ? 'DONE' : 'NONE';
     return ORD4[Math.min(...l.map((x) => ORD4.indexOf(ph(x))))];
   }
-  const INV = { type: {}, st: {}, menu: null };
+  const INV = { type: {}, st: {}, menu: null, sub: {} };
   const EYE_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M2.5 12S5.5 5.5 12 5.5 21.5 12 21.5 12 18.5 18.5 12 18.5 2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/></svg>';
   const EYE = EYE_SVG;
   const nvOf = (p) => { const l = window.SxCv ? window.SxCv.all().filter((x) => x.kind === 'DV' && x.project === p.code && !x.parent) : []; return l[0] || null; };
@@ -494,7 +494,11 @@
         <button type="button" class="vbtn ghost" data-sxi-go="sx/du-an/${encodeURIComponent(c)}/lap-kdt">Tài sản cố định</button></div>` : ''}</div>` : '';
     /* Mã / icon mở màn ĐTMS qua data-sxi-open: ghi nhớ tab này để nút ← của màn ĐTMS quay về (RET bên dưới). */
     const view = (x) => `<button type="button" class="vbtn icon ghost" aria-label="Xem chi tiết" title="Xem chi tiết" data-sxi-open="${x.go}" data-sxi-code="${esc(c)}">${EYE}</button>`;
-    return `<div data-sx-ms>${bomBlock(p)}
+    /* hoaidt10 10/12: 2 tab con — Đề xuất mua sắm (danh mục vật tư + danh sách đề xuất) và Tiến độ VTLK (đã giao / dự kiến giao / bị chậm theo từng hợp đồng mua sắm của dự án, SxKq.vtlkBlock). */
+    const sub = INV.sub[c] || 'dx';
+    const nav = `<nav class="tabs dx-tabs cg-sub" role="tablist">${[['dx', 'Đề xuất mua sắm'], ['vtlk', 'Tiến độ VTLK']].map(([v, l]) => `<button type="button" class="tab ${sub === v ? 'on' : ''}" role="tab" aria-selected="${sub === v}" data-sxi-sub="${esc(c)}|${v}">${l}</button>`).join('')}</nav>`;
+    if (sub === 'vtlk') return `<div data-sx-ms>${nav}<div data-sxi-vtlk>${window.SxKq ? window.SxKq.vtlkBlock(p) : ''}</div></div>`;
+    return `<div data-sx-ms>${nav}${bomBlock(p)}
       <section class="vcard pad24" data-sxi-dx><div class="vcard-h"><h3>Danh sách đề xuất mua sắm</h3>${btn}</div>
         ${filters}
         ${window.SxChung.table([['Thao tác', 80, 'c'], ['Trạng thái', 130], ['Loại', 140], ['Mã đề xuất / hồ sơ', 170], ['Tên đề xuất mua sắm', 380], ['Đề tài / nhiệm vụ', 380], ['Giá trị đề xuất (đồng)', 170, 'r'], ['Người tạo', 160], ['Ngày tạo', 110]], list,
@@ -635,6 +639,8 @@
     const t = e.target; if (!t.closest) return;
     const o = t.closest('[data-sxi-open]');
     if (o) { e.preventDefault(); e.stopImmediatePropagation(); RET = { to: dec(o.dataset.sxiOpen), back: o.dataset.sxiBack || '#/sx/du-an/' + encodeURIComponent(o.dataset.sxiCode) + '/ms' }; location.hash = '#/' + o.dataset.sxiOpen; return; }
+    const sb = t.closest('[data-sxi-sub]');
+    if (sb) { const [cc, v] = sb.dataset.sxiSub.split('|'); INV.sub[cc] = v; INV.menu = null; rerender(); return; }
     const m = t.closest('[data-sxi-menu]');
     if (m) { INV.menu = INV.menu === m.dataset.sxiMenu ? null : m.dataset.sxiMenu; rerender(); return; }
     const g = t.closest('[data-sxi-go]');

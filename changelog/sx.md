@@ -9,6 +9,10 @@
 
 ## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
+## 2026-12-10 · Tab Đầu tư mua sắm: tab con Tiến độ VTLK
+- Tab Đầu tư mua sắm chia 2 tab con: **Đề xuất mua sắm** (Danh mục vật tư + Danh sách đề xuất mua sắm) và **Tiến độ VTLK** (đã giao / dự kiến giao / bị chậm theo từng hợp đồng mua sắm của dự án — dùng lại `SxKq.vtlkBlock`, kèm CSS ô chỉ số).
+- Test: sx-dau-tu-mua-sam.
+
 ## 2026-12-10 · Tab Đầu tư mua sắm: block Danh mục vật tư (eBOM); chỉ lập ĐXMS vật tư khi danh mục đã phê duyệt
 - Block **Danh mục vật tư** đầu tab: 3 bước (Kỹ sư khai báo → Giám đốc dự án phê duyệt trên VOffice → Lập ĐXMS), bảng Sản phẩm → Module → Vật tư (Nguồn vốn, Loại chi phí, Khoản mục chi phí, ĐVT, Còn lại khả dụng, Số lượng đề xuất, Giá trị dự tính, Đề xuất mua sắm), tổng giá trị dự tính / còn lại khả dụng. Theo màn "Danh mục mua sắm theo sản phẩm (eBOM)".
 - Danh mục chưa phê duyệt (hoặc chưa có): [Lập đề xuất mua sắm] › Vật tư / Linh kiện bị khoá; mở thẳng route lap-dxms cũng bị chặn. Tài sản cố định không phụ thuộc danh mục.

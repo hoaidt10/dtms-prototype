@@ -138,3 +138,19 @@ test('Block Danh mục vật tư (eBOM): Sản phẩm → Module → Vật tư; 
   await expect(page.locator('main')).toContainText('Danh mục vật tư chưa được phê duyệt');
   expect(page.errors).toEqual([]);
 });
+
+test('Tab Đầu tư mua sắm có tab con Tiến độ VTLK: đã giao / dự kiến giao / bị chậm theo từng hợp đồng mua sắm', async ({ page }) => {
+  await fresh(page, '#/sx/du-an');
+  await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-001');
+  await page.locator('[data-ttab="ms"]').click();
+  await expect(page.locator('[data-sxi-sub$="|dx"]')).toHaveText('Đề xuất mua sắm');
+  await page.locator('[data-sxi-sub$="|vtlk"]').click();
+  const v = page.locator('[data-sxi-vtlk]');
+  await expect(v.locator('[data-kq-vtlk]')).toBeVisible();
+  await expect(v).toContainText('HĐ-2026-0019');
+  await expect(page.locator('[data-sxi-bom]')).toHaveCount(0);
+  if (process.env.SXSHOT) await page.screenshot({ path: process.env.SXSHOT + '/vtlk.png', fullPage: true });
+  await page.locator('[data-sxi-sub$="|dx"]').click();
+  await expect(page.locator('[data-sxi-bom]')).toBeVisible();
+  expect(page.errors).toEqual([]);
+});
