@@ -30,6 +30,7 @@ test('SX-10 danh sách: một mã ĐXMS một tên, Trạng thái gửi ĐTMS / 
   await expect(page.locator('main')).toContainText('Phân hệ Quản lý sản xuất · DA-SX-2026-001');
   await as(page, 'sxk2', '#/sx/du-an/DA-SX-2026-003');
   await page.locator('[data-ttab="ms"]').click();
+  await page.locator('[data-sxi-sub$="|dx"]').click();
   // hoaidt10 09/12: tab Đầu tư mua sắm = danh sách đề xuất / hồ sơ của dự án (đã nhập kho → Hoàn thành), thay các bảng hợp đồng, nhập kho.
   await expect(page.locator('[data-sxi-dx] tbody tr', { hasText: 'ĐXMS-2026-0066' })).toContainText('Hoàn thành');
   await expect(page.locator('[data-sxi-dx] tbody tr', { hasText: 'HS-2026-0028-2' })).toContainText('Tài sản cố định');

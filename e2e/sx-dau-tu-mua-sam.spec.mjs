@@ -15,6 +15,7 @@ test('Menu không còn Cung ứng vật tư; tab Đầu tư mua sắm có lọc 
   await expect(page.locator('.sb-nav')).not.toContainText('Cung ứng vật tư');
   await expect(page.locator('.sb-nav')).not.toContainText('Nhu cầu vật tư');
   await page.locator('[data-ttab="ms"]').click();
+  await page.locator('[data-sxi-sub$="|dx"]').click();
   const ms = page.locator('[data-sxi-dx]');
   await expect(page.locator('[data-ttab="ms"]')).toHaveText('Đầu tư mua sắm');
   await expect(ms.locator('thead')).toContainText(['STT', 'Thao tác', 'Trạng thái', 'Loại', 'Mã đề xuất / hồ sơ', 'Tên đề xuất mua sắm', 'Đề tài / nhiệm vụ', 'Giá trị đề xuất (đồng)', 'Người tạo', 'Ngày tạo'].join(''));
@@ -34,6 +35,7 @@ test('Menu không còn Cung ứng vật tư; tab Đầu tư mua sắm có lọc 
   await expect(page).toHaveURL(/#\/ho-so-kdt\/HS-2026-0027-2$/);
   await expect(page.locator('main')).toContainText('Chi tiết hồ sơ');
   await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-002/ms');
+  await page.locator('[data-sxi-sub$="|dx"]').click();
   await page.locator('[data-sxi-dx] tbody a.link', { hasText: 'ĐXMS-2026-0142' }).click();
   await expect(page).toHaveURL(/#\/luong\/(%C4%90|Đ)XMS-2026-0142$/);
   await expect(page.locator('main')).toContainText('Chi tiết đề xuất mua sắm');
@@ -44,6 +46,7 @@ test('[Lập đề xuất mua sắm]: Vật tư / Linh kiện → Lập đề xu
   await fresh(page, '#/sx/du-an');
   await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-001');
   await page.locator('[data-ttab="ms"]').click();
+  await page.locator('[data-sxi-sub$="|dx"]').click();
   await page.locator('[data-sxi-menu]').click();
   const pop = page.locator('[data-sxi-pop]');
   await expect(pop.locator('button')).toHaveText(['Vật tư / Linh kiện', 'Tài sản cố định']);
@@ -88,6 +91,7 @@ test('Tab Kế hoạch: bước 4 có Đề xuất mua sắm vật tư và mục
 test('Mở Chi tiết đề xuất mua sắm / Chi tiết hồ sơ KĐT từ tab Đầu tư mua sắm: nút ← về lại tab Đầu tư mua sắm của dự án', async ({ page }) => {
   await fresh(page, '#/sx/du-an');
   await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-001/ms');
+  await page.locator('[data-sxi-sub$="|dx"]').click();
   const back = page.locator('main .pg-head .vbtn.back');
   // Vật tư → Chi tiết đề xuất mua sắm → ←
   await page.locator('[data-sxi-dx] tbody a.link', { hasText: 'ĐXMS-2026-0129' }).click();
@@ -125,12 +129,15 @@ test('Block Danh mục vật tư (eBOM): Sản phẩm → Module → Vật tư; 
   await expect(bom.locator('tbody tr', { hasText: 'MMIC GaN 10 W' })).toContainText('ĐXMS-2026-0135');
   await expect(bom).toContainText('Tổng giá trị dự tính');
   if (process.env.SXSHOT) await page.screenshot({ path: process.env.SXSHOT + '/bom.png', fullPage: true });
+  await page.locator('[data-sxi-sub$="|dx"]').click();
   await page.locator('[data-sxi-menu]').click();
   await expect(page.locator('[data-sxi-go$="/lap-dxms"]')).toHaveCount(1);
   // DA-002: danh mục chờ phê duyệt → Vật tư / Linh kiện bị khoá.
   await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-002');
   await page.locator('[data-ttab="ms"]').click();
+  await page.locator('[data-sxi-sub$="|bom"]').click();
   await expect(bom).toContainText('Chờ phê duyệt');
+  await page.locator('[data-sxi-sub$="|dx"]').click();
   await page.locator('[data-sxi-menu]').click();
   await expect(page.locator('[data-sxi-go$="/lap-dxms"]')).toHaveCount(0);
   await expect(page.locator('[data-sxi-pop] button[disabled]')).toContainText('Vật tư / Linh kiện');
@@ -143,14 +150,44 @@ test('Tab Đầu tư mua sắm có tab con Tiến độ VTLK: đã giao / dự k
   await fresh(page, '#/sx/du-an');
   await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-001');
   await page.locator('[data-ttab="ms"]').click();
-  await expect(page.locator('[data-sxi-sub$="|dx"]')).toHaveText('Đề xuất mua sắm');
+  await expect(page.locator('[data-sxi-sub$="|dx"]')).toHaveText('Danh sách đề xuất mua sắm');
   await page.locator('[data-sxi-sub$="|vtlk"]').click();
   const v = page.locator('[data-sxi-vtlk]');
   await expect(v.locator('[data-kq-vtlk]')).toBeVisible();
   await expect(v).toContainText('HĐ-2026-0019');
   await expect(page.locator('[data-sxi-bom]')).toHaveCount(0);
   if (process.env.SXSHOT) await page.screenshot({ path: process.env.SXSHOT + '/vtlk.png', fullPage: true });
-  await page.locator('[data-sxi-sub$="|dx"]').click();
+  await page.locator('[data-sxi-sub$="|bom"]').click();
   await expect(page.locator('[data-sxi-bom]')).toBeVisible();
+  expect(page.errors).toEqual([]);
+});
+
+test('Tab con Danh mục vật tư: Thêm mới, Phê duyệt (Giám đốc dự án); đã duyệt thì khoá nút và mở Lập đề xuất vật tư', async ({ page }) => {
+  await fresh(page, '#/sx/du-an');
+  await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-002');
+  await page.locator('[data-ttab="ms"]').click();
+  await expect(page.locator('[data-sxi-sub]')).toHaveText(['Danh mục vật tư', 'Danh sách đề xuất mua sắm', 'Tiến độ VTLK']);
+  const bom = page.locator('[data-sxi-bom]');
+  await expect(bom).toContainText('Giám đốc dự án phê duyệt');
+  await expect(bom).not.toContainText('VOffice');
+  await bom.locator('[data-sxb-add]').click();
+  await page.locator('#sxb-save').click();
+  await expect(page.locator('.vmodal')).toContainText('Bạn cần nhập Module.');
+  await page.locator('#sxb-mod').fill('Khối quang học');
+  await page.locator('#sxb-code').fill('VT-199');
+  await page.locator('#sxb-name').fill('Kính bảo vệ cửa sổ quang');
+  await page.locator('#sxb-dvt').fill('cái');
+  await page.locator('#sxb-qty').fill('3');
+  await page.locator('#sxb-price').fill('1500000');
+  await page.locator('#sxb-save').click();
+  await expect(bom.locator('tbody tr', { hasText: 'Kính bảo vệ cửa sổ quang' })).toContainText('4.500.000');
+  await bom.locator('[data-sxb-ok]').click();
+  await page.locator('#cf-ok').click();
+  await expect(bom).toContainText('Đã phê duyệt');
+  await expect(bom.locator('[data-sxb-add]')).toBeDisabled();
+  await expect(bom.locator('[data-sxb-ok]')).toBeDisabled();
+  await page.locator('[data-sxi-sub$="|dx"]').click();
+  await page.locator('[data-sxi-menu]').click();
+  await expect(page.locator('[data-sxi-go$="/lap-dxms"]')).toHaveCount(1);
   expect(page.errors).toEqual([]);
 });

@@ -9,6 +9,11 @@
 
 ## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
+## 2026-12-10 · Tab Đầu tư mua sắm: 3 tab con; Danh mục vật tư có Thêm mới, Phê duyệt
+- Tab con: **Danh mục vật tư** (mặc định) · **Danh sách đề xuất mua sắm** · **Tiến độ VTLK**.
+- Danh mục vật tư: nút **Thêm mới** (thêm vật tư vào module có sẵn hoặc module mới; PM, Sub PM, quản trị) và **Phê duyệt** (Giám đốc dự án / quản trị, xác nhận); đã phê duyệt thì cả hai nút bị khoá. Bước 2 đổi tên "Giám đốc dự án phê duyệt" (bỏ VOffice). Lưu localStorage `sx-proto-bom`.
+- Test: sx-dau-tu-mua-sam, t71-sx-s4.
+
 ## 2026-12-10 · Tab Nghiệm thu sản phẩm (OQC): 2 bảng — Nghiệm thu sản phẩm; Kết quả nhập kho về VHT theo lô giao hàng (gộp xuất hàng)
 - Bảng 1 Nghiệm thu sản phẩm (OQC, lô nghiệm thu, thông tin nghiệm thu — như trước). Bỏ khối Tổng hợp nhập kho, xuất hàng.
 - Bảng 2 **Kết quả nhập kho về VHT theo lô giao hàng** gộp bảng Xuất hàng / kế hoạch giao hàng thành phẩm: cây Hợp đồng sản xuất → Lô; cột nhập kho (đã nhập, ngày nhập / phiếu nhập kho) + xuất hàng (đợt / đơn vị nhận, ngày kế hoạch xuất, đã xuất, phiếu xuất kho) + Tồn kho VHT; đợt xuất phân vào lô theo nhập trước – xuất trước. `SxKq.stockShip`.
