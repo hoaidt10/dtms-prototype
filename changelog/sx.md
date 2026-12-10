@@ -9,6 +9,10 @@
 
 ## YYYY-MM-DD — <việc> (#PR)` + 2–5 gạch đầu dòng (màn, thay đổi, nguồn, điểm treo mới).
 > Lịch sử trước T77: [lich-su-chung.md](lich-su-chung.md).
+## 2026-12-10 · Tab Nghiệm thu sản phẩm (OQC): 2 bảng — Nghiệm thu sản phẩm; Kết quả nhập kho về VHT theo lô giao hàng (gộp xuất hàng)
+- Bảng 1 Nghiệm thu sản phẩm (OQC, lô nghiệm thu, thông tin nghiệm thu — như trước). Bỏ khối Tổng hợp nhập kho, xuất hàng.
+- Bảng 2 **Kết quả nhập kho về VHT theo lô giao hàng** gộp bảng Xuất hàng / kế hoạch giao hàng thành phẩm: cây Hợp đồng sản xuất → Lô; cột nhập kho (đã nhập, ngày nhập / phiếu nhập kho) + xuất hàng (đợt / đơn vị nhận, ngày kế hoạch xuất, đã xuất, phiếu xuất kho) + Tồn kho VHT; đợt xuất phân vào lô theo nhập trước – xuất trước. `SxKq.stockShip`.
+
 ## 2026-12-10 · Tab Đầu tư mua sắm: tab con Tiến độ VTLK
 - Tab Đầu tư mua sắm chia 2 tab con: **Đề xuất mua sắm** (Danh mục vật tư + Danh sách đề xuất mua sắm) và **Tiến độ VTLK** (đã giao / dự kiến giao / bị chậm theo từng hợp đồng mua sắm của dự án — dùng lại `SxKq.vtlkBlock`, kèm CSS ô chỉ số).
 - Test: sx-dau-tu-mua-sam.

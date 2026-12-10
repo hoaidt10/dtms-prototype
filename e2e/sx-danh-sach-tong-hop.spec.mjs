@@ -139,3 +139,19 @@ test('Thêm kế hoạch: Thuộc hạng mục chọn được mọi hạng mụ
   if (SHOT) await page.screenshot({ path: SHOT + '/kh.png', fullPage: true });
   expect(page.errors).toEqual([]);
 });
+
+test('Tab Nghiệm thu sản phẩm (OQC): bảng 1 Nghiệm thu sản phẩm, bảng 2 Kết quả nhập kho về VHT theo lô giao hàng gộp xuất hàng', async ({ page }) => {
+  await fresh(page, '#/sx/du-an');
+  await as(page, 'qt', '#/sx/du-an/DA-SX-2026-003');
+  await page.locator('[data-ttab="nt"]').click();
+  const nt = page.locator('[data-sx-nt]');
+  await expect(nt.locator(':scope > section h3')).toHaveText(['Nghiệm thu sản phẩm', 'Kết quả nhập kho về VHT theo lô giao hàng']);
+  await expect(nt).not.toContainText('Tổng hợp nhập kho, xuất hàng');
+  await expect(nt).not.toContainText('Xuất hàng / kế hoạch giao hàng thành phẩm');
+  const lot = nt.locator('[data-kq-lot]');
+  await expect(lot.locator('thead')).toContainText('Đợt xuất hàng / đơn vị nhận');
+  await expect(lot.locator('thead')).toContainText('Tồn kho VHT');
+  await expect(lot.locator('tbody tr', { hasText: 'Lô 3' })).toContainText('PXK-2026-0874');
+  await expect(lot).toContainText('Tổng: theo hợp đồng');
+  expect(page.errors).toEqual([]);
+});

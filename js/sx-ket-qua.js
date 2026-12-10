@@ -91,7 +91,7 @@
   const empty = (t) => `<p class="faint">${esc(t)}</p>`;
   const CSS = `<style data-kq-css>
     .kq-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px} .kq-tiles.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
-    .kq-tile{border:1px solid var(--n200,#E4E7EC);border-radius:10px;padding:12px 16px;background:#fff;display:flex;flex-direction:column;gap:2px}
+    .kq-sum{margin-top:12px;font-size:13px} .kq-tile{border:1px solid var(--n200,#E4E7EC);border-radius:10px;padding:12px 16px;background:#fff;display:flex;flex-direction:column;gap:2px}
     .kq-tile .t{font-size:13px;color:var(--n500,#667085)} .kq-tile .n{font-size:22px;font-weight:600;line-height:30px} .kq-tile .d{font-size:12px;color:var(--n500,#667085)}
     .kq-bar{height:6px;border-radius:3px;background:var(--n200,#E4E7EC);overflow:hidden;margin-top:6px} .kq-bar i{display:block;height:100%;background:#E5002D}
     .kq-sub{font-weight:600;margin:20px 0 8px} .kq-src{display:inline-block;padding:0 8px;border-radius:12px;font-size:12px;line-height:20px;background:#EEF3FF;color:#2E5BDB;margin-left:8px;font-weight:500}
@@ -209,5 +209,42 @@
     return CSS + card('Tiến độ vật tư linh kiện (VTLK)', cap, t + vtTb, 'data-kq-vtlk'); // CSS: tab con Tiến độ VTLK mở độc lập với tab Tiến độ và chất lượng
   }
 
-  window.SxKq = { isMes, srcText, dataOf, prodBlocks, iqcBlock, vtlkBlock, ntBlocks, matName };
+  /* ---------- hoaidt10 10/12: tab Nghiệm thu sản phẩm (OQC) — bảng 2 "Kết quả nhập kho về VHT theo lô giao hàng" gộp nhập kho theo lô + xuất hàng / kế hoạch giao hàng thành phẩm ----------
+     Cây Hợp đồng sản xuất → Lô giao hàng. Đợt xuất hàng phân vào lô theo thứ tự nhập trước – xuất trước (lô theo hạn giao, đợt theo ngày kế hoạch): một lô có thể thuộc nhiều đợt.
+     Tồn kho VHT = đã nhập kho − đã xuất. Trạng thái: Đã giao khách hàng | Chậm xuất hàng | Chậm giao (về kho) | Nhập một phần | Đã nhập kho, chờ xuất | Chưa đến hạn. */
+  function stockShip(p) {
+    const k = K(), d = dataOf(p), cap = 'Theo hợp đồng sản xuất với đối tác sản xuất / VMC · Nguồn: Quản lý kho (phiếu nhập kho, phiếu xuất kho)';
+    if (!d) return CSS + card('Kết quả nhập kho về VHT theo lô giao hàng', cap, empty('Chưa có số liệu nhập kho, xuất hàng: số liệu đồng bộ khi dự án có hợp đồng sản xuất, lô giao hàng.'), 'data-kq-lot');
+    const seg = d.ship.slice().sort((a, b) => (a[2] < b[2] ? -1 : 1)).map((r) => ({ r, plan: r[3], done: r[4] }));
+    const lots = d.lots.flatMap((h) => h.rows.map((r) => ({ h, r }))).sort((a, b) => (a.r[2] < b.r[2] ? -1 : 1));
+    lots.forEach((x) => {
+      let need = x.r[1]; x.sh = []; x.out = 0;
+      seg.forEach((s) => { if (need <= 0 || s.plan <= 0) return; const t = Math.min(need, s.plan), dn = Math.min(t, s.done); s.plan -= t; s.done -= dn; need -= t; x.out += dn; x.sh.push({ r: s.r, q: t, dn }); });
+      const lateOut = x.sh.some((s) => s.dn < s.q && today() > s.r[2]);
+      x.st = x.out >= x.r[1] ? ['Đã giao khách hàng', 'success'] : lateOut ? ['Chậm xuất hàng', 'error'] : x.r[3] >= x.r[1] ? ['Đã nhập kho, chờ xuất', 'info'] : lotSt(x.r);
+    });
+    const rows = d.lots.map((h) => { const rs = lots.filter((x) => x.h === h).sort((a, b) => (a.r[0] < b.r[0] ? -1 : 1)); const sum = (f) => rs.reduce((a, x) => a + f(x), 0);
+      return { key: h.hd, h, q: sum((x) => x.r[1]), s: sum((x) => x.r[3]), o: sum((x) => x.out), children: rs.map((x, i) => Object.assign({ key: `${h.hd}.${i}` }, x)) }; });
+    const open = V.open['ls:' + p.code] || (V.open['ls:' + p.code] = new Set(rows.map((r) => r.key)));
+    const shCell = (x, f) => (x.sh.length ? x.sh.map(f).join('') : k.dash);
+    const tb = window.UI.vTreeTable({ id: 'kq-ls-' + p.code, expanded: open, empty: 'Chưa có hợp đồng sản xuất', rows,
+      onToggle: (key) => { if (open.has(key)) open.delete(key); else open.add(key); rerender(); },
+      columns: [
+        { h: 'Hợp đồng sản xuất / lô giao hàng', w: 280, toggler: true, cell: (x) => (x.children ? `<b>${NC(x.h.name, x.h.hd)}</b><div class="faint">${esc(x.h.partner)}</div>` : esc(x.r[0])) },
+        { h: 'SL theo hợp đồng', w: 140, align: 'r', cell: (x) => `<span class="num">${num(x.children ? x.q : x.r[1])}</span>` },
+        { h: 'Hạn giao về kho', w: 130, cell: (x) => (x.children ? k.dash : `<span class="num">${esc(dmy(x.r[2]))}</span>`) },
+        { h: 'Đã nhập kho', w: 100, align: 'r', cell: (x) => `<span class="num">${num(x.children ? x.s : x.r[3])}</span>` },
+        { h: 'Ngày nhập / phiếu nhập kho', w: 210, cell: (x) => (x.children || !x.r[4] ? k.dash : `<span class="num">${esc(dmy(x.r[4]))}</span><div class="faint">${esc(x.r[5])}${x.r[6] ? ` · BB ${esc(x.r[6])}` : ''}</div>`) },
+        { h: 'Đợt xuất hàng / đơn vị nhận', w: 230, cell: (x) => (x.children ? k.dash : shCell(x, (s) => `<div>${esc(s.r[0])} · ${num(s.q)}<div class="faint">${esc(s.r[1])}</div></div>`)) },
+        { h: 'Ngày kế hoạch xuất', w: 150, cell: (x) => (x.children ? k.dash : shCell(x, (s) => `<div class="num${s.dn < s.q && today() > s.r[2] ? ' t-err' : ''}">${esc(dmy(s.r[2]))}</div>`)) },
+        { h: 'Đã xuất', w: 90, align: 'r', cell: (x) => `<span class="num">${num(x.children ? x.o : x.out)}</span>` },
+        { h: 'Phiếu xuất kho / ngày xuất', w: 210, cell: (x) => (x.children ? k.dash : shCell(x, (s) => (s.dn && s.r[5] ? `<div>${esc(s.r[5])}<span class="faint"> · ${esc(dmy(s.r[6]))}</span></div>` : '')) || k.dash) },
+        { h: 'Tồn kho VHT', w: 100, align: 'r', cell: (x) => `<span class="num">${num(x.children ? x.s - x.o : Math.max(0, x.r[3] - x.out))}</span>` },
+        { h: 'Trạng thái', w: 170, align: 'c', cell: (x) => (x.children ? `<span class="num">Nhập ${pct(x.s, x.q, 0)} · xuất ${pct(x.o, x.q, 0)}</span>` : `${badge(...x.st)}${x.st[0] === 'Chậm giao' ? `<div class="faint" style="font-size:12px">Chậm ${lateDays(x.r[2])} ngày</div>` : ''}${x.r[7] ? `<div class="faint" style="font-size:12px">${esc(x.r[7])}</div>` : ''}`) },
+      ] });
+    const tot = rows.reduce((a, r) => [a[0] + r.q, a[1] + r.s, a[2] + r.o], [0, 0, 0]);
+    const sumLine = `<div class="kq-sum faint">Tổng: theo hợp đồng <b class="num">${num(tot[0])}</b> · đã nhập kho <b class="num">${num(tot[1])}</b> · đã xuất <b class="num">${num(tot[2])}</b> · tồn kho VHT <b class="num">${num(tot[1] - tot[2])}</b></div>`;
+    return CSS + card('Kết quả nhập kho về VHT theo lô giao hàng', cap, tb + sumLine, 'data-kq-lot data-kq-ship');
+  }
+  window.SxKq = { isMes, srcText, dataOf, prodBlocks, iqcBlock, vtlkBlock, ntBlocks, stockShip, matName };
 })();
