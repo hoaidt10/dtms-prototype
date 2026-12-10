@@ -17,7 +17,7 @@
 ## 2026-12-10 · Tab Hồ sơ chuyển giao: lý do / ngày thay đổi phiên bản, tải tệp; Sản phẩm sẵn sàng có lịch sử phiên bản
 - Tab con Hồ sơ chuyển giao: bỏ cột Trạng thái; thêm Lý do thay đổi phiên bản, Ngày thay đổi; Ngày release = ngày release lần đầu; cột Tệp tải xuống được (icon + tên tệp). Dòng tóm tắt thêm "từ công đoạn Nghiên cứu".
 - Tab con Sản phẩm sẵn sàng: thêm Lịch sử phiên bản (các phiên bản cùng mã đã release từ COP1), Lý do thay đổi phiên bản, Ngày thay đổi. `D.sxCop1` products thêm phần tử thứ 4 = lý do thay đổi (VT-25 v2.1_HW_Rev3).
-- Chưa làm tab Danh mục BOM: chưa đọc được nội dung artifact nguồn.
+- Tab con **Danh mục BOM** (đề xuất của Claude vì không đọc được artifact nguồn): Thông tin BOM (mã, sản phẩm, phiên bản BOM, ngày release, nguồn đồng bộ từ công đoạn Nghiên cứu, quy mô, lịch sử phiên bản, lý do thay đổi) + cây Sản phẩm → Module → Linh kiện (MPN, nhà sản xuất, ĐVT, SL / 1 sản phẩm, vị trí lắp, loại cung ứng, thay đổi so với bản trước). Chỉ xem. Dữ liệu `D.sxEbom` (VT-25, QĐ-12).
 
 ## 2026-12-10 · Thêm kế hoạch chọn mọi hạng mục cha; Danh sách đề xuất mua sắm bỏ ô Tất cả / thống kê
 - Thêm kế hoạch: trường **Thuộc hạng mục** liệt kê mọi hạng mục đang có (giai đoạn, bước, mục con, hạng mục đã thêm kể cả chưa phê duyệt), thụt lề theo cấp. Hạng mục thêm dưới mục lá biến mục đó thành nhóm (`attach` trong sx-du-an.js); sau khi thêm, cây mở tới và tô sáng dòng mới.

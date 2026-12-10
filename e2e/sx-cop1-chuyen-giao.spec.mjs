@@ -106,3 +106,18 @@ test('Ảnh tab Hồ sơ chuyển giao (SXSHOT)', async ({ page }) => {
   await page.locator('[data-cg-sub$="|sp"]').click();
   await page.screenshot({ path: process.env.SXSHOT + '/cg-sp.png', fullPage: true });
 });
+
+test('Tab con Danh mục BOM: BOM đồng bộ từ công đoạn Nghiên cứu, cây Sản phẩm → Module → Linh kiện, chỉ xem', async ({ page }) => {
+  await fresh(page, '#/sx/du-an');
+  await as(page, 'sxpm', '#/sx/du-an/DA-SX-2026-001');
+  await page.locator('[data-ttab="cg"]').click();
+  await page.locator('[data-cg-sub$="|bom"]').click();
+  const bom = page.locator('[data-cg-bom]');
+  await expect(bom).toContainText('BOM-VT25-HW');
+  await expect(bom).toContainText('Rev2 (12/05/2025) → Rev3 (28/01/2026)');
+  await expect(bom.locator('tr.cgb-l1')).toHaveCount(3);
+  await expect(bom.locator('tbody tr', { hasText: 'CGHV27015S' })).toContainText('Thay đổi');
+  await expect(bom.locator('button')).toHaveCount(0); // chỉ xem
+  if (process.env.SXSHOT) await page.screenshot({ path: process.env.SXSHOT + '/cg-bom.png', fullPage: true });
+  expect(page.errors).toEqual([]);
+});

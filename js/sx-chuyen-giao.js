@@ -296,6 +296,32 @@
   const dlCell = (k, f) => (f ? `<div class="cg-file"><span class="link clamp" data-dl="${esc(f)}" title="Tải xuống ${esc(f)}">${esc(f)}</span><button type="button" class="vbtn icon ghost sm" aria-label="Tải xuống" title="Tải xuống" data-dl="${esc(f)}">${icon('download')}</button></div>` : k.dash);
   const histTxt = (k, h) => (h.length ? k.clamp(h.map(([v, t]) => `${v} (${dmy(t)})`).join(' → ')) : k.dash);
   const SUB = {};
+  /* hoaidt10 10/12: tab con Danh mục BOM — BOM kỹ thuật (eBOM) của sản phẩm dự án, đồng bộ từ công đoạn Nghiên cứu (D.sxEbom); chỉ xem, không thêm / sửa / xoá.
+     Thông tin BOM + lịch sử phiên bản; cây Sản phẩm → Module → Linh kiện, cột Thay đổi so với phiên bản BOM trước (Mới / Thay đổi). */
+  const num = (n) => Number(n || 0).toLocaleString('vi-VN');
+  const BOM_CHG = { NEW: ['Mới', 'info'], CHG: ['Thay đổi', 'warning'] };
+  function bomTab(p, c) {
+    const k = K(), b = (D.sxEbom || {})[p.product];
+    if (!b) return k.card('Danh mục BOM', '<p class="faint">Chưa có danh mục BOM của sản phẩm đồng bộ từ công đoạn Nghiên cứu.</p>');
+    const [rev, rel, pver, why] = b.hist[b.hist.length - 1], prev = b.hist.length > 1 ? b.hist[b.hist.length - 2][0] : null;
+    const nPart = b.mods.reduce((a, m) => a + m[5].length, 0), nChg = b.mods.reduce((a, m) => a + m[5].filter((x) => x[8]).length, 0);
+    const pr = prod(p.product) || { name: p.product };
+    const info = `<div class="ginfo c3">${k.kv('Mã BOM', esc(b.code))}${k.kv('Sản phẩm', NC(pr.name, p.product))}${k.kv('Phiên bản BOM', `${esc(rev)} · sản phẩm ${esc(pver)}`)}
+      ${k.kv('Ngày release', esc(dmy(rel)))}${k.kv('Nguồn đồng bộ', `Công đoạn Nghiên cứu · ${esc(c.code)}`)}${k.kv('Quy mô', `${b.mods.length} module · ${nPart} linh kiện${prev ? ` · ${nChg} thay đổi so với ${esc(prev)}` : ''}`)}
+      ${k.kv('Lịch sử phiên bản', esc(b.hist.map(([v, t]) => `${v} (${dmy(t)})`).join(' → ')), 'span2')}${k.kv('Lý do thay đổi phiên bản', esc(why))}</div>`;
+    const chg = (x) => (x ? badge(...BOM_CHG[x]) : k.dash);
+    const head = `<thead><tr><th class="ord">STT</th><th style="min-width:340px">Mã · Tên vật tư / linh kiện</th><th style="min-width:170px">Mã nhà sản xuất (MPN)</th><th style="min-width:170px">Nhà sản xuất</th>
+      <th style="width:70px">ĐVT</th><th class="r" style="min-width:110px">SL / 1 sản phẩm</th><th style="min-width:120px">Vị trí lắp</th><th style="min-width:120px">Loại cung ứng</th><th class="c" style="min-width:110px">Thay đổi</th></tr></thead>`;
+    const body = `<tr class="cgb-l0"><td class="ord">1</td><td colspan="8"><b>${esc(p.product)} — ${esc(pr.name)}</b> <span class="faint">· ${esc(pver)}</span></td></tr>`
+      + b.mods.map(([mc, mn, mq, mt, mx, parts], i) => `<tr class="cgb-l1"><td class="ord">1.${i + 1}</td><td><span class="vbadge info cgb-tag">Module</span> <b>${esc(mn)}</b><div class="faint">${esc(mc)}</div></td><td>${k.dash}</td><td>${k.dash}</td>
+        <td>bộ</td><td class="r num">${num(mq)}</td><td>${k.dash}</td><td>${esc(mt)}</td><td class="c">${chg(mx)}</td></tr>`
+        + parts.map(([vc, vn, mpn, mfr, dvt, q, ref, t, x], j) => `<tr><td class="ord">1.${i + 1}.${j + 1}</td><td class="cgb-ind">${esc(vn)}<div class="faint">${esc(vc)}</div></td><td>${esc(mpn)}</td><td>${esc(mfr)}</td>
+          <td>${esc(dvt)}</td><td class="r num">${num(q)}</td><td>${esc(ref)}</td><td>${esc(t)}</td><td class="c">${chg(x)}</td></tr>`).join('')).join('');
+    return `<div data-cg-bom>${k.card('Thông tin BOM', info, `Đồng bộ từ công đoạn Nghiên cứu · chỉ xem`)}
+      ${k.card('Danh mục BOM', `<div class="vtable-vp"><table class="vtable cgb-t">${head}<tbody>${body}</tbody></table></div>`, 'Sản phẩm → Module → Linh kiện')}</div>`;
+  }
+  (function css() { if (document.getElementById('cgb-css')) return; const s = document.createElement('style'); s.id = 'cgb-css';
+    s.textContent = '.cgb-t tr.cgb-l0 td{background:#F2F4F7}.cgb-t tr.cgb-l1 td{background:#F7F8FC}.cgb-t td.cgb-ind{padding-left:28px}.cgb-tag{font-size:11px;padding:0 6px}'; document.head.appendChild(s); })();
   function projectCg(p) {
     const k = K(), c = cop1Of(p);
     if (!c) {
@@ -307,8 +333,8 @@
     const at = p.cop1At || (c.nt ? `${addDays(c.nt, 1)} 08:00` : '');
     const sum = k.card('Chuyển giao từ nghiên cứu', `<div class="ginfo c3">${k.kv('Dự án nghiên cứu (COP1)', NC(c.name, c.code))}${k.kv('Trạng thái', badge(...D.sxCop1St[c.status]))}${k.kv('Ngày nghiệm thu', c.nt ? esc(dmy(c.nt)) : k.dash)}
       ${k.kv('Chủ nhiệm', esc(c.pm || ''))}${k.kv('Hồ sơ đã release', `${ds.length} hồ sơ`)}${k.kv('Đồng bộ lần cuối', at ? esc(dmy(at)) : k.dash)}</div>`);
-    const nav = `<nav class="tabs dx-tabs cg-sub" role="tablist">${[['hs', 'Hồ sơ chuyển giao'], ['sp', 'Sản phẩm sẵn sàng']].map(([v, l]) => `<button type="button" class="tab ${sub === v ? 'on' : ''}" role="tab" aria-selected="${sub === v}" data-cg-sub="${esc(p.code)}|${v}">${l}</button>`).join('')}</nav>`;
-    const body = sub === 'sp'
+    const nav = `<nav class="tabs dx-tabs cg-sub" role="tablist">${[['hs', 'Hồ sơ chuyển giao'], ['sp', 'Sản phẩm sẵn sàng'], ['bom', 'Danh mục BOM']].map(([v, l]) => `<button type="button" class="tab ${sub === v ? 'on' : ''}" role="tab" aria-selected="${sub === v}" data-cg-sub="${esc(p.code)}|${v}">${l}</button>`).join('')}</nav>`;
+    const body = sub === 'bom' ? bomTab(p, c) : sub === 'sp'
       ? k.card('Sản phẩm sẵn sàng sản xuất', paged(k, `sx-cg-sp:${p.code}`, [['Sản phẩm', 340], ['Phiên bản', 150], ['Khối', 90], ['Ngày phát hành', 130], ['Lịch sử phiên bản', 280], ['Lý do thay đổi phiên bản', 280], ['Ngày thay đổi', 120], ['Dự án nghiên cứu (COP1)', 180], ['Trạng thái', 170, 'c']], ps,
           (x) => `<td>${NC(x.name, x.code)}${x.code === p.product && x.ver === p.version ? ` ${badge('Sản phẩm của dự án', 'info')}` : ''}</td><td>${esc(x.ver)}</td><td>${esc(KHOI[x.khoi] || '')}</td><td class="num">${x.rel ? esc(dmy(x.rel)) : k.dash}</td>
             <td>${histTxt(k, x.hist)}</td><td>${x.why ? k.clamp(x.why) : k.dash}</td><td class="num">${x.chg ? esc(dmy(x.chg)) : k.dash}</td>

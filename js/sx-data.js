@@ -576,6 +576,27 @@
   /* hoaidt10 10/12: Danh mục vật tư (eBOM) theo sản phẩm của dự án — Sản phẩm → Module → Vật tư, block đầu tab Đầu tư mua sắm.
      Kỹ sư khai báo → Giám đốc dự án phê duyệt trên VOffice → mới lập được đề xuất mua sắm vật tư (ĐXMS). st: DRAFT đang khai báo | WAIT chờ phê duyệt | OK đã phê duyệt.
      Dòng vật tư: [mã, tên, thông số, ĐVT, số lượng đề xuất, đơn giá dự tính (đồng), mã ĐXMS đã lập hoặc null]. avail = còn lại khả dụng của nguồn vốn (đồng). GIẢ LẬP. */
+  /* hoaidt10 10/12: Danh mục BOM kỹ thuật (eBOM) của sản phẩm, đồng bộ từ công đoạn Nghiên cứu (COP1 / PLM) — tab con Danh mục BOM của tab Hồ sơ chuyển giao. Chỉ xem.
+     hist: [phiên bản BOM, ngày release, phiên bản sản phẩm, lý do thay đổi]. mods: [mã, tên, SL / 1 sản phẩm, loại cung ứng, thay đổi, linh kiện[]];
+     linh kiện: [mã, tên, MPN, nhà sản xuất, ĐVT, SL / 1 sản phẩm, vị trí lắp, loại cung ứng, thay đổi so với bản trước: '' | 'NEW' | 'CHG']. GIẢ LẬP. */
+  D.sxEbom = {
+    'VT-25': { code: 'BOM-VT25-HW', hist: [['Rev2', '2025-05-12', 'v2.0_HW_Rev2', 'Phát hành lần đầu cho sản xuất loạt'], ['Rev3', '2026-01-28', 'v2.1_HW_Rev3', 'Thay MMIC khuếch đại công suất ngừng sản xuất (EOL), cập nhật mạch nguồn']],
+      mods: [
+        ['MD-VT25-01', 'Khối khuếch đại công suất RF 25W', 1, 'Tự sản xuất', 'CHG', [
+          ['VT-001', 'MMIC GaN 10 W', 'CGHV27015S', 'Wolfspeed', 'cái', 2, 'U1, U2', 'Mua', 'CHG'], ['VT-002', 'Bo mạch PCB Rogers 6 lớp', 'PCB-VT25-PA-R3', 'Gia công trong nước', 'cái', 1, '—', 'Gia công', 'CHG'],
+          ['VT-003', 'Bộ lọc thông dải 30–512 MHz', 'BPF-30512-1', 'Mini-Circuits', 'cái', 1, 'FL1', 'Mua', ''], ['VT-009', 'Tụ gốm cao tần 100 pF', 'GQM2195C2E101', 'Murata', 'cái', 24, 'C1–C24', 'Mua', '']]],
+        ['MD-VT25-02', 'Khối nguồn', 1, 'Tự sản xuất', 'CHG', [
+          ['VT-004', 'Nguồn DC-DC 28 V / 5 A', 'RSD-150C-28', 'Mean Well', 'cái', 1, 'PS1', 'Mua', 'NEW'], ['VT-010', 'Cuộn cảm lọc nguồn 10 µH', 'SRP1265A-100M', 'Bourns', 'cái', 4, 'L1–L4', 'Mua', '']]],
+        ['MD-VT25-03', 'Vỏ, tản nhiệt và đấu nối', 1, 'Gia công', '', [
+          ['VT-005', 'Vỏ nhôm gia công CNC (nắp, thân vỏ)', 'MEC-VT25-01', 'Gia công trong nước', 'bộ', 1, '—', 'Gia công', ''], ['VT-007', 'Tản nhiệt nhôm định hình', 'MEC-VT25-HS2', 'Gia công trong nước', 'cái', 1, '—', 'Gia công', ''],
+          ['VT-006', 'Đầu nối SMA cái, DC–18 GHz', '132134', 'Amphenol RF', 'cái', 8, 'J1–J8', 'Mua', ''], ['VT-008', 'Vật tư phụ (cáp, ốc vít, keo)', 'KIT-VT25-ACC', '—', 'lô', 1, '—', 'Mua', '']]]] },
+    'QĐ-12': { code: 'BOM-QD12-HW', hist: [['Rev1', '2025-11-20', 'v1.0_HW_Rev1', 'Phát hành mẫu thử'], ['Rev2', '2026-05-28', 'v1.0_HW_Rev2', 'Đổi cụm thấu kính theo kết quả thử nghiệm nghiệm thu']],
+      mods: [
+        ['MD-QD12-01', 'Khối quang học', 1, 'Tự sản xuất', 'CHG', [
+          ['VT-101', 'Cụm thấu kính hồng ngoại 75 mm F/1.2', 'LWIR-75-12', 'Umicore', 'bộ', 1, 'OP1', 'Mua', 'CHG'], ['VT-102', 'Gương phản xạ phủ vàng Ø 50 mm', 'PF20-03-M01', 'Thorlabs', 'cái', 2, 'M1, M2', 'Mua', '']]],
+        ['MD-QD12-02', 'Khối nguồn và điều khiển', 1, 'Tự sản xuất', '', [
+          ['VT-103', 'Bo mạch điều khiển FPGA', 'PCB-QD12-CTL-R2', 'Gia công trong nước', 'cái', 1, '—', 'Gia công', ''], ['VT-104', 'Nguồn DC-DC 12 V / 3 A', 'VTX-214-036-112', 'Vox Power', 'cái', 1, 'PS1', 'Mua', '']]]] },
+  };
   D.sxBom = {
     'DA-SX-2026-001': { st: 'OK', by: 'sxsub', at: '2026-10-14', approver: 'sxpm', vo: 'VO-2026-4114', fund: 'Vốn sản xuất kinh doanh', cost: 'PL2 - Chi nguyên liệu, vật liệu', avail: 290000000,
       mods: [
